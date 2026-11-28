@@ -3441,7 +3441,7 @@ const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Ag
 const GIORNI=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 TITLES.calendario='Calendario';
 const vClient=v=>{const c=v.clientId&&byId('clients',v.clientId);return c?c.name:(v.clientName||'')};
-const vCo=v=>{const c=v.companyId&&byId('companies',v.companyId);return c?c.name:''};
+const vCo=v=>((v.companyIds&&v.companyIds.length?v.companyIds:[v.companyId]).map(id=>id&&byId('companies',id)).filter(Boolean).map(c=>c.name).join(', '));
 const vTitle=v=>v.title||([v.type||'Visita',vClient(v)||vCo(v)].filter(Boolean).join(' – '));
 const vList=d=>S.visits.filter(v=>v.date===d&&(!CAL.f||v.status===CAL.f)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 const vSort=(a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''));
@@ -3451,7 +3451,7 @@ function vCard(v){
   const cl=v.clientId&&byId('clients',v.clientId);
   return `<div class="card" style="gap:4px"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${esc(v.time||'Tutto il giorno')}${v.end?'–'+esc(v.end):''}</b><span class="chip" style="${vCol(v.status)}">${esc(v.status||'Programmata')}</span><span class="muted">${esc(v.type||'Visita')}</span></div>
   <div><b>${esc(vTitle(v))}</b></div>
-  <div class="muted">${[cl?`<a href="#" data-act="gotoClient" data-id="${cl.id}">${esc(cl.name)}</a>`:esc(v.clientName||''),esc(vCo(v)),esc(v.place||'')].filter(Boolean).join(' · ')}</div>
+  <div class="muted">${[cl?`<a href="#" data-act="gotoClient" data-id="${cl.id}">${esc(cl.name)}</a>`:(v.clientName?esc(v.clientName)+(v.cphone?' ('+esc(v.cphone)+')':'')+' <span class="pill warn">non in anagrafica</span> <button class="btn sm" data-act="calSaveCli" data-id="'+v.id+'">Salva in anagrafica</button>':''),esc(vCo(v)),esc(v.place||'')].filter(Boolean).join(' · ')}</div>
   ${v.notes?`<div style="white-space:pre-wrap">${esc(v.notes)}</div>`:''}${v.next?`<div><b>Da fare:</b> ${esc(v.next)}</div>`:''}
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button class="btn" data-act="calEdit" data-id="${v.id}">Modifica / note</button>${v.status!=='Fatta'?`<button class="btn" data-act="calDone" data-id="${v.id}">✔ Segna fatta</button>`:''}<button class="btn ghost" data-act="calIcs" data-id="${v.id}">Aggiungi a Outlook</button></div></div>`;
 }
@@ -3500,7 +3500,7 @@ function calForm(v){
   <label class="fld"><span>Dalle</span><input id="cv_time" type="time" value="${esc(v.time||'')}"></label>
   <label class="fld"><span>Alle</span><input id="cv_end" type="time" value="${esc(v.end||'')}"></label>
   <label class="fld full" style="grid-column:1/-1"><span>Cliente</span><input id="cv_client" list="cv_cl" value="${esc(cname)}" placeholder="Scrivi per cercare il cliente"><datalist id="cv_cl">${S.clients.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
-  <label class="fld full" style="grid-column:1/-1"><span>Azienda rappresentata (facoltativo)</span><select id="cv_co"><option value="">—</option>${S.companies.map(c=>`<option value="${c.id}" ${v.companyId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+  <div id="cv_new" style="grid-column:1/-1;display:${cname&&!cl?'grid':'none'};grid-template-columns:1fr 1fr;gap:8px;background:var(--warn-soft,#fff6e0);border-radius:8px;padding:8px"><span style="grid-column:1/-1;font-size:13px">Non è in anagrafica: va bene lo stesso, la visita resta con questo nome e puoi registrarlo anche dopo.</span><label class="fld"><span>Telefono</span><input id="cv_cph" value="${esc(v.cphone||'')}"></label><label class="fld"><span>Email</span><input id="cv_cem" value="${esc(v.cemail||'')}"></label><label style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" id="cv_save"> Salva subito in anagrafica clienti (come Potenziale)</label></div><div class="fld full" style="grid-column:1/-1"><span>Aziende rappresentate (facoltativo, anche più di una)</span><div id="cv_cos" style="display:flex;flex-wrap:wrap;gap:4px 16px;max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px">${(()=>{const sel=v.companyIds&&v.companyIds.length?v.companyIds:(v.companyId?[v.companyId]:[]);return S.companies.filter(c=>!c.inactive||sel.includes(c.id)).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>`<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-cvco value="${c.id}" ${sel.includes(c.id)?'checked':''}> ${esc(c.name)}</label>`).join('')})()}</div></div>
   <label class="fld full" style="grid-column:1/-1"><span>Oggetto (facoltativo)</span><input id="cv_title" value="${esc(v.title||'')}" placeholder="es. Presentazione novità guarnizioni"></label>
   <label class="fld full" style="grid-column:1/-1"><span>Luogo</span><input id="cv_place" value="${esc(v.place||'')}"></label>
   <label class="fld full" style="grid-column:1/-1"><span>Note <button type="button" class="btn" id="cv_mic" data-act="calMic" style="margin-left:8px">🎤 Detta le note</button></span><textarea id="cv_notes" rows="7" placeholder="Cosa vi siete detti, richieste del cliente, prezzi discussi…">${esc(v.notes||'')}</textarea></label>
@@ -3509,8 +3509,9 @@ function calForm(v){
 }
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='calForm')return;e.preventDefault();calMicStop();
-  const id=e.target.dataset.vid,old=id&&byId('visits',id)||{},nm=$('#cv_client').value.trim(),cl=nm&&S.clients.find(c=>nrm(c.name)===nrm(nm));
-  const v={...old,id:id||uid(),type:$('#cv_type').value,status:$('#cv_status').value,date:$('#cv_date').value,time:$('#cv_time').value,end:$('#cv_end').value,clientId:cl?cl.id:'',clientName:cl?'':nm,companyId:$('#cv_co').value,title:$('#cv_title').value.trim(),place:$('#cv_place').value.trim(),notes:$('#cv_notes').value.trim(),next:$('#cv_next').value.trim()};
+  const id=e.target.dataset.vid,old=id&&byId('visits',id)||{},nm=$('#cv_client').value.trim(),cl0=nm&&S.clients.find(c=>nrm(c.name)===nrm(nm)),cph=($('#cv_cph')||{}).value||'',cem=($('#cv_cem')||{}).value||'',cl=cl0||(nm&&$('#cv_save')&&$('#cv_save').checked?await calNewClient(nm,cph,cem):null),cos=[...document.querySelectorAll('[data-cvco]')].filter(x=>x.checked).map(x=>x.value);
+  if(cl&&!cl0)await calLinkVisits(nm,cl);
+  const v={...old,cphone:cl?'':cph,cemail:cl?'':cem,companyIds:cos,id:id||uid(),type:$('#cv_type').value,status:$('#cv_status').value,date:$('#cv_date').value,time:$('#cv_time').value,end:$('#cv_end').value,clientId:cl?cl.id:'',clientName:cl?'':nm,companyId:cos[0]||'',title:$('#cv_title').value.trim(),place:$('#cv_place').value.trim(),notes:$('#cv_notes').value.trim(),next:$('#cv_next').value.trim()};
   if(!v.place&&cl)v.place=[cl.address,cl.city].filter(Boolean).join(', ');
   v.uid=v.uid||v.id+'@portafoglio';if(!v.date){toast('Inserisci la data');return}
   await save('visits',v,true);closeModal();CAL.sel=v.date;CAL.y=+v.date.slice(0,4);CAL.m=+v.date.slice(5,7)-1;if(ui.view!=='calendario')ui.view='calendario';render();toast('Visita salvata');
@@ -4378,7 +4379,7 @@ ACT.collOpen=d=>{setView('colleghi');ui.csel=d.id;render()};
 function navOrder(){
   const nav=$('#nav');if(!nav)return;
   const pick=sel=>nav.querySelector(sel);
-  const order=['[data-v="home"]','[data-v="clienti"]','[data-v="aziende"]','[data-v="preventivi"]','[data-v="ordini"]','[data-v="marketing"]','[data-v="calendario"]','[data-act="navComp"]','[data-act="navColl"]','[data-act="navSvc"]','[data-v="settori"]','[data-v="mappa"]'];
+  const order=['[data-v="home"]','[data-v="clienti"]','[data-v="aziende"]','[data-v="preventivi"]','[data-v="ordini"]','[data-v="marketing"]','[data-v="calendario"]','[data-act="navComp"]','[data-act="navColl"]','[data-act="navSvc"]','[data-v="settori"]','[data-v="mappa"]','[data-act="navModuli"]'];
   const first=order.map(pick).filter(Boolean);
   const rest=[...nav.children].filter(b=>!first.includes(b));
   [...first,...rest].forEach(b=>nav.appendChild(b));
@@ -4983,6 +4984,7 @@ document.addEventListener('input',e=>{const t=e.target,q=MQ();if(q&&q.kind==='or
 const mqRow=q=>{const cl=mqClient(q),vs=mqVersions(q);return `<button class="row" data-act="mqOpen" data-id="${q.id}"><div class="r2"><b>${q.kind==='ordine'?'Ord. ':'N. '}${esc(q.number)} · ${esc(cl?cl.name:q.clientName||'Cliente non scelto')}</b><span class="pill ${qCls(q.status)}">${esc(q.status)}</span></div><div class="r2"><span>${esc(MQT[q.tpl].name)} · ${fdate(q.date)}${q.color?' · '+esc(q.color):''}</span><b>${vs.map(v=>eur(mqTot(q,v))).join(' / ')}</b></div></button>`};
 const _qlMQ=quotesList;
 quotesList=function(){
+  if(ui.view!=='preventivi'&&ui.view!=='ordini')return _qlMQ();
   const ord=ui.view==='ordini',kind=ord?'ordine':'preventivo';
   const cos=S.companies.filter(c=>Object.keys(MQT).some(t=>MQT[t].co.test(c.name))||S.quotes.some(q=>q.companyId===c.id)||S.mquotes.some(q=>q.companyId===c.id)).sort((a,b)=>a.name.localeCompare(b.name,'it'));
   if(ui.qco&&!byId('companies',ui.qco))ui.qco='';
@@ -5407,30 +5409,33 @@ function fmList(){
 }
 /* ---------- editor della scheda ---------- */
 function fmEditor(f){
-  const a=f.a||{},inp=(k,l,w)=>`<label class="fld" ${w?`style="grid-column:span ${w}"`:''}><span>${l}</span><input data-fma="${k}" value="${esc(a[k]||'')}"></label>`;
+  const a=f.a||{},inp=(k,l,w,dl)=>`<label class="fld" ${w?`style="grid-column:span ${w}"`:''}><span>${l}</span><input data-fma="${k}" ${dl?`list="${dl}"`:''} value="${esc(a[k]||'')}"></label>`;
+  const brands=[...new Set([...FM_LISTS.forn.filter(v=>(f.forn||[]).includes(v)),...FM_LISTS.forn,a.fornAltro].filter(v=>v&&v!=='Altro'))];
   const chk=(grp,v,l)=>`<label style="display:flex;gap:6px;align-items:flex-start;margin:3px 0;cursor:pointer"><input type="checkbox" data-fmc="${grp}" value="${esc(v)}" ${(f[grp]||[]).includes(v)?'checked':''} style="width:17px;height:17px;flex:none;margin-top:2px"><span>${esc(l||v)}</span></label>`;
   const rad=(grp,v)=>`<label style="display:inline-flex;gap:5px;align-items:center;margin:2px 10px 2px 0;cursor:pointer"><input type="radio" name="fm_${grp}" data-fmr="${grp}" value="${esc(v)}" ${f[grp]===v?'checked':''}><span>${esc(v)}</span></label>`;
   const groups=[...new Set(BF_SC.map(r=>r[0]))];
-  const scRows=BF_SC.map((r,i)=>{const c=fmCls(f,r[1]),prevG=i&&BF_SC[i-1][0]===r[0];return `<tr${!prevG&&i?' style="border-top:2px solid var(--line)"':''}><td class="muted" style="font-size:11px">${prevG?'':esc(r[0])}</td><td><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-fmsc="${r[1]}" ${c?'checked':''} style="width:17px;height:17px">${esc(r[2])}</label></td>${BF_CLS.map((k,j)=>`<td style="text-align:center"><button type="button" class="btn sm ${c===k?'pri':''}" data-act="fmSc" data-k="${r[1]}" data-c="${k}" style="min-width:58px">${esc(r[3][j])}</button></td>`).join('')}<td style="text-align:center"><b>${esc(fmVal(r,c))}</b></td></tr>`}).join('');
+  const scRows=BF_SC.map((r,i)=>{const c=fmCls(f,r[1]),prevG=i&&BF_SC[i-1][0]===r[0];return `<tr${!prevG&&i?' style="border-top:2px solid var(--line)"':''}><td class="muted" style="font-size:11px">${prevG?'':esc(r[0])}</td><td><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-fmsc="${r[1]}" ${c?'checked':''} style="width:17px;height:17px">${esc(r[2])}</label></td>${BF_CLS.map((k,j)=>`<td style="text-align:center"><button type="button" class="btn sm ${c===k?'pri':''}" data-act="fmSc" data-k="${r[1]}" data-c="${k}" style="min-width:58px">${esc(r[3][j])}</button></td>`).join('')}<td style="text-align:center"><b>${c?esc(fmVal(r,c))+' ('+c+')':''}</b></td></tr>`}).join('');
   const zn=trZone(a.regione);
   return `<div class="detail"><button class="back" data-act="fmFolder" data-tpl="${f.tpl}">← Cartella ${esc(FMT[f.tpl].folder)}</button>
   <div class="dhead"><div class="t"><h2>${esc(FMT[f.tpl].name)}</h2><span class="pill">${esc(a.rs||'nuovo cliente')}</span></div><div class="acts"><button class="btn pri" data-act="fmOut">PDF / Invia</button>${f.clientId?`<button class="btn" data-act="fmReload" title="Ricarica i dati dalla scheda cliente">Ricarica dati cliente</button>`:''}<button class="btn" data-act="fmDup">Duplica</button><button class="btn" data-act="fmDel" style="color:var(--bad)">Elimina</button></div></div>
   <section class="sec"><header><h3>Dati anagrafici azienda</h3></header><div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-   ${inp('rs','Ragione sociale',2)}${inp('ref','Referente',2)}${inp('ind','Indirizzo sede legale',2)}${inp('email1','Email 1',2)}${inp('cap','CAP')}${inp('citta','Città')}${inp('email2','Email 2',2)}
+   ${inp('rs','Ragione sociale (scrivi o scegli un cliente attivo)',2,'fmCliDL')}<datalist id="fmCliDL">${S.clients.filter(c=>!isComp(c)&&c.status!=='Inattivo').sort((x,y)=>String(x.name).localeCompare(String(y.name),'it')).map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist><datalist id="fmBrDL">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>${inp('ref','Referente',2)}${inp('ind','Indirizzo sede legale',2)}${inp('email1','Email 1',2)}${inp('cap','CAP')}${inp('citta','Città')}${inp('email2','Email 2',2)}
    ${inp('prov','Provincia')}<label class="fld"><span>Regione</span><select data-fma="regione"><option value=""></option>${FM_REG.map(r=>`<option ${a.regione===r?'selected':''}>${r}</option>`).join('')}</select></label>${inp('cell','Cellulare',2)}
    ${inp('piva','Partita IVA')}${inp('cf','Codice fiscale')}${inp('tel','Telefono fisso',2)}${inp('sdi','Codice SDI')}${inp('pec','PEC')}</div>
    <h5 style="margin:10px 0 4px">Tipologia attività</h5><div style="display:flex;flex-wrap:wrap;gap:0 18px">${FM_LISTS.tipo.map(v=>chk('tipo',v)).join('')}</div>${(f.tipo||[]).includes('Altro')?inp('tipoAltro','Altro (specificare)'):''}</section>
   <section class="sec"><header><h3>Condizioni commerciali richieste</h3></header><div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${inp('agente','Agente di riferimento',2)}${inp('banca','Banca')}${inp('iban','IBAN')}</div>
    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><div><h5 style="margin:4px 0">Modalità di pagamento richiesta</h5>${FM_LISTS.pag.map(([k,l])=>chk('pag',k,l)).join('')}${(f.pag||[]).includes('riba')?inp('ribaGg','Ri.Ba giorni'):''}</div>
    <div><h5 style="margin:4px 0">Trasporto</h5>${FM_LISTS.trasp.map(([k,l])=>chk('trasp',k,l)).join('')}${(f.trasp||[]).includes('mezzo')?inp('consInd','Indirizzo di consegna',2):''}${(f.trasp||[]).includes('altro')?inp('traspAltro','Altro (specificare)'):''}</div></div></section>
-  <section class="sec"><header><h3>Scontistiche 2026 · fuori regione</h3><div class="acts"><span class="muted">Classe per le voci spuntate:</span>${BF_CLS.map(k=>`<button class="btn sm" data-act="fmScAll" data-c="${k}">${k}</button>`).join('')}<button class="btn sm" data-act="fmScAll" data-c="">Togli tutte</button></div></header>
-   <p class="muted" style="margin-top:0">Spunta le linee di prodotto e tocca lo sconto (R1, R2, R3 o S) da proporre: nel PDF compare solo lo sconto scelto.</p>
+  <section class="sec"><header><h3>Scontistiche 2026 · fuori regione</h3><button class="btn sm" data-act="fmScAll" data-c="">Togli tutte</button></header>
+   ${[['avv','Listino Avvolgibili · accessori · motori'],['zan','Listino Zanzariere']].map(([fam,l])=>{const R=BF_SC.filter(r=>r[4]===fam),cs=[...new Set(R.map(r=>fmCls(f,r[1])))],cur=cs.length===1?cs[0]:'';
+     return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><b style="min-width:260px">${l}</b><span class="muted">colonna per tutte le voci:</span>${BF_CLS.map(k=>`<button class="btn sm ${cur===k?'pri':''}" data-act="fmScFam" data-fam="${fam}" data-c="${k}" style="min-width:44px">${k}</button>`).join('')}<button class="btn sm" data-act="fmScFam" data-fam="${fam}" data-c="">Nessuna</button>${cs.length>1&&cs.some(Boolean)?'<span class="muted">(sconti misti)</span>':''}</div>`}).join('')}
+   <p class="muted" style="margin-top:4px">Scegli la colonna del listino: tutte le voci prodotto si compilano da sole. Puoi comunque cambiare lo sconto di una singola voce toccando R1, R2, R3 o S sulla sua riga, o togliere la spunta. Nel PDF accanto allo sconto compare la colonna, es. «45% (R2)».</p>
    <div style="overflow:auto"><table class="tbl" style="width:100%;min-width:640px"><thead><tr><th></th><th>Prodotto</th>${BF_CLS.map(k=>`<th style="text-align:center">${k}</th>`).join('')}<th style="text-align:center">Scelto</th></tr></thead><tbody>${scRows}</tbody></table></div>
    <label class="fld" style="margin-top:10px"><span>Note 1</span><textarea data-fma="note1" rows="3">${esc(a.note1||'')}</textarea></label></section>
   <section class="sec"><header><h3>Trasporti fuori regione c/ns mezzo</h3></header><p style="margin:0">${a.regione?`Regione del cliente: <b>${esc(a.regione)}</b> → tariffe zona <b>${TR_ZN[zn]}</b>. Nel PDF viene aggiunta la pagina dei trasporti con le tariffe di questa zona.`:'<span style="color:var(--bad)">Indica la provincia o la regione nei dati anagrafici: serve per le tariffe dei trasporti.</span>'}</p></section>
   <section class="sec"><header><h3>Pagina 2 · Fornitori attuali</h3></header>
    <div class="grid" style="grid-template-columns:1fr 1fr"><div><h5 style="margin:4px 0">Il cliente è attualmente servito da uno di questi marchi?</h5>${FM_LISTS.forn.map(v=>chk('forn',v,v==='Altro'?'Altro (specificare)':v)).join('')}${(f.forn||[]).includes('Altro')?inp('fornAltro','Altro marchio'):''}</div>
-   <div><h5 style="margin:4px 0">Da quanto tempo esiste la partnership tra il mandato e il cliente? (indicare marchio)</h5>${FM_LISTS.durata.map((d,i)=>`<label class="fld" style="margin-bottom:4px"><span>${esc(d)}</span><input data-fmd="${i}" value="${esc((f.durata||{})[i]||'')}" placeholder="marchio"></label>`).join('')}
+   <div><h5 style="margin:4px 0">Da quanto tempo esiste la partnership tra il mandato e il cliente? (indicare marchio)</h5>${FM_LISTS.durata.map((d,i)=>`<label class="fld" style="margin-bottom:4px"><span>${esc(d)}</span><input data-fmd="${i}" list="fmBrDL" value="${esc((f.durata||{})[i]||'')}" placeholder="scrivi o scegli il marchio"></label>`).join('')}
    <h5 style="margin:8px 0 4px">Conosce Batflex?</h5>${rad('conosce','Sì')}${rad('conosce','No')}</div></div>
    <h5 style="margin:10px 0 4px">Quali sono le principali obiezioni nei confronti del mandato?</h5>${FM_LISTS.obiez.map(v=>chk('obiez',v)).join('')}${inp('obiezNote','Specificare (se marchio Batflex)')}</section>
   <section class="sec"><header><h3>Pagina 2 · Potenziale e opportunità</h3></header>
@@ -5443,6 +5448,8 @@ document.addEventListener('input',e=>{const t=e.target,f=FM();if(!f||ui.view!=='
   if(t.dataset.fma){f.a[t.dataset.fma]=t.value;if(t.dataset.fma==='prov'){const r=provReg(t.value);if(r){f.a.regione=r;const s=document.querySelector('[data-fma="regione"]');if(s)s.value=r}}fmSave()}
   else if(t.dataset.fmd!=null){f.durata={...(f.durata||{}),[t.dataset.fmd]:t.value};fmSave()}});
 document.addEventListener('change',e=>{const t=e.target,f=FM();if(!f||ui.view!=='moduli'||!t.dataset)return;
+  if(t.dataset.fma==='rs'){const c=S.clients.find(c=>c.name===t.value);if(c&&c.id!==f.clientId){const n=fmFromClient(c);f.clientId=c.id;Object.keys(n).forEach(k=>{if(n[k])f.a[k]=n[k]});save('cforms',f,true);setTimeout(render,0);toast('Dati di '+c.name+' caricati dall\'anagrafica')}return}
+  if(t.dataset.fma==='fornAltro'){save('cforms',f,true);setTimeout(render,0);return}
   if(t.dataset.fma==='regione'){f.a.regione=t.value;save('cforms',f,true);render()}
   else if(t.dataset.fmc){const g=t.dataset.fmc,L=new Set(f[g]||[]);t.checked?L.add(t.value):L.delete(t.value);f[g]=[...L];save('cforms',f,true);if(['tipo','pag','trasp','forn'].includes(g))render()}
   else if(t.dataset.fmr){f[t.dataset.fmr]=t.value;save('cforms',f,true)}
@@ -5464,7 +5471,7 @@ function fmPage1(f,A){
   const a=f.a||{},row=(l1,v1,l2,v2)=>`<tr><td class="l">${l1}</td><td>${esc(v1||'')}</td><td class="l">${l2}</td><td>${esc(v2||'')}</td></tr>`;
   const tip=FM_LISTS.tipo.map(v=>`<div>${fmCk((f.tipo||[]).includes(v))}${esc(v)}${v==='Altro'&&a.tipoAltro?': '+esc(a.tipoAltro):''}</div>`).join('');
   const has=(g,k)=>(f[g]||[]).includes(k);
-  const sc=BF_SC.filter(r=>fmCls(f,r[1])),scH=sc.length?sc.map((r,i)=>`<tr><td class="g">${i&&sc[i-1][0]===r[0]?'':esc(r[0])}</td><td>${fmCk(1)}${esc(r[2])}</td><td class="v">${esc(fmVal(r,fmCls(f,r[1])))}</td></tr>`).join(''):'<tr><td colspan="3" style="color:#888">Nessuna linea selezionata</td></tr>';
+  const sc=BF_SC.filter(r=>fmCls(f,r[1])),scH=sc.length?sc.map((r,i)=>`<tr><td class="g">${i&&sc[i-1][0]===r[0]?'':esc(r[0])}</td><td>${fmCk(1)}${esc(r[2])}</td><td class="v">${esc(fmVal(r,fmCls(f,r[1])))} <span style="color:#555;font-weight:normal">(${fmCls(f,r[1])})</span></td></tr>`).join(''):'<tr><td colspan="3" style="color:#888">Nessuna linea selezionata</td></tr>';
   const zn=trZone(a.regione);
   return `<div class="fp">${fmTop(A)}
   <h4>DATI ANAGRAFICI AZIENDA</h4><table>${row('Ragione Sociale',a.rs,'Referente',a.ref)}${row('Indirizzo sede legale',a.ind,'Email 1',a.email1)}${row('CAP',a.cap,'Email 2',a.email2)}${row('Città',a.citta,'Cellulare',a.cell)}${row('Provincia',a.prov,'Regione',a.regione)}
@@ -5531,6 +5538,7 @@ Object.assign(ACT,{
   fmNew:d=>fmPick(d.tpl),fmNewFor:d=>fmNew(d.tpl,d.id),
   fmOpen:d=>{ui.fm=d.id;render();$('#app').scrollTop=0},
   fmSc:d=>{const f=FM();f.sc={...(f.sc||{}),[d.k]:f.sc&&f.sc[d.k]===d.c?'':d.c};if(!f.sc[d.k])delete f.sc[d.k];save('cforms',f,true);render()},
+  fmScFam:d=>{const f=FM();f.sc={...(f.sc||{})};BF_SC.filter(r=>r[4]===d.fam).forEach(r=>{if(d.c)f.sc[r[1]]=d.c;else delete f.sc[r[1]]});save('cforms',f,true);render()},
   fmScAll:d=>{const f=FM(),sel=Object.keys(f.sc||{});if(!d.c){f.sc={};}else{if(!sel.length)return toast('Spunta prima le linee di prodotto');sel.forEach(k=>f.sc[k]=d.c)}save('cforms',f,true);render()},
   fmReload:()=>{const f=FM(),c=byId('clients',f.clientId);if(!c)return;const n=fmFromClient(c);Object.keys(n).forEach(k=>{if(n[k])f.a[k]=n[k]});save('cforms',f,true);render();toast('Dati del cliente ricaricati')},
   fmDup:async()=>{const f=JSON.parse(JSON.stringify(FM()));f.id=uid();f.date=today();delete f.sentTo;await save('cforms',f,true);ui.fm=f.id;render();toast('Scheda duplicata')},
@@ -5546,15 +5554,12 @@ Object.assign(ACT,{
       else say('PDF scaricato.')}catch(e){say('Errore: '+(e.message||e))}}
 });
 TITLES.moduli='Moduli';
-/* cartella Moduli dentro la Panoramica */
-const _homeMod=home;home=function(){const h=_homeMod(),n=S.cforms.length;
-  const card=`<section class="sec"><header><h3>📁 Moduli</h3><button class="btn sm pri" data-act="navModuli">Apri</button></header><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${Object.keys(FMT).map(t=>`<button class="card" data-act="fmFolder" data-tpl="${t}" style="cursor:pointer;text-align:left"><b>📁 ${esc(FMT[t].folder)}</b><span class="muted">${esc(FMT[t].name)} · ${S.cforms.filter(f=>f.tpl===t).length} schede</span></button>`).join('')}</div></section>`;
-  return h.includes('<div class="detail">')?h.replace('<div class="detail">','<div class="detail">'+card):card+h};
 function fmDecorate(){
+  const nav=$('#nav');if(nav&&!nav.querySelector('[data-act="navModuli"]')){const ref=nav.querySelector('[data-v="mappa"]');const html=`<button data-act="navModuli" ${ui.view==='moduli'?'aria-current="page"':''}><span>📁 Moduli</span><span class="n">${S.cforms.length||''}</span></button>`;if(ref)ref.insertAdjacentHTML('afterend',html);else nav.insertAdjacentHTML('beforeend',html)}
   if(ui.view!=='moduli')return;
   const f=FM();$('#title').textContent=f?'Moduli · '+FMT[f.tpl].folder:'Moduli';$('#searchBox').innerHTML='';$('#topAct').innerHTML='';
   const w=$('#app'),st=w.scrollTop;w.innerHTML=f?fmEditor(f):fmList();w.scrollTop=st;
-  const nav=$('#nav');nav&&nav.querySelectorAll('[aria-current]').forEach(b=>b.removeAttribute('aria-current'));const hb=nav&&nav.querySelector('[data-v="home"]');if(hb)hb.setAttribute('aria-current','page');
+  nav&&nav.querySelectorAll('[aria-current]').forEach(b=>{if(b.dataset.act!=='navModuli')b.removeAttribute('aria-current')});
 }
 
 /* ---------- Centri assistenza: elenco, aziende servite e zone (come Colleghi agenti) ---------- */
@@ -5676,6 +5681,330 @@ function svDecorate(){
   if(ui.view==='clienti'&&ui.sel){const a=document.querySelector('#app .dhead .acts');if(a&&!a.querySelector('[data-act="clientToSvc"]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-act="clientToSvc" data-id="${ui.sel}">Sposta in Centri assistenza</button>`)}
 }
 
+/* ---------- MARKETING › REGALI: campagne annuali con programmato, consegne a scalare, fornitori, fatture e materiali ---------- */
+COLS.push('gifts');S.gifts=[];
+MK_T.regali={label:'Regali',new:'Nuova campagna regali',type:'__regali',modes:[['mano','A mano']]};
+ui.gtab='gen';
+const GF=()=>ui.gf&&byId('gifts',ui.gf);
+const gN=v=>{const n=num(v);return isFinite(n)?n:0};
+const gFmt=n=>n?String(Math.round(n*100)/100).replace('.',','):'';
+const gAllRows=g=>(g.secs||[]).flatMap(s=>s.rows||[]);
+const gColTot=(rows,cid,k)=>rows.reduce((t,r)=>t+gN((r[k]||{})[cid]),0);
+const gRowTot=(g,r,k)=>(g.cols||[]).reduce((t,c)=>t+gN((r[k]||{})[c.id]),0);
+const gTot=(g,k)=>gAllRows(g).reduce((t,r)=>t+gRowTot(g,r,k),0);
+const gSupTot=s=>{const imp=gN(s.qty)*gN(s.pr);return {imp,iva:imp*(1+gN(s.iva==null?22:s.iva)/100)}};
+const gSpesa=g=>(g.sups||[]).reduce((a,s)=>{const t=gSupTot(s);return {imp:a.imp+t.imp,iva:a.iva+t.iva}},{imp:0,iva:0});
+const gMatNeed=(g,m)=>(g.cols||[]).reduce((t,c)=>t+gN((m.k||{})[c.id])*gColTot(gAllRows(g),c.id,'q'),0)+gN(m.extra);
+const gMatOrd=(g,m)=>(g.sups||[]).filter(s=>s.mat===m.id).reduce((t,s)=>t+gN(s.qty),0);
+const gActiveCli=()=>S.clients.filter(c=>!isComp(c)&&c.status!=='Inattivo'&&!(typeof isUtil==='function'&&isUtil(c))).sort((a,b)=>String(a.name).localeCompare(String(b.name),'it'));
+const gNewRow=()=>({id:uid(),c:'',nt:'',q:{},d:{},dd:'',dn:''});
+function gNew(name,cols){return {id:uid(),name,date:today(),cols:(cols||['Regalo 1','Regalo 2','Regalo 3']).map(n=>({id:uid(),n})),secs:[{id:uid(),n:'CLIENTI',rows:[gNewRow()]}],sups:[],mats:[],notes:''}}
+const gSave=debounce(()=>{const g=GF();if(g)save('gifts',g,true)},500);
+
+/* ---------- elenco campagne ---------- */
+function gList(){
+  const L=S.gifts.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return `<div class="acts" style="margin-bottom:12px"><button class="btn pri" data-act="gNew">+ Nuova campagna</button>${L.length?'<button class="btn" data-act="gCopy">Nuova copiando una campagna</button>':''}<button class="btn" data-act="gImport">Importa da Excel</button></div>
+  ${L.length?`<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${L.map(g=>{const p=gTot(g,'q'),c=gTot(g,'d'),sp=gSpesa(g);
+    return `<button class="card" data-act="gOpen" data-id="${g.id}" style="cursor:pointer;text-align:left"><b style="font-size:16px">🎁 ${esc(g.name)}</b><span class="muted">${(g.secs||[]).length} sezioni · ${gAllRows(g).filter(r=>r.c).length} clienti · ${(g.cols||[]).length} tipi di regalo</span>
+    <span>Programmati <b>${gFmt(p)||0}</b> · consegnati <b>${gFmt(c)||0}</b> · mancano <b style="color:${p-c>0?'var(--bad)':'var(--ok,green)'}">${gFmt(Math.max(0,p-c))||0}</b></span>
+    <div style="height:6px;background:var(--line);border-radius:3px;overflow:hidden"><div style="height:100%;width:${p?Math.min(100,c/p*100):0}%;background:var(--accent,#1a7f5a)"></div></div>
+    <span class="muted">Spesa: ${eur(sp.imp)} + IVA (${eur(sp.iva)} ivato)</span></button>`}).join('')}</div>`
+  :'<div class="empty"><h3>Nessuna campagna regali</h3><span>Crea la campagna dell\'anno (es. «NATALE 2026»), oppure importa il tuo file Excel con il riepilogo generale e il riepilogo a scalare.</span></div>'}`;
+}
+/* ---------- tabella programmato / consegne ---------- */
+function gGrid(g,mode){
+  const cols=g.cols||[],cons=mode==='cons',onlyTodo=cons&&ui.gTodo;
+  const colH=cols.map((c,j)=>cons?`<th style="min-width:64px">${esc(c.n)}</th>`:`<th style="min-width:84px"><textarea data-gcol="${j}" rows="2" style="width:84px;font-weight:bold;font-size:11px;text-align:center;resize:none;padding:2px;line-height:1.2">${esc(c.n)}</textarea><div style="display:flex;justify-content:center;gap:2px;margin-top:2px"><button class="x" data-act="gColMv" data-j="${j}" data-d="-1" title="Sposta a sinistra" ${j?'':'disabled'}>‹</button><button class="x" data-act="gColDel" data-j="${j}" title="Elimina colonna">×</button><button class="x" data-act="gColMv" data-j="${j}" data-d="1" title="Sposta a destra" ${j<cols.length-1?'':'disabled'}>›</button></div></th>`).join('');
+  const secs=(g.secs||[]).map((s,si)=>{
+    const rows=(s.rows||[]).map((r,ri)=>{
+      const q=gRowTot(g,r,'q'),d=gRowTot(g,r,'d');if(onlyTodo&&!(q>d))return '';
+      const cells=cols.map(c=>{const qv=gN((r.q||{})[c.id]),dv=gN((r.d||{})[c.id]);
+        if(!cons)return `<td style="text-align:center"><input data-gq="${si}|${ri}|${c.id}" value="${qv||''}" inputmode="decimal" style="width:48px;text-align:center"></td>`;
+        const bg=!qv&&!dv?'':dv>=qv?'background:#e3f4ea':dv>0?'background:#fff2d6':'background:#fde8e8';
+        return `<td style="text-align:center;${bg}">${qv||dv?`<input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="0" style="width:38px;text-align:center"><span class="muted" style="font-size:11px">/${qv}</span>`:''}</td>`}).join('');
+      if(!cons)return `<tr><td><input data-gr="${si}|${ri}|c" list="gCliDL" value="${esc(r.c||'')}" placeholder="(stesso cliente)" style="width:160px;font-weight:${r.c?'bold':'normal'}"></td>${cells}<td style="text-align:center"><b>${gFmt(q)}</b></td><td><input data-gr="${si}|${ri}|nt" value="${esc(r.nt||'')}" style="width:150px"></td><td style="white-space:nowrap"><button class="x" data-act="gRowAdd" data-s="${si}" data-r="${ri}" title="Aggiungi riga sotto">+</button><button class="x" data-act="gRowDel" data-s="${si}" data-r="${ri}" title="Elimina riga">×</button></td></tr>`;
+      return `<tr><td><b>${esc(r.c||'')}</b>${r.nt?`<div class="muted" style="font-size:12px">${esc(r.nt)}</div>`:''}</td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b>/${gFmt(q)||0}</td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:130px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:130px"></td><td>${q>d?`<button class="btn sm" data-act="gAllDone" data-s="${si}" data-r="${ri}" title="Segna tutto consegnato oggi">✓ tutto</button>`:(q?'<span style="color:green">✓</span>':'')}</td></tr>`;
+    }).join('');
+    const R=s.rows||[],tq=cols.map(c=>gColTot(R,c.id,'q')),td=cols.map(c=>gColTot(R,c.id,'d'));
+    const foot=cons?`<tr class="tt"><td>Programmato</td>${tq.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(tq.reduce((a,b)=>a+b,0))}</td><td colspan="3"></td></tr>
+      <tr class="tt"><td>Consegnato</td>${td.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(td.reduce((a,b)=>a+b,0))}</td><td colspan="3"></td></tr>
+      <tr class="tt" style="color:var(--bad)"><td>Da consegnare</td>${tq.map((v,j)=>`<td style="text-align:center">${gFmt(Math.max(0,v-td[j]))}</td>`).join('')}<td style="text-align:center">${gFmt(Math.max(0,tq.reduce((a,b)=>a+b,0)-td.reduce((a,b)=>a+b,0)))}</td><td colspan="3"></td></tr>`
+      :`<tr class="tt"><td>TOTALE</td>${tq.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(tq.reduce((a,b)=>a+b,0))}</td><td colspan="2"></td></tr>`;
+    const head=cons?`<h3 style="margin:0">${esc(s.n)}</h3>`:`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input data-gsec="${si}" value="${esc(s.n)}" style="font-weight:bold;font-size:15px;min-width:260px"><button class="btn sm" data-act="gRowAdd" data-s="${si}" data-r="${R.length-1}">+ Riga</button><button class="btn sm" data-act="gSecMv" data-s="${si}" data-d="-1" ${si?'':'disabled'}>↑</button><button class="btn sm" data-act="gSecMv" data-s="${si}" data-d="1" ${si<g.secs.length-1?'':'disabled'}>↓</button><button class="btn sm" data-act="gSecDel" data-s="${si}" style="color:var(--bad)">Elimina sezione</button></div>`;
+    return `<section class="sec"><header>${head}</header><div style="overflow:auto"><table class="tbl gft"><thead><tr><th style="text-align:left">Cliente</th>${colH}<th>${cons?'Consegnati':'Tot.'}</th>${cons?'<th>Data consegna</th><th>Note</th><th></th>':'<th>Note</th><th></th>'}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length+5}" class="muted">${onlyTodo?'Tutto consegnato in questa sezione.':'Nessuna riga.'}</td></tr>`}${foot}</tbody></table></div></section>`;
+  }).join('');
+  return secs+(cons?'':`<datalist id="gCliDL">${gActiveCli().map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist>`)+(cons?'':`<div class="acts" style="margin:8px 0 16px"><button class="btn" data-act="gSecAdd">+ Nuova sezione</button><button class="btn" data-act="gColAdd">+ Nuova colonna (tipo di regalo)</button></div>`);
+}
+/* riepilogo per sezione e totale generale */
+function gSummary(g){
+  const cols=g.cols||[],line=(lab,R,k,st)=>`<tr ${st||''}><td>${lab}</td>${cols.map(c=>`<td style="text-align:center">${gFmt(gColTot(R,c.id,k))}</td>`).join('')}<td style="text-align:center"><b>${gFmt(cols.reduce((t,c)=>t+gColTot(R,c.id,k),0))}</b></td></tr>`;
+  const all=gAllRows(g),miss=cols.map(c=>Math.max(0,gColTot(all,c.id,'q')-gColTot(all,c.id,'d')));
+  return `<section class="sec"><header><h3>Riepilogo</h3></header><div style="overflow:auto"><table class="tbl gft"><thead><tr><th style="text-align:left">Sezione</th>${cols.map(c=>`<th>${esc(c.n)}</th>`).join('')}<th>Totale</th></tr></thead><tbody>
+  ${(g.secs||[]).map(s=>line(esc(s.n),s.rows||[],'q')).join('')}
+  <tr class="tt"><td>TOTALE PROGRAMMATO</td>${cols.map(c=>`<td style="text-align:center">${gFmt(gColTot(all,c.id,'q'))}</td>`).join('')}<td style="text-align:center">${gFmt(gTot(g,'q'))}</td></tr>
+  <tr class="tt"><td>TOTALE CONSEGNATO</td>${cols.map(c=>`<td style="text-align:center">${gFmt(gColTot(all,c.id,'d'))}</td>`).join('')}<td style="text-align:center">${gFmt(gTot(g,'d'))}</td></tr>
+  <tr class="tt" style="color:var(--bad)"><td>DA CONSEGNARE</td>${miss.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(miss.reduce((a,b)=>a+b,0))}</td></tr></tbody></table></div></section>`;
+}
+/* ---------- fornitori e fatture ---------- */
+function gSups(g){
+  const S2=g.sups||[],sp=gSpesa(g),mats=g.mats||[];
+  const rows=S2.map((s,i)=>{const t=gSupTot(s);return `<tr><td><input data-gs="${i}|f" value="${esc(s.f||'')}" style="width:140px" placeholder="Fornitore"></td><td><input data-gs="${i}|m" value="${esc(s.m||'')}" style="width:170px" placeholder="Materiale ordinato"></td>
+    <td><select data-gs="${i}|mat" style="width:120px"><option value="">—</option>${mats.map(m=>`<option value="${m.id}" ${s.mat===m.id?'selected':''}>${esc(m.n)}</option>`).join('')}</select></td>
+    <td><input data-gs="${i}|qty" value="${esc(s.qty==null?'':s.qty)}" inputmode="decimal" style="width:60px;text-align:right"></td><td><input data-gs="${i}|u" value="${esc(s.u||'')}" style="width:50px" placeholder="pz"></td>
+    <td><input data-gs="${i}|pr" value="${esc(s.pr==null?'':s.pr)}" inputmode="decimal" style="width:70px;text-align:right"></td><td><input data-gs="${i}|iva" value="${esc(s.iva==null?22:s.iva)}" inputmode="decimal" style="width:42px;text-align:right"></td>
+    <td class="num" id="gsI${i}">${eur(t.imp)}</td><td class="num" id="gsV${i}">${eur(t.iva)}</td>
+    <td style="min-width:150px">${(s.files||[]).map((f,k)=>`<span class="chip" style="margin:1px"><a href="#" data-act="gFile" data-i="${i}" data-k="${k}">📄 ${esc(f.name)}</a><button class="x" data-act="gFileDel" data-i="${i}" data-k="${k}" aria-label="Togli fattura">×</button></span>`).join('')}<label class="btn sm" style="cursor:pointer">+ Fattura PDF<input type="file" accept="application/pdf,image/*" multiple data-gfile="${i}" hidden></label></td>
+    <td><input data-gs="${i}|nt" value="${esc(s.nt||'')}" style="width:140px"></td><td><button class="x" data-act="gSupDel" data-i="${i}" aria-label="Elimina">×</button></td></tr>`}).join('');
+  return `<section class="sec"><header><h3>Fornitori, materiale ordinato e fatture</h3><button class="btn sm pri" data-act="gSupAdd">+ Riga fornitore</button></header>
+  <div style="overflow:auto"><table class="tbl gft"><thead><tr><th>Fornitore</th><th>Materiale</th><th title="Collega al fabbisogno calcolato">Per materiale</th><th>Q.tà</th><th>Unità</th><th>Prezzo unit.</th><th>IVA %</th><th>Imponibile</th><th>Ivato</th><th>Fatture</th><th>Note</th><th></th></tr></thead>
+  <tbody>${rows||'<tr><td colspan="12" class="muted">Nessun fornitore. Aggiungi una riga per ogni materiale ordinato.</td></tr>'}<tr class="tt"><td colspan="7">TOTALE SPESA</td><td class="num" id="gsTI">${eur(sp.imp)}</td><td class="num" id="gsTV">${eur(sp.iva)}</td><td colspan="3"></td></tr></tbody></table></div><p id="gMsg" class="muted"></p></section>`;
+}
+/* ---------- materiali: fabbisogno calcolato dai regali programmati ---------- */
+function gMats(g){
+  const cols=g.cols||[],M=g.mats||[];
+  return `<section class="sec"><header><h3>Materiali: fabbisogno, ordinato e differenza</h3><button class="btn sm pri" data-act="gMatAdd">+ Materiale</button></header>
+  <p class="muted" style="margin-top:0">Per ogni materiale indica quanti ne servono per ciascun tipo di regalo (es. «1X3 VER» = 3 bottiglie di Verdicchio): il fabbisogno si calcola dai regali programmati. «Ordinato» somma le righe fornitori collegate a quel materiale.</p>
+  <div style="overflow:auto"><table class="tbl gft"><thead><tr><th>Materiale</th>${cols.map(c=>`<th style="font-size:11px">${esc(c.n)}</th>`).join('')}<th>Extra</th><th>Fabbisogno</th><th>Ordinato</th><th>Differenza</th><th></th></tr></thead><tbody>
+  ${M.map((m,i)=>{const need=gMatNeed(g,m),ord=gMatOrd(g,m),dif=ord-need;return `<tr><td><input data-gm="${i}|n" value="${esc(m.n||'')}" style="width:150px"></td>${cols.map(c=>`<td><input data-gmk="${i}|${c.id}" value="${gN((m.k||{})[c.id])||''}" inputmode="decimal" style="width:42px;text-align:center"></td>`).join('')}<td><input data-gm="${i}|extra" value="${esc(m.extra||'')}" inputmode="decimal" style="width:46px;text-align:center"></td><td class="num"><b>${gFmt(need)||0}</b></td><td class="num">${gFmt(ord)||0}</td><td class="num" style="color:${dif<0?'var(--bad)':'green'}">${dif>0?'+':''}${gFmt(dif)||0}</td><td><button class="x" data-act="gMatDel" data-i="${i}">×</button></td></tr>`}).join('')||`<tr><td colspan="${cols.length+6}" class="muted">Nessun materiale.</td></tr>`}</tbody></table></div></section>`;
+}
+function gView(g){
+  const p=gTot(g,'q'),c=gTot(g,'d'),sp=gSpesa(g);
+  const tabs=[['gen','Riepilogo generale'],['cons','Riepilogo a scalare (consegne)'],['forn','Fornitori e fatture'],['mat','Materiali']].map(([k,l])=>`<button class="btn sm ${ui.gtab===k?'pri':''}" data-act="gTab" data-t="${k}">${l}</button>`).join('');
+  return `<div class="detail"><button class="btn sm" data-act="gBack" style="margin-bottom:8px;width:auto;display:inline-flex;align-self:flex-start">← Tutte le campagne regali</button>
+  <div class="dhead"><div class="t"><input data-gname value="${esc(g.name)}" style="font-size:22px;font-weight:bold;min-width:280px" aria-label="Nome campagna"></div><div class="acts"><button class="btn" data-act="gExport" data-w="pdf">Esporta PDF</button><button class="btn" data-act="gExport" data-w="xlsx">Esporta Excel</button><button class="btn" data-act="gDup">Copia per nuovo anno</button><button class="btn" data-act="gDel" style="color:var(--bad)">Elimina</button></div></div>
+  <div class="stats" style="margin-bottom:10px"><div class="stat"><b>${gFmt(p)||0}</b><span>Programmati</span></div><div class="stat"><b>${gFmt(c)||0}</b><span>Consegnati</span></div><div class="stat"><b style="color:${p-c>0?'var(--bad)':'inherit'}">${gFmt(Math.max(0,p-c))||0}</b><span>Da consegnare</span></div><div class="stat"><b>${eur(sp.imp)}</b><span>Spesa + IVA (${eur(sp.iva)} ivato)</span></div></div>
+  <div class="acts" style="margin-bottom:10px;flex-wrap:wrap">${tabs}${ui.gtab==='cons'?`<label style="margin-left:10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gtodo ${ui.gTodo?'checked':''}> Solo da consegnare</label>`:''}</div>
+  ${ui.gtab==='forn'?gSups(g):ui.gtab==='mat'?gMats(g):gGrid(g,ui.gtab)+gSummary(g)}
+  <style>.gft th{font-size:12px;vertical-align:bottom}.gft td{padding:3px 4px}.gft tr.tt td{font-weight:bold;background:var(--bg2,#f3f5f4)}.gft .x[disabled]{opacity:.25}</style></div>`;
+}
+/* ---------- modifica ---------- */
+const gPos=s=>s.split('|');
+document.addEventListener('input',e=>{const t=e.target,g=GF();if(!g||ui.view!=='marketing'||ui.mk!=='regali'||!t.dataset)return;const D=t.dataset;
+  if(D.gname!=null){g.name=t.value;gSave();return}
+  if(D.gcol){g.cols[+D.gcol].n=t.value;gSave();return}
+  if(D.gsec){g.secs[+D.gsec].n=t.value;gSave();return}
+  if(D.gq||D.gd){const [si,ri,cid]=gPos(D.gq||D.gd),r=g.secs[+si].rows[+ri],k=D.gq?'q':'d';r[k]={...(r[k]||{})};const v=gN(t.value);if(v)r[k][cid]=v;else delete r[k][cid];gSave();gLive();return}
+  if(D.gr){const [si,ri,f]=gPos(D.gr),r=g.secs[+si].rows[+ri];r[f]=t.value;if(f==='c'){const c=S.clients.find(c=>c.name===t.value);r.cid=c?c.id:''}gSave();return}
+  if(D.gs){const [i,f]=gPos(D.gs);const s=g.sups[+i];s[f]=['qty','pr','iva'].includes(f)?(t.value===''?'':gN(t.value)):t.value;gSave();const x=gSupTot(s),sp=gSpesa(g);const a=$('#gsI'+i),b=$('#gsV'+i);if(a)a.textContent=eur(x.imp);if(b)b.textContent=eur(x.iva);const ti=$('#gsTI'),tv=$('#gsTV');if(ti)ti.textContent=eur(sp.imp);if(tv)tv.textContent=eur(sp.iva);return}
+  if(D.gm){const [i,f]=gPos(D.gm);g.mats[+i][f]=f==='extra'?gN(t.value):t.value;gSave();return}
+  if(D.gmk){const [i,cid]=gPos(D.gmk),m=g.mats[+i];m.k={...(m.k||{})};const v=gN(t.value);if(v)m.k[cid]=v;else delete m.k[cid];gSave();return}
+});
+/* aggiorna i totali senza perdere il cursore */
+const gLive=debounce(()=>{const a=document.activeElement,id=a&&a.dataset&&(a.dataset.gq||a.dataset.gd),p=a&&a.selectionStart;render();if(id){const x=document.querySelector(`[data-gq="${id}"],[data-gd="${id}"]`);if(x){x.focus();try{x.setSelectionRange(p,p)}catch(_){}}}},700);
+document.addEventListener('change',async e=>{const t=e.target,g=GF();if(!g||ui.view!=='marketing'||ui.mk!=='regali'||!t.dataset)return;const D=t.dataset;
+  if(D.gtodo!=null){ui.gTodo=t.checked;render();return}
+  if(D.gr&&/\|dd$/.test(D.gr)){save('gifts',g,true);return}
+  if(D.gs&&/\|mat$/.test(D.gs)){const [i]=gPos(D.gs);g.sups[+i].mat=t.value;save('gifts',g,true);return}
+  if(D.gm||D.gmk){save('gifts',g,true);render();return}
+  if(D.gfile!=null){const s=g.sups[+D.gfile],fs=[...t.files],m=$('#gMsg');t.value='';
+    for(const f of fs){if(m)m.textContent='Salvo '+f.name+'…';try{const r=await ASSETS.upload(f,{type:f.type});(s.files=s.files||[]).push({id:r.id,name:f.name,type:f.type})}catch(err){toast('File non salvato: '+f.name)}}
+    await save('gifts',g,true);render();toast('Fattura caricata');return}
+});
+Object.assign(ACT,{
+  gTab:d=>{ui.gtab=d.t;render()},
+  gOpen:d=>{ui.gf=d.id;ui.gtab='gen';render();$('#app').scrollTop=0},
+  gBack:()=>{ui.gf=null;render()},
+  gNew:()=>openForm('Nuova campagna regali',[{k:'name',label:'Nome (es. NATALE 2027)',full:true},{k:'cols',label:'Tipi di regalo (uno per riga, potrai aggiungerne o toglierne)',type:'textarea',rows:4,full:true}],{name:'NATALE '+new Date().getFullYear()},async o=>{const g=gNew(o.name||'Regali',String(o.cols||'').split(/\n/).map(x=>x.trim()).filter(Boolean).length?String(o.cols).split(/\n/).map(x=>x.trim()).filter(Boolean):null);await save('gifts',g,true);ui.gf=g.id;ui.gtab='gen';render()}),
+  gCopy:()=>{const L=S.gifts.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    openForm('Nuova campagna copiando una precedente',[{k:'from',label:'Copia da',type:'select',opts:L.map(g=>[g.id,g.name]),full:true},{k:'name',label:'Nome della nuova campagna',full:true},{k:'qty',label:'Quantità programmate',type:'select',opts:[['si','Copia anche le quantità'],['no','Solo clienti e colonne (quantità vuote)']],full:true}],{from:L[0]&&L[0].id,name:'NATALE '+new Date().getFullYear(),qty:'si'},async o=>{await gCopyFrom(byId('gifts',o.from),o.name,o.qty!=='no')})},
+  gDup:()=>{const g=GF();openForm('Copia per un nuovo anno',[{k:'name',label:'Nome della nuova campagna',full:true},{k:'qty',label:'Quantità programmate',type:'select',opts:[['si','Copia anche le quantità'],['no','Solo clienti e colonne (quantità vuote)']],full:true}],{name:g.name.replace(/\d{4}/,y=>+y+1),qty:'si'},async o=>{await gCopyFrom(g,o.name,o.qty!=='no')})},
+  gDel:()=>{const g=GF();confirmBox('Eliminare la campagna <b>'+esc(g.name)+'</b> con consegne, fornitori e fatture?',async()=>{await remove('gifts',g.id,true);ui.gf=null;render()})},
+  gColAdd:()=>{const g=GF();g.cols.push({id:uid(),n:'Nuovo regalo'});save('gifts',g,true);render()},
+  gColDel:d=>{const g=GF(),c=g.cols[+d.j],used=gAllRows(g).some(r=>gN((r.q||{})[c.id])||gN((r.d||{})[c.id]));
+    const go=()=>{g.cols.splice(+d.j,1);gAllRows(g).forEach(r=>{delete (r.q||{})[c.id];delete (r.d||{})[c.id]});save('gifts',g,true);render()};used?confirmBox('La colonna <b>'+esc(c.n)+'</b> ha delle quantità: eliminarla comunque?',go):go()},
+  gColMv:d=>{const g=GF(),j=+d.j,k=j+(+d.d);if(k<0||k>=g.cols.length)return;[g.cols[j],g.cols[k]]=[g.cols[k],g.cols[j]];save('gifts',g,true);render()},
+  gSecAdd:()=>{const g=GF();g.secs.push({id:uid(),n:'NUOVA SEZIONE',rows:[gNewRow()]});save('gifts',g,true);render()},
+  gSecDel:d=>{const g=GF(),s=g.secs[+d.s];confirmBox('Eliminare la sezione <b>'+esc(s.n)+'</b> con tutte le sue righe?',()=>{g.secs.splice(+d.s,1);save('gifts',g,true);render()})},
+  gSecMv:d=>{const g=GF(),j=+d.s,k=j+(+d.d);if(k<0||k>=g.secs.length)return;[g.secs[j],g.secs[k]]=[g.secs[k],g.secs[j]];save('gifts',g,true);render()},
+  gRowAdd:d=>{const g=GF(),s=g.secs[+d.s];s.rows.splice(+d.r+1,0,gNewRow());save('gifts',g,true);render()},
+  gRowDel:d=>{const g=GF(),s=g.secs[+d.s];s.rows.splice(+d.r,1);save('gifts',g,true);render()},
+  gAllDone:d=>{const g=GF(),r=g.secs[+d.s].rows[+d.r];r.d={...(r.q||{})};r.dd=r.dd||today();save('gifts',g,true);render()},
+  gSupAdd:()=>{const g=GF();(g.sups=g.sups||[]).push({id:uid(),f:'',m:'',qty:'',u:'pz',pr:'',iva:22,nt:'',files:[]});save('gifts',g,true);render()},
+  gSupDel:d=>{const g=GF(),s=g.sups[+d.i];confirmBox('Eliminare la riga del fornitore <b>'+esc(s.f||s.m||'')+'</b>'+((s.files||[]).length?' con le sue fatture':'')+'?',()=>{g.sups.splice(+d.i,1);save('gifts',g,true);render()})},
+  gFile:async d=>{const f=GF().sups[+d.i].files[+d.k],u=await blobLoad(f.id);if(u)window.open(u,'_blank');else toast('File non disponibile')},
+  gFileDel:d=>{const g=GF(),s=g.sups[+d.i];confirmBox('Togliere la fattura <b>'+esc(s.files[+d.k].name)+'</b>?',()=>{s.files.splice(+d.k,1);save('gifts',g,true);render()})},
+  gMatAdd:()=>{const g=GF();(g.mats=g.mats||[]).push({id:uid(),n:'Nuovo materiale',k:{},extra:0});save('gifts',g,true);render()},
+  gMatDel:d=>{const g=GF();g.mats.splice(+d.i,1);save('gifts',g,true);render()},
+  gExport:d=>d.w==='pdf'?gPdfModal():gXlsx(GF()),
+  gImport:()=>gImportModal()
+});
+async function gCopyFrom(src,name,withQty){
+  const g=JSON.parse(JSON.stringify(src));g.id=uid();g.name=name||src.name+' (copia)';g.date=today();
+  g.secs.forEach(s=>s.rows.forEach(r=>{r.id=uid();r.d={};r.dd='';r.dn='';if(!withQty)r.q={}}));
+  g.sups=(g.sups||[]).map(s=>({...s,id:uid(),files:[],qty:'',nt:''}));
+  await save('gifts',g,true);ui.gf=g.id;ui.gtab='gen';render();toast('Campagna «'+g.name+'» creata')}
+/* ---------- aggancio alla sezione Marketing ---------- */
+const _mkView=marketingView;marketingView=function(){
+  if(ui.mk!=='regali'){return _mkView().replace(/(data-v="regali">Regali <span[^>]*>)\(\d+\)/,'$1('+S.gifts.length+')')}
+  const t=ui.mk;ui.mk='campioni';let h;try{h=_mkView()}finally{ui.mk=t}
+  const tabs=(h.match(/^<div class="acts"[^]*?<\/div>/)||[''])[0].replace(/class="btn pri" data-act="mkTab" data-v="campioni"/,'class="btn" data-act="mkTab" data-v="campioni"').replace(/class="btn " data-act="mkTab" data-v="regali"/,'class="btn pri" data-act="mkTab" data-v="regali"').replace(/(data-v="regali">Regali <span[^>]*>)\(\d+\)/,'$1('+S.gifts.length+')');
+  const g=GF();return tabs+(g?gView(g):gList());
+};
+const _mkNewR=ACT.mkNew;ACT.mkNew=d=>ui.mk==='regali'?ACT.gNew():_mkNewR(d);
+
+/* ---------- import dal file Excel (riepilogo generale + riepilogo a scalare) ---------- */
+function gImportModal(){
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>Importa campagna regali da Excel</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p>Carica il file Excel strutturato come il tuo «elenco regali»: le tabelle con <b>CLIENTE</b>, le colonne dei regali, <b>NOTE</b> e la riga <b>TOTALE</b>. Vengono letti:</p>
+  <ul style="margin:0 0 8px 18px;padding:0"><li>il foglio <b>Riepilogo Generale</b> → quantità programmate;</li><li>il foglio <b>Riepilogo a scalare</b> → quantità consegnate e data (colonna P);</li><li>sotto il riepilogo: <b>materiali</b> (dalle formule) e <b>fornitori</b> con quantità e prezzi.</li></ul>
+  <p class="muted">Le tabelle con lo stesso titolo (es. due «LAZIO») vengono unite in un'unica sezione.</p>
+  <input type="file" accept=".xlsx,.xls" id="gImpF"><p id="gImpM" class="muted"></p><footer><button class="btn ghost" data-act="closeModal">Chiudi</button></footer></div>`;
+  $('#gImpF').onchange=async e=>{const f=e.target.files[0],m=$('#gImpM');if(!f)return;
+    try{if(typeof XLSX==='undefined')throw new Error('Excel non disponibile: controlla la connessione');m.textContent='Leggo il file…';
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellFormula:true,cellDates:true}),g=gParseWb(wb,f.name);
+      await save('gifts',g,true);closeModal();ui.gf=g.id;ui.gtab='gen';render();
+      toast('Importata «'+g.name+'»: '+g.secs.length+' sezioni, '+gAllRows(g).length+' righe, '+g.cols.length+' colonne')}catch(err){m.textContent='Non riesco a leggere il file: '+(err.message||err)}};
+}
+function gParseWb(wb,fname){
+  const find=re=>wb.SheetNames.find(n=>re.test(n));
+  const gen=wb.Sheets[find(/generale/i)||wb.SheetNames[0]],sca=find(/scalare/i)?wb.Sheets[find(/scalare/i)]:null;
+  const cell=(ws,r,c)=>{const x=ws[XLSX.utils.encode_cell({r,c})];return x?x:null};
+  const val=(ws,r,c)=>{const x=cell(ws,r,c);return x?(x.v instanceof Date?x.v:x.v):''};
+  const txt=(ws,r,c)=>String(val(ws,r,c)??'').trim();
+  const R=XLSX.utils.decode_range(gen['!ref']).e.r;
+  const g={id:uid(),name:'',date:today(),cols:[],secs:[],sups:[],mats:[],notes:''};
+  let colMap=null,noteC=-1,cur=null,stop=-1;const byName={},rowAt={};
+  const isHeader=r=>/^cliente$/i.test(txt(gen,r,0));
+  for(let r=0;r<=R;r++){
+    const a=txt(gen,r,0);
+    if(/^riepilogo$/i.test(a)||/^totale generale$/i.test(a)){stop=r;break}
+    if(isHeader(r)){
+      if(!colMap){colMap=[];for(let c=1;c<40;c++){const h=txt(gen,r,c);if(!h)continue;if(/^note$/i.test(h)){noteC=c;break}const o={id:uid(),n:h};g.cols.push(o);colMap.push([c,o.id])}}
+      continue}
+    if(a&&!/^totale$/i.test(a)&&!cur?.open&&[1,2,3].some(k=>isHeader(r+k))){
+      const nm=a.replace(/^\s*natale\s+\d{4}\s*/i,'').trim()||a;if(!g.name){const y=(a.match(/natale\s+\d{4}/i)||[])[0];g.name=y?y.toUpperCase():(fname||'Regali').replace(/\.\w+$/,'')}
+      cur=byName[nm.toUpperCase()]||(byName[nm.toUpperCase()]={id:uid(),n:nm,rows:[]});if(!g.secs.includes(cur))g.secs.push(cur);cur.open=true;continue}
+    if(!cur||!cur.open||!colMap)continue;
+    if(/^totale$/i.test(a)){cur.open=false;continue}
+    const q={};colMap.forEach(([c,id])=>{const v=gN(val(gen,r,c));if(v)q[id]=v});
+    const nt=noteC>=0?txt(gen,r,noteC):'';
+    if(!a&&!nt&&!Object.keys(q).length)continue;
+    const row={id:uid(),c:a,nt,q,d:{},dd:'',dn:''};cur.rows.push(row);rowAt[r]=row;
+  }
+  g.secs.forEach(s=>delete s.open);
+  if(!g.cols.length)throw new Error('non trovo la riga di intestazione con «CLIENTE»');
+  /* consegnato dal foglio «a scalare» (stessa posizione delle righe) */
+  if(sca){const dateC=15;for(const r in rowAt){const row=rowAt[r];colMap.forEach(([c,id])=>{const v=gN(val(sca,+r,c));if(v)row.d[id]=v});
+      const nm=txt(sca,+r,0);if(!row.c&&nm)row.c=nm;const nts=noteC>=0?txt(sca,+r,noteC):'';if(nts&&nts!==row.nt)row.dn=nts;
+      const dv=val(sca,+r,dateC);if(dv instanceof Date)row.dd=new Date(dv.getTime()-dv.getTimezoneOffset()*6e4).toISOString().slice(0,10);else if(dv&&/\d/.test(String(dv)))row.dd=String(dv)}}
+  /* materiali dalle formule e fornitori, sotto il riepilogo */
+  if(stop>=0){const letter2id={};colMap.forEach(([c,id])=>letter2id[XLSX.utils.encode_col(c)]=id);let curF='',supOn=false;
+    for(let r=stop;r<=R;r++){
+      const a=txt(gen,r,0);
+      if(/^totale generale$/i.test(a)){supOn='next';continue}
+      if(supOn==='next'){if(/^totale$/i.test(a))supOn=true;continue}
+      for(let c=1;c<6;c++){const x=cell(gen,r,c);if(x&&x.f&&a&&!/^totale$/i.test(a)&&/[A-Z]+\d+/.test(x.f)&&!/^SUM/i.test(x.f)){const k={};
+          x.f.replace(/\(?\s*([A-Z]+)\d+\s*(?:\*\s*([\d.]+))?\s*\)?/g,(_,L,n)=>{if(letter2id[L])k[letter2id[L]]=(k[letter2id[L]]||0)+(n?+n:1)});
+          if(Object.keys(k).length){g.mats.push({id:uid(),n:a,k,extra:0});break}}}
+      if(supOn!==true)continue;
+      const F=txt(gen,r,5);if(F&&/[a-z]/i.test(F))curF=F.replace(/:\s*$/,'').trim();
+      const mI=txt(gen,r,8),qJ=val(gen,r,9),pK=val(gen,r,10),lL=txt(gen,r,11),qN=val(gen,r,13),pO=val(gen,r,14);
+      if(curF&&(mI||typeof qJ==='number')&&(typeof qJ==='number'||typeof pK==='number'))g.sups.push({id:uid(),f:curF,m:mI,qty:typeof qJ==='number'?qJ:'',u:'pz',pr:typeof pK==='number'?pK:'',iva:22,nt:typeof qN!=='number'&&lL?lL:'',files:[]});
+      if(lL&&typeof qN==='number')g.sups.push({id:uid(),f:curF||'',m:lL,qty:qN,u:'pz',pr:typeof pO==='number'?pO:'',iva:22,nt:'',files:[]});
+      const B=txt(gen,r,1),C=txt(gen,r,2);if(a&&/kg/i.test(B)&&/\d/.test(C)){g.sups.push({id:uid(),f:a.split(/\s+/).slice(1).join(' ')||a,m:a,qty:gN(B.replace(/[^\d,.]/g,'')),u:'kg',pr:gN(C.replace(/[^\d,.]/g,'')),iva:22,nt:B+' · '+C,files:[]})}
+    }
+    /* collega i fornitori al materiale con lo stesso nome */
+    g.sups.forEach(s=>{const t=mzN(s.m+' '+s.f),m=g.mats.find(m=>{const w=mzN(m.n).split(' ')[0].slice(0,6);return w.length>3&&t.includes(w)});if(m)s.mat=m.id});
+  }
+  return g;
+}
+/* ---------- esportazione Excel ---------- */
+async function gXlsx(g){
+  if(typeof XLSX==='undefined'){toast('Excel non disponibile: controlla la connessione');return}
+  const cols=g.cols||[],wb=XLSX.utils.book_new(),hdr=['CLIENTE',...cols.map(c=>c.n)];
+  const sheet=(mode)=>{const A=[[g.name+(mode==='d'?' – RIEPILOGO A SCALARE':' – RIEPILOGO GENERALE')],[]];
+    for(const s of g.secs){A.push([s.n]);A.push(mode==='d'?[...hdr,'Consegnati','Programmati','Data consegna','Note','Note consegna']:[...hdr,'Totale','Note']);
+      for(const r of s.rows){A.push(mode==='d'?[r.c,...cols.map(c=>gN((r.d||{})[c.id])||''),gRowTot(g,r,'d'),gRowTot(g,r,'q'),r.dd||'',r.nt||'',r.dn||'']:[r.c,...cols.map(c=>gN((r.q||{})[c.id])||''),gRowTot(g,r,'q'),r.nt||''])}
+      A.push(['TOTALE PROGRAMMATO',...cols.map(c=>gColTot(s.rows,c.id,'q'))]);if(mode==='d'){A.push(['CONSEGNATO',...cols.map(c=>gColTot(s.rows,c.id,'d'))]);A.push(['DA CONSEGNARE',...cols.map(c=>Math.max(0,gColTot(s.rows,c.id,'q')-gColTot(s.rows,c.id,'d')))])}A.push([])}
+    const all=gAllRows(g);A.push(['RIEPILOGO']);A.push(['SEZIONE',...cols.map(c=>c.n),'Totale']);g.secs.forEach(s=>A.push([s.n,...cols.map(c=>gColTot(s.rows,c.id,'q')),cols.reduce((t,c)=>t+gColTot(s.rows,c.id,'q'),0)]));
+    A.push(['TOTALE PROGRAMMATO',...cols.map(c=>gColTot(all,c.id,'q')),gTot(g,'q')]);A.push(['TOTALE CONSEGNATO',...cols.map(c=>gColTot(all,c.id,'d')),gTot(g,'d')]);A.push(['DA CONSEGNARE',...cols.map(c=>Math.max(0,gColTot(all,c.id,'q')-gColTot(all,c.id,'d'))),Math.max(0,gTot(g,'q')-gTot(g,'d'))]);
+    const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=[{wch:24},...cols.map(()=>({wch:11})),{wch:11},{wch:11},{wch:13},{wch:24},{wch:24}];return ws};
+  XLSX.utils.book_append_sheet(wb,sheet('q'),'Riepilogo Generale');XLSX.utils.book_append_sheet(wb,sheet('d'),'Riepilogo a scalare');
+  const sp=gSpesa(g),F=[['Fornitore','Materiale','Q.tà','Unità','Prezzo unit.','IVA %','Imponibile','Ivato','Fatture','Note'],...(g.sups||[]).map(s=>{const t=gSupTot(s);return [s.f,s.m,s.qty,s.u,s.pr,s.iva==null?22:s.iva,Math.round(t.imp*100)/100,Math.round(t.iva*100)/100,(s.files||[]).map(f=>f.name).join(', '),s.nt||'']}),[],['TOTALE SPESA','','','','','',Math.round(sp.imp*100)/100,Math.round(sp.iva*100)/100]];
+  const wf=XLSX.utils.aoa_to_sheet(F);wf['!cols']=[22,26,8,7,11,7,12,12,30,30].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,wf,'Fornitori');
+  const M=[['Materiale',...cols.map(c=>c.n),'Extra','Fabbisogno','Ordinato','Differenza'],...(g.mats||[]).map(m=>{const n=gMatNeed(g,m),o=gMatOrd(g,m);return [m.n,...cols.map(c=>gN((m.k||{})[c.id])||''),gN(m.extra)||'',n,o,o-n]})];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(M),'Materiali');
+  await DL.save({filename:g.name.replace(/[^\w\-]+/g,'_')+'_regali.xlsx',data:new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))});
+}
+/* ---------- esportazione PDF ---------- */
+function gPdfModal(){const o=ui.gPdf||(ui.gPdf={gen:true,cons:true,forn:true,mat:false});
+  const ck=(k,l)=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-gpdf="${k}" ${o[k]?'checked':''} style="width:18px;height:18px">${l}</label>`;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>Esporta in PDF</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  ${ck('gen','Riepilogo generale (programmato)')}${ck('cons','Riepilogo a scalare (consegnato / da consegnare)')}${ck('forn','Fornitori e spese')}${ck('mat','Materiali')}<p id="gPdfM" class="muted"></p>
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="gPdfGo">Crea PDF</button></footer></div>`;
+  document.querySelectorAll('[data-gpdf]').forEach(x=>x.onchange=()=>o[x.dataset.gpdf]=x.checked);
+  $('#gPdfGo').onclick=async()=>{const m=$('#gPdfM');m.textContent='Preparo il PDF…';try{const f=await gPdfFile(GF(),o);fmDl(f);m.textContent='PDF scaricato.'}catch(e){m.textContent='Errore: '+(e.message||e)}};
+}
+async function gPdfFile(g,o){
+  const cols=g.cols||[],e=esc,css=`<style>.gp{width:1123px;min-height:794px;box-sizing:border-box;padding:24px 28px;background:#fff;color:#111;font:10.5px Arial,sans-serif}.gp h1{font-size:18px;margin:0 0 4px}.gp h2{font-size:13px;margin:10px 0 3px;background:#1f4e5a;color:#fff;padding:3px 8px}.gp table{border-collapse:collapse;width:100%}.gp th,.gp td{border:1px solid #999;padding:2px 4px;text-align:center}.gp th{background:#e8eceb;font-size:9.5px}.gp td.l{text-align:left}.gp tr.t td{font-weight:bold;background:#f1f1f1}.gp .ok{background:#e3f4ea}.gp .pa{background:#fff2d6}.gp .no{background:#fde8e8}.gp .ft{margin-top:6px;color:#666;font-size:9px}</style>`;
+  const pages=[],LIM=44;let cur=[],used=0;
+  const flush=()=>{if(cur.length)pages.push(cur.join(''));cur=[];used=0};
+  const add=(html,h)=>{if(used+h>LIM&&used>0)flush();cur.push(html);used+=h};
+  const head=t=>`<h1>${e(g.name)} – ${t}</h1>`;
+  const grid=(mode)=>{add(head(mode==='d'?'RIEPILOGO A SCALARE':'RIEPILOGO GENERALE'),2);
+    for(const s of g.secs){const rs=s.rows.filter(r=>mode!=='d'||!ui.gPdfTodo||gRowTot(g,r,'q')>gRowTot(g,r,'d'));
+      const th=`<tr><th class="l" style="width:150px">CLIENTE</th>${cols.map(c=>`<th>${e(c.n)}</th>`).join('')}<th>${mode==='d'?'Cons./Prog.':'Tot.'}</th>${mode==='d'?'<th>Data</th>':''}<th style="width:150px">Note</th></tr>`;
+      const body=rs.map(r=>`<tr><td class="l"><b>${e(r.c||'')}</b></td>${cols.map(c=>{const q=gN((r.q||{})[c.id]),d=gN((r.d||{})[c.id]);if(mode!=='d')return `<td>${q||''}</td>`;return `<td class="${!q&&!d?'':d>=q?'ok':d?'pa':'no'}">${q||d?d+'/'+q:''}</td>`}).join('')}<td><b>${mode==='d'?gRowTot(g,r,'d')+'/'+gRowTot(g,r,'q'):gFmt(gRowTot(g,r,'q'))}</b></td>${mode==='d'?`<td>${r.dd?fdate(r.dd):''}</td>`:''}<td class="l">${e([r.nt,mode==='d'?r.dn:''].filter(Boolean).join(' · '))}</td></tr>`);
+      const tq=cols.map(c=>gColTot(s.rows,c.id,'q')),td=cols.map(c=>gColTot(s.rows,c.id,'d')),ex=mode==='d'?1:0;
+      const foot=`<tr class="t"><td class="l">TOTALE</td>${tq.map(v=>`<td>${gFmt(v)}</td>`).join('')}<td>${gFmt(tq.reduce((a,b)=>a+b,0))}</td>${ex?'<td></td>':''}<td></td></tr>`+(mode==='d'?`<tr class="t"><td class="l">Consegnato</td>${td.map(v=>`<td>${gFmt(v)}</td>`).join('')}<td>${gFmt(td.reduce((a,b)=>a+b,0))}</td><td></td><td></td></tr><tr class="t" style="color:#b00"><td class="l">Da consegnare</td>${tq.map((v,j)=>`<td>${gFmt(Math.max(0,v-td[j]))}</td>`).join('')}<td>${gFmt(Math.max(0,tq.reduce((a,b)=>a+b,0)-td.reduce((a,b)=>a+b,0)))}</td><td></td><td></td></tr>`:'');
+      let i=0;const chunk=Math.max(6,LIM-6);
+      do{const part=body.slice(i,i+chunk);add(`<h2>${e(s.n)}${i?' (segue)':''}</h2><table>${th}${part.join('')}${i+chunk>=body.length?foot:''}</table>`,part.length+3+(i+chunk>=body.length?(mode==='d'?3:1):0));i+=chunk}while(i<body.length)}
+    const all=gAllRows(g);add(`<h2>RIEPILOGO</h2><table><tr><th class="l">Sezione</th>${cols.map(c=>`<th>${e(c.n)}</th>`).join('')}<th>Totale</th></tr>${g.secs.map(s=>`<tr><td class="l">${e(s.n)}</td>${cols.map(c=>`<td>${gFmt(gColTot(s.rows,c.id,'q'))}</td>`).join('')}<td>${gFmt(cols.reduce((t,c)=>t+gColTot(s.rows,c.id,'q'),0))}</td></tr>`).join('')}
+      <tr class="t"><td class="l">TOTALE PROGRAMMATO</td>${cols.map(c=>`<td>${gFmt(gColTot(all,c.id,'q'))}</td>`).join('')}<td>${gFmt(gTot(g,'q'))}</td></tr><tr class="t"><td class="l">TOTALE CONSEGNATO</td>${cols.map(c=>`<td>${gFmt(gColTot(all,c.id,'d'))}</td>`).join('')}<td>${gFmt(gTot(g,'d'))}</td></tr><tr class="t" style="color:#b00"><td class="l">DA CONSEGNARE</td>${cols.map(c=>`<td>${gFmt(Math.max(0,gColTot(all,c.id,'q')-gColTot(all,c.id,'d')))}</td>`).join('')}<td>${gFmt(Math.max(0,gTot(g,'q')-gTot(g,'d')))}</td></tr></table>`,g.secs.length+5);flush()};
+  if(o.gen)grid('q');if(o.cons)grid('d');
+  if(o.forn){const sp=gSpesa(g);add(head('FORNITORI E SPESE')+`<table><tr><th class="l">Fornitore</th><th class="l">Materiale</th><th>Q.tà</th><th>Unità</th><th>Prezzo unit.</th><th>IVA %</th><th>Imponibile</th><th>Ivato</th><th class="l">Fatture</th><th class="l">Note</th></tr>${(g.sups||[]).map(s=>{const t=gSupTot(s);return `<tr><td class="l">${e(s.f||'')}</td><td class="l">${e(s.m||'')}</td><td>${gFmt(gN(s.qty))}</td><td>${e(s.u||'')}</td><td>${s.pr!==''&&s.pr!=null?eur(gN(s.pr)):''}</td><td>${s.iva==null?22:s.iva}</td><td>${eur(t.imp)}</td><td>${eur(t.iva)}</td><td class="l">${e((s.files||[]).map(f=>f.name).join(', '))}</td><td class="l">${e(s.nt||'')}</td></tr>`}).join('')}<tr class="t"><td class="l" colspan="6">TOTALE SPESA</td><td>${eur(sp.imp)}</td><td>${eur(sp.iva)}</td><td colspan="2"></td></tr></table>`,(g.sups||[]).length+4);flush()}
+  if(o.mat){add(head('MATERIALI')+`<table><tr><th class="l">Materiale</th>${cols.map(c=>`<th>${e(c.n)}</th>`).join('')}<th>Extra</th><th>Fabbisogno</th><th>Ordinato</th><th>Differenza</th></tr>${(g.mats||[]).map(m=>{const n=gMatNeed(g,m),od=gMatOrd(g,m);return `<tr><td class="l">${e(m.n)}</td>${cols.map(c=>`<td>${gFmt(gN((m.k||{})[c.id]))}</td>`).join('')}<td>${gFmt(gN(m.extra))}</td><td><b>${gFmt(n)}</b></td><td>${gFmt(od)}</td><td>${gFmt(od-n)}</td></tr>`}).join('')}</table>`,(g.mats||[]).length+3);flush()}
+  flush();if(!pages.length)throw new Error('scegli almeno una parte da esportare');
+  const P=[];for(let i=0;i<pages.length;i++)P.push(await mqRenderPage(`${css}<div class="pg gp">${pages[i]}<div class="ft">${e(g.name)} · pagina ${i+1} di ${pages.length} · ${fdate(today())}</div></div>`));
+  return new File([mqPdf(P)],g.name.replace(/[^\w\-]+/g,'_')+'_regali.pdf',{type:'application/pdf'});
+}
+
+/* ---------- Calendario: cliente non in anagrafica (salvabile dopo) e più aziende per visita ---------- */
+async function calNewClient(nm,ph,em){const c={id:uid(),name:nm,phone:ph||'',email:em||'',status:'Potenziale',contacts:[],links:[],notes:'Aggiunto dal calendario il '+fdate(today())};await save('clients',c,true);return c}
+async function calLinkVisits(name,c){for(const v of S.visits.filter(v=>!v.clientId&&nrm(v.clientName)===nrm(name)))await save('visits',{...v,clientId:c.id,clientName:''},true)}
+function calCliHint(){const i=$('#cv_client'),b=$('#cv_new');if(!i||!b)return;const nm=i.value.trim(),ok=!nm||S.clients.some(c=>nrm(c.name)===nrm(nm));b.style.display=ok?'none':'grid'}
+document.addEventListener('input',e=>{if(e.target.id==='cv_client')calCliHint()});
+const calUnreg=()=>{const m={};S.visits.filter(v=>!v.clientId&&String(v.clientName||'').trim()).forEach(v=>{const k=nrm(v.clientName);(m[k]=m[k]||{name:v.clientName,n:0,ph:v.cphone||'',em:v.cemail||'',id:v.id}).n++;if(v.cphone)m[k].ph=v.cphone;if(v.cemail)m[k].em=v.cemail});return Object.values(m).sort((a,b)=>a.name.localeCompare(b.name,'it'))};
+Object.assign(ACT,{
+  calSaveCli:d=>{const v=byId('visits',d.id);if(!v)return;const nm=v.clientName;
+    openForm('Salva in anagrafica clienti',CLIENT_F,{name:nm,phone:v.cphone||'',email:v.cemail||'',address:v.place||'',status:'Potenziale'},async o=>{
+      const ex=S.clients.find(c=>nrm(c.name)===nrm(o.name));const c=ex||{...o,id:uid(),contacts:[],links:[]};if(!ex)await save('clients',c,true);
+      await calLinkVisits(nm,c);if(nrm(o.name)!==nrm(nm))await calLinkVisits(o.name,c);render();toast(c.name+(ex?' collegato al cliente esistente':' salvato in anagrafica')+' e collegato alle sue visite')},
+      'Le visite con questo nome vengono collegate alla nuova scheda cliente.')},
+  calUnregList:()=>{const L=calUnreg();
+    $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>Contatti non in anagrafica</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+    <p class="muted">Nomi scritti nelle visite che non sono ancora clienti registrati. Salvali quando vuoi: le loro visite si collegano alla nuova scheda.</p>
+    ${L.length?`<div class="list">${L.map(x=>`<div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${esc(x.name)}</b><div class="muted" style="font-size:12px">${x.n} visit${x.n>1?'e':'a'}${x.ph?' · '+esc(x.ph):''}${x.em?' · '+esc(x.em):''}</div></div><button class="btn sm pri" data-act="calSaveCli" data-id="${x.id}">Salva in anagrafica</button></div>`).join('')}</div>`:'<p>Nessuno: tutte le visite sono collegate a clienti registrati.</p>'}
+    <footer><button class="btn ghost" data-act="closeModal">Chiudi</button></footer></div>`}
+});
+/* pulsante nell'intestazione del calendario */
+function calDecorate(){if(ui.view!=='calendario')return;const n=calUnreg().length;const bar=document.querySelector('#app [data-act="calImp"]');if(bar&&!document.querySelector('#app [data-act="calUnregList"]')&&n)bar.insertAdjacentHTML('beforebegin',`<button class="btn" data-act="calUnregList">Da registrare in anagrafica (${n})</button>`)}
+
+/* ---------- correzioni dati una tantum ---------- */
+/* FA.TA. S.n.c. (Castenaso, mandante) ≠ FATA snc di Santa Maria degli Angeli (cliente, ref. Beatrice Antonelli) */
+let FIX_BUSY=false;
+async function fixFata(){
+  if(FIX_BUSY)return;
+  const co=S.companies.find(c=>/^fa\.?\s*ta\.?\s*s\.?n\.?c/i.test(c.name||'')&&(c.contacts||[]).some(x=>/antonelli/i.test(x.name||'')));
+  if(!co)return;FIX_BUSY=true;
+  try{
+    const bea=co.contacts.find(x=>/antonelli/i.test(x.name||'')),fataPh='+39 0758042927',strip=s=>String(s||'').split(/[;,]\s*/).filter(p=>p&&p.replace(/\D/g,'')!==fataPh.replace(/\D/g,'')).join(', ');
+    const nco={...co,contacts:co.contacts.filter(x=>x!==bea)};
+    nco.phone=strip(co.phone);nco.phones=strip(co.phones);if(!nco.phone&&nco.phones){nco.phone=nco.phones.split(', ')[0];nco.phones=nco.phones.split(', ').slice(1).join(', ')}
+    if(/fataserramenti/i.test(nco.email||''))nco.email='info@fatasnc.it';
+    await save('companies',nco,true);
+    let cl=S.clients.find(c=>/^fata\s+snc/i.test(c.name||'')||/fataserramenti/i.test(c.email||''));
+    if(!cl){const sec=S.sectors.find(s=>/show\s*-?\s*room/i.test(s.name||''));
+      cl={id:uid(),name:'FATA snc - Fabbrica Artigiana Tapparelle e Affini',address:'Via dei Barrocciai 8',zip:'06081',city:'Santa Maria degli Angeli',prov:'PG',phone:fataPh,email:'info@fataserramenti.com',status:'Attivo',
+        sectorIds:sec?[sec.id]:[],contacts:[{name:'Beatrice Antonelli',role:'',email:bea.email||'info@fataserramenti.com',emailPers:'',phone:fataPh,mobile:bea.mobile||'+39 3388902130',notes:''}],links:[],notes:'Separato da FA.TA. S.n.c. (Castenaso): sono due aziende diverse.'};
+      await save('clients',cl,true)}
+    else if(!(cl.contacts||[]).some(x=>/antonelli/i.test(x.name||'')))await save('clients',{...cl,contacts:[...(cl.contacts||[]),bea]},true);
+    render();toast('Corretto: FATA snc (Beatrice Antonelli) spostata in Clienti, separata da FA.TA. S.n.c.');
+  }catch(e){console.warn('fixFata',e)}finally{FIX_BUSY=false}
+}
+function dataFixes(){if(S.companies.length)fixFata()}
+
 /* ---------- più numeri di telefono per clienti e aziende ---------- */
 const PHONES_F={k:'phones',label:'Altri numeri di telefono (uno per riga, es. Magazzino: 0721 123456)',type:'textarea',rows:3,full:true};
 [CLIENT_F,COMPANY_F].forEach(F=>{if(F.some(f=>f.k==='phones'))return;const i=F.findIndex(f=>f.k==='phone');F.splice(i<0?F.length:i+1,0,PHONES_F)});
@@ -5704,7 +6033,7 @@ const _renderOD=render;
 document.head.insertAdjacentHTML('beforeend','<style>.row.inactive{border-left:4px solid var(--bad);background:var(--bad-soft)}.row.inactive b{color:var(--bad)}.dhead.inactive h2{color:var(--bad)}</style>');
 render=function(){
   _renderOD();
-  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();
+  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();calDecorate();dataFixes();
   if(ui.view==='aziende'){const sp=document.querySelector('#app .split.h');if(sp)sp.classList.remove('h')}
   navOrder();
   document.querySelectorAll('#app .pill.bad').forEach(p=>{if(p.textContent.trim()!=='Inattivo')return;const r=p.closest('.row')||p.closest('.dhead');if(r)r.classList.add('inactive')});
@@ -5724,7 +6053,7 @@ function odGate(kind,extra){
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 28/11/2026 · 23</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 28/11/2026 · 27</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
