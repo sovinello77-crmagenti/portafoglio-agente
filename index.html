@@ -5715,14 +5715,14 @@ function gList(){
 /* ---------- tabella programmato / consegne ---------- */
 function gGrid(g,mode){
   const cols=g.cols||[],cons=mode==='cons',onlyTodo=cons&&ui.gTodo;
-  const colH=cols.map((c,j)=>cons?`<th style="min-width:64px">${esc(c.n)}</th>`:`<th style="min-width:84px"><textarea data-gcol="${j}" rows="2" style="width:84px;font-weight:bold;font-size:11px;text-align:center;resize:none;padding:2px;line-height:1.2">${esc(c.n)}</textarea><div style="display:flex;justify-content:center;gap:2px;margin-top:2px"><button class="x" data-act="gColMv" data-j="${j}" data-d="-1" title="Sposta a sinistra" ${j?'':'disabled'}>‹</button><button class="x" data-act="gColDel" data-j="${j}" title="Elimina colonna">×</button><button class="x" data-act="gColMv" data-j="${j}" data-d="1" title="Sposta a destra" ${j<cols.length-1?'':'disabled'}>›</button></div></th>`).join('');
+  const colH=cols.map((c,j)=>cons?`<th style="min-width:86px">${esc(c.n)}</th>`:`<th style="min-width:84px" data-gcolth="${j}"><div data-gdrag="${j}" title="Trascina per spostare la colonna" style="cursor:grab;touch-action:none;user-select:none;font-size:15px;line-height:1;color:var(--muted);padding:0 0 2px">⠿ ⠿</div><textarea data-gcol="${j}" rows="2" style="width:84px;font-weight:bold;font-size:11px;text-align:center;resize:none;padding:2px;line-height:1.2">${esc(c.n)}</textarea><div style="display:flex;justify-content:center;gap:2px;margin-top:2px"><button class="x" data-act="gColMv" data-j="${j}" data-d="-1" title="Sposta a sinistra" ${j?'':'disabled'}>‹</button><button class="x" data-act="gColDel" data-j="${j}" title="Elimina colonna">×</button><button class="x" data-act="gColMv" data-j="${j}" data-d="1" title="Sposta a destra" ${j<cols.length-1?'':'disabled'}>›</button></div></th>`).join('');
   const secs=(g.secs||[]).map((s,si)=>{
     const rows=(s.rows||[]).map((r,ri)=>{
       const q=gRowTot(g,r,'q'),d=gRowTot(g,r,'d');if(onlyTodo&&!(q>d))return '';
       const cells=cols.map(c=>{const qv=gN((r.q||{})[c.id]),dv=gN((r.d||{})[c.id]);
         if(!cons)return `<td style="text-align:center"><input data-gq="${si}|${ri}|${c.id}" value="${qv||''}" inputmode="decimal" style="width:48px;text-align:center"></td>`;
         const bg=!qv&&!dv?'':dv>=qv?'background:#e3f4ea':dv>0?'background:#fff2d6':'background:#fde8e8';
-        return `<td style="text-align:center;${bg}">${qv||dv?`<input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="0" style="width:38px;text-align:center"><span class="muted" style="font-size:11px">/${qv}</span>`:''}</td>`}).join('');
+        return `<td style="text-align:center;${bg}">${qv||dv?`<div style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="0" style="width:44px;text-align:center;font-size:16px;font-weight:bold;padding:4px 2px"><span style="font-size:16px;font-weight:bold;color:#333">/${qv}</span></div>`:''}</td>`}).join('');
       if(!cons)return `<tr><td><input data-gr="${si}|${ri}|c" list="gCliDL" value="${esc(r.c||'')}" placeholder="(stesso cliente)" style="width:160px;font-weight:${r.c?'bold':'normal'}"></td>${cells}<td style="text-align:center"><b>${gFmt(q)}</b></td><td><input data-gr="${si}|${ri}|nt" value="${esc(r.nt||'')}" style="width:150px"></td><td style="white-space:nowrap"><button class="x" data-act="gRowAdd" data-s="${si}" data-r="${ri}" title="Aggiungi riga sotto">+</button><button class="x" data-act="gRowDel" data-s="${si}" data-r="${ri}" title="Elimina riga">×</button></td></tr>`;
       return `<tr><td><b>${esc(r.c||'')}</b>${r.nt?`<div class="muted" style="font-size:12px">${esc(r.nt)}</div>`:''}</td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b>/${gFmt(q)||0}</td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:130px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:130px"></td><td>${q>d?`<button class="btn sm" data-act="gAllDone" data-s="${si}" data-r="${ri}" title="Segna tutto consegnato oggi">✓ tutto</button>`:(q?'<span style="color:green">✓</span>':'')}</td></tr>`;
     }).join('');
@@ -5774,7 +5774,7 @@ function gView(g){
   return `<div class="detail"><button class="btn sm" data-act="gBack" style="margin-bottom:8px;width:auto;display:inline-flex;align-self:flex-start">← Tutte le campagne regali</button>
   <div class="dhead"><div class="t"><input data-gname value="${esc(g.name)}" style="font-size:22px;font-weight:bold;min-width:280px" aria-label="Nome campagna"></div><div class="acts"><button class="btn" data-act="gExport" data-w="pdf">Esporta PDF</button><button class="btn" data-act="gExport" data-w="xlsx">Esporta Excel</button><button class="btn" data-act="gDup">Copia per nuovo anno</button><button class="btn" data-act="gDel" style="color:var(--bad)">Elimina</button></div></div>
   <div class="stats" style="margin-bottom:10px"><div class="stat"><b>${gFmt(p)||0}</b><span>Programmati</span></div><div class="stat"><b>${gFmt(c)||0}</b><span>Consegnati</span></div><div class="stat"><b style="color:${p-c>0?'var(--bad)':'inherit'}">${gFmt(Math.max(0,p-c))||0}</b><span>Da consegnare</span></div><div class="stat"><b>${eur(sp.imp)}</b><span>Spesa + IVA (${eur(sp.iva)} ivato)</span></div></div>
-  <div class="acts" style="margin-bottom:10px;flex-wrap:wrap">${tabs}${ui.gtab==='cons'?`<label style="margin-left:10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gtodo ${ui.gTodo?'checked':''}> Solo da consegnare</label>`:''}</div>
+  <div class="acts" style="margin-bottom:10px;flex-wrap:wrap">${tabs}${ui.gtab==='gen'?'<span style="flex:1"></span><button class="btn sm pri" data-act="gColAdd">+ Colonna</button><button class="btn sm" data-act="gSecAdd">+ Sezione</button><span class="muted" style="font-size:12px;align-self:center">Colonne: trascina ⠿ per spostarle, × per toglierle</span>':''}${ui.gtab==='cons'?`<label style="margin-left:10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gtodo ${ui.gTodo?'checked':''}> Solo da consegnare</label>`:''}</div>
   ${ui.gtab==='forn'?gSups(g):ui.gtab==='mat'?gMats(g):gGrid(g,ui.gtab)+gSummary(g)}
   <style>.gft th{font-size:12px;vertical-align:bottom}.gft td{padding:3px 4px}.gft tr.tt td{font-weight:bold;background:var(--bg2,#f3f5f4)}.gft .x[disabled]{opacity:.25}</style></div>`;
 }
@@ -5820,7 +5820,7 @@ Object.assign(ACT,{
   gRowAdd:d=>{const g=GF(),s=g.secs[+d.s];s.rows.splice(+d.r+1,0,gNewRow());save('gifts',g,true);render()},
   gRowDel:d=>{const g=GF(),s=g.secs[+d.s];s.rows.splice(+d.r,1);save('gifts',g,true);render()},
   gAllDone:d=>{const g=GF(),r=g.secs[+d.s].rows[+d.r];r.d={...(r.q||{})};r.dd=r.dd||today();save('gifts',g,true);render()},
-  gSupAdd:()=>{const g=GF();(g.sups=g.sups||[]).push({id:uid(),f:'',m:'',qty:'',u:'pz',pr:'',iva:22,nt:'',files:[]});save('gifts',g,true);render()},
+  gSupAdd:()=>{const g=GF();(g.sups=g.sups||[]).push({id:uid(),f:'',m:'',mat:'',qty:'',u:'pz',pr:'',iva:22,nt:'',files:[]});save('gifts',g,true);render()},
   gSupDel:d=>{const g=GF(),s=g.sups[+d.i];confirmBox('Eliminare la riga del fornitore <b>'+esc(s.f||s.m||'')+'</b>'+((s.files||[]).length?' con le sue fatture':'')+'?',()=>{g.sups.splice(+d.i,1);save('gifts',g,true);render()})},
   gFile:async d=>{const f=GF().sups[+d.i].files[+d.k],u=await blobLoad(f.id);if(u)window.open(u,'_blank');else toast('File non disponibile')},
   gFileDel:d=>{const g=GF(),s=g.sups[+d.i];confirmBox('Togliere la fattura <b>'+esc(s.files[+d.k].name)+'</b>?',()=>{s.files.splice(+d.k,1);save('gifts',g,true);render()})},
@@ -5904,11 +5904,23 @@ function gParseWb(wb,fname){
       if(lL&&typeof qN==='number')g.sups.push({id:uid(),f:curF||'',m:lL,qty:qN,u:'pz',pr:typeof pO==='number'?pO:'',iva:22,nt:'',files:[]});
       const B=txt(gen,r,1),C=txt(gen,r,2);if(a&&/kg/i.test(B)&&/\d/.test(C)){g.sups.push({id:uid(),f:a.split(/\s+/).slice(1).join(' ')||a,m:a,qty:gN(B.replace(/[^\d,.]/g,'')),u:'kg',pr:gN(C.replace(/[^\d,.]/g,'')),iva:22,nt:B+' · '+C,files:[]})}
     }
-    /* collega i fornitori al materiale con lo stesso nome */
-    g.sups.forEach(s=>{const t=mzN(s.m+' '+s.f),m=g.mats.find(m=>{const w=mzN(m.n).split(' ')[0].slice(0,6);return w.length>3&&t.includes(w)});if(m)s.mat=m.id});
+    gAutoLink(g);
   }
   return g;
 }
+/* collega le righe fornitori ai materiali: per parole in comune, poi per quantità vicina al fabbisogno (±12%) */
+function gAutoLink(g){let n=0;const mats=g.mats||[];if(!mats.length)return 0;
+  const words=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=4);
+  const free=()=>(g.sups||[]).filter(s=>s.mat==null);
+  for(const s of free()){const sw=words(s.m+' '+s.f);let best=null,bs=0;
+    for(const m of mats){const mw=words(m.n),sc=mw.filter(w=>sw.some(x=>x.startsWith(w.slice(0,6))||w.startsWith(x.slice(0,6)))).length;if(sc>bs){bs=sc;best=m}else if(sc===bs&&sc)best=null}
+    if(best&&bs){s.mat=best.id;n++}}
+  for(const s of free()){const q=gN(s.qty);if(!q||(s.u&&!/^pz$/i.test(s.u)))continue;
+    const c=mats.filter(m=>!(g.sups||[]).some(x=>x.mat===m.id)).map(m=>[m,gMatNeed(g,m)]).filter(([m,nd])=>nd>0&&Math.abs(q-nd)/nd<=0.12).sort((a,b)=>Math.abs(q-a[1])-Math.abs(q-b[1]));
+    if(c.length===1||(c.length>1&&Math.abs(q-c[0][1])<Math.abs(q-c[1][1]))){s.mat=c[0][0].id;n++}}
+  return n}
+/* per le campagne già importate: collega una volta le righe mai collegate */
+function giftsFix(){for(const g of S.gifts){if(!(g.sups||[]).some(s=>s.mat==null))continue;const n=gAutoLink(g);(g.sups||[]).forEach(s=>{if(s.mat==null)s.mat=''});save('gifts',g,true);if(n)toast(n+' righe fornitori collegate ai materiali in «'+g.name+'»')}}
 /* ---------- esportazione Excel ---------- */
 async function gXlsx(g){
   if(typeof XLSX==='undefined'){toast('Excel non disponibile: controlla la connessione');return}
@@ -5960,6 +5972,16 @@ async function gPdfFile(g,o){
   return new File([mqPdf(P)],g.name.replace(/[^\w\-]+/g,'_')+'_regali.pdf',{type:'application/pdf'});
 }
 
+/* spostamento colonne trascinando (mouse e dito) */
+(()=>{let drag=null;
+  const thAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest&&el.closest('[data-gcolth]')};
+  const mark=j=>document.querySelectorAll('[data-gcolth]').forEach(th=>th.style.boxShadow=+th.dataset.gcolth===j?'inset 3px 0 0 var(--accent,#1a7f5a)':'');
+  document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('[data-gdrag]');if(!h||!GF())return;e.preventDefault();drag={from:+h.dataset.gdrag,to:+h.dataset.gdrag};document.querySelectorAll(`[data-gcolth="${drag.from}"]`).forEach(th=>th.style.opacity='.45');try{h.setPointerCapture(e.pointerId)}catch(_){}});
+  document.addEventListener('pointermove',e=>{if(!drag)return;const th=thAt(e.clientX,e.clientY);if(th){drag.to=+th.dataset.gcolth;mark(drag.to)}});
+  const end=()=>{if(!drag)return;const {from,to}=drag;drag=null;const g=GF();if(g&&from!==to&&to>=0){const [c]=g.cols.splice(from,1);g.cols.splice(to,0,c);save('gifts',g,true);toast('Colonna «'+c.n+'» spostata')}render()};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+})();
+
 /* ---------- Calendario: cliente non in anagrafica (salvabile dopo) e più aziende per visita ---------- */
 async function calNewClient(nm,ph,em){const c={id:uid(),name:nm,phone:ph||'',email:em||'',status:'Potenziale',contacts:[],links:[],notes:'Aggiunto dal calendario il '+fdate(today())};await save('clients',c,true);return c}
 async function calLinkVisits(name,c){for(const v of S.visits.filter(v=>!v.clientId&&nrm(v.clientName)===nrm(name)))await save('visits',{...v,clientId:c.id,clientName:''},true)}
@@ -6003,7 +6025,39 @@ async function fixFata(){
     render();toast('Corretto: FATA snc (Beatrice Antonelli) spostata in Clienti, separata da FA.TA. S.n.c.');
   }catch(e){console.warn('fixFata',e)}finally{FIX_BUSY=false}
 }
-function dataFixes(){if(S.companies.length)fixFata()}
+function dataFixes(){if(S.companies.length)fixFata();if(S.gifts.length)giftsFix()}
+
+/* ---------- Clienti e Aziende: vista «biglietti da visita» (come Outlook) ---------- */
+ui.bv={clienti:false,aziende:false};ui.bvLim=240;
+const bvCol=()=>ui.view==='clienti'?'clients':'companies';
+function bvCard(o,col){
+  const ct=(o.contacts||[])[0]||{},lg=logoSrc(o),inact=o.status==='Inattivo'||o.inactive;
+  const line=(ic,h)=>h?`<div style="display:flex;gap:6px;align-items:baseline;min-width:0"><span style="width:16px;flex:none;opacity:.6">${ic}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h}</span></div>`:'';
+  const phones=[o.phone,...String(o.phones||'').split(/[;,]\s*/)].filter(Boolean),mob=ct.mobile||'';
+  return `<article class="bvc" data-act="bvOpen" data-id="${o.id}" data-col="${col}" tabindex="0" style="${inact?'border-left:4px solid var(--bad)':''}">
+   <div class="bvh"><div style="min-width:0"><b class="bvn" style="${inact?'color:var(--bad)':''}">${esc(o.name)}</b>${ct.name?`<div class="bvs">${esc(ct.name)}${ct.role?' · '+esc(ct.role):''}</div>`:''}</div>${lg?`<img src="${lg}" alt="" class="bvl">`:''}</div>
+   <div class="bvb">${line('☎',phones.slice(0,2).map(telL).join(' · '))}${line('📱',telL(mob))}${line('✉',mailL(o.email||ct.email))}${line('📍',esc(addr(o)))}${o.web?line('🌐',esc(o.web)):''}${(o.contacts||[]).length>1?`<div class="muted" style="font-size:11px;margin-top:2px">+ altri ${(o.contacts||[]).length-1} contatti</div>`:''}</div></article>`;
+}
+function bvDecorate(){
+  if(ui.view!=='clienti'&&ui.view!=='aziende')return;
+  const k=ui.view,top=$('#topAct');
+  if(top&&!top.querySelector('[data-act="bvToggle"]'))top.insertAdjacentHTML('afterbegin',`<button class="btn" data-act="bvToggle" title="Cambia visualizzazione" style="margin-right:6px">${ui.bv[k]?'☰ Elenco':'🪪 Biglietti da visita'}</button>`);
+  if(!ui.bv[k]||ui.sel)return;
+  const app=$('#app'),list=app.querySelector('.list');if(!list)return;
+  const ids=[...list.querySelectorAll('[data-act="sel"][data-id]')].map(b=>b.dataset.id),col=bvCol();
+  const head=[...list.children].filter(el=>!(el.matches&&el.matches('[data-act="sel"]'))&&!el.classList.contains('empty')).map(el=>el.outerHTML).join('');
+  const L=ids.map(id=>byId(col,id)).filter(Boolean),show=L.slice(0,ui.bvLim);
+  app.innerHTML=`<div style="padding:0 2px">${head}<p class="muted" style="margin:6px 0">${L.length} ${k==='clienti'?(ui.comp?'concorrenti':'schede'):'aziende'} · tocca un biglietto per aprire la scheda</p>
+   <div class="bvg">${show.map(o=>bvCard(o,col)).join('')}</div>${L.length>show.length?`<div style="text-align:center;margin:12px"><button class="btn" data-act="bvMore">Mostra altri (${L.length-show.length})</button></div>`:''}</div>
+   <style>.bvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.bvc{background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;padding:0;cursor:pointer;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;flex-direction:column}.bvc:hover{border-color:var(--accent)}.bvh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;background:var(--accent-soft,#e6f1ee);padding:9px 11px;border-bottom:1px solid var(--line)}.bvn{display:block;font-size:14.5px;line-height:1.25}.bvs{font-size:12.5px;color:var(--muted);margin-top:2px}.bvl{max-width:74px;max-height:34px;object-fit:contain;background:#fff;border-radius:4px}.bvb{padding:8px 11px;display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:0}.bvb a{color:inherit}</style>`;
+}
+Object.assign(ACT,{
+  bvToggle:()=>{const k=ui.view;ui.bv[k]=!ui.bv[k];ui.bvLim=240;ui.sel=null;render()},
+  bvMore:()=>{ui.bvLim+=240;render()},
+  bvOpen:(d,e)=>{if(e&&e.target&&e.target.closest&&e.target.closest('a'))return;ui.sel=d.id;render();$('#app').scrollTop=0}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('bvc'))e.target.click()});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.bvc a'))e.stopPropagation()},true);
 
 /* ---------- più numeri di telefono per clienti e aziende ---------- */
 const PHONES_F={k:'phones',label:'Altri numeri di telefono (uno per riga, es. Magazzino: 0721 123456)',type:'textarea',rows:3,full:true};
@@ -6033,7 +6087,7 @@ const _renderOD=render;
 document.head.insertAdjacentHTML('beforeend','<style>.row.inactive{border-left:4px solid var(--bad);background:var(--bad-soft)}.row.inactive b{color:var(--bad)}.dhead.inactive h2{color:var(--bad)}</style>');
 render=function(){
   _renderOD();
-  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();calDecorate();dataFixes();
+  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();calDecorate();dataFixes();bvDecorate();
   if(ui.view==='aziende'){const sp=document.querySelector('#app .split.h');if(sp)sp.classList.remove('h')}
   navOrder();
   document.querySelectorAll('#app .pill.bad').forEach(p=>{if(p.textContent.trim()!=='Inattivo')return;const r=p.closest('.row')||p.closest('.dhead');if(r)r.classList.add('inactive')});
@@ -6053,7 +6107,7 @@ function odGate(kind,extra){
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 28/11/2026 · 27</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 28/11/2026 · 29</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
