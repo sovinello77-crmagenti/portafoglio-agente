@@ -5456,12 +5456,12 @@ document.addEventListener('change',e=>{const t=e.target,f=FM();if(!f||ui.view!==
   else if(t.dataset.fmsc){f.sc={...(f.sc||{})};if(t.checked)f.sc[t.dataset.fmsc]=f.sc[t.dataset.fmsc]||'R1';else delete f.sc[t.dataset.fmsc];save('cforms',f,true);render()}
   else if(t.dataset.fmo){f.out={...(f.out||{}),[t.dataset.fmo]:t.type==='checkbox'?t.checked:t.value};if(t.dataset.fmo==='dest'){const az=t.value==='azienda';Object.assign(f.out,{p2f:az,p2p:az,n2:az})}save('cforms',f,true);fmOutModal()}});
 /* ---------- PDF ---------- */
-const FM_CSS=`.fp{width:794px;height:1123px;box-sizing:border-box;padding:30px 34px 26px;background:#fff;color:#222;font:10.5px Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:9px;position:relative}
+const FM_CSS=`.fp{width:794px;min-height:1123px;box-sizing:border-box;padding:30px 34px 26px;background:#fff;color:#222;font:10.5px Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:9px;position:relative}
 .fp .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #e30613;padding-bottom:5px}.fp .top img{height:46px}.fp .top .tt{font:italic 900 22px Arial;color:#e30613;letter-spacing:.01em}.fp .top .tt small{font-size:11px;color:#333;font-weight:bold}
 .fp h4{display:inline-block;margin:4px 0 0;background:#e30613;color:#fff;font:italic bold 11px Arial;padding:4px 22px 4px 10px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,0 100%)}
 .fp table{border-collapse:collapse;width:100%}.fp td{border:1px solid #9a9a9a;padding:3px 5px;vertical-align:top;height:15px}.fp td.l{font-style:italic;color:#444;width:19%;background:#fafafa}.fp .b{font-weight:bold}
 .fp .ck{display:inline-block;width:9px;height:9px;border:1px solid #333;margin-right:4px;vertical-align:-1px;text-align:center;font:bold 9px/9px Arial}.fp .ck.on{background:#e30613;border-color:#e30613;color:#fff}
-.fp .sc td{padding:2px 5px;height:13px}.fp .sc .g{font:italic bold 9.5px Arial;width:30%}.fp .sc .v{text-align:center;font-weight:bold;width:14%;color:#e30613}
+.fp .sc td{padding:1px 4px;height:auto;font-size:9.5px;line-height:1.25;vertical-align:middle}.fp .sc .g{font:italic bold 8px Arial;width:27%;line-height:1.1}.fp .sc .v{text-align:right;font-weight:bold;white-space:nowrap;width:24%;color:#e30613}.fp .sc .ck{width:8px;height:8px;font-size:8px;line-height:8px}
 .fp .box{border:1px solid #9a9a9a;padding:6px 8px;min-height:40px;white-space:pre-wrap}.fp .foot{position:absolute;left:34px;right:34px;bottom:18px;display:flex;justify-content:space-between;font:italic bold 10px Arial;color:#e30613;border-top:1px solid #ddd;padding-top:4px}
 .fp .tr td,.fp .tr th{border:1px solid #9a9a9a;padding:3px 6px;text-align:center}.fp .tr th{background:#fde8e8;font-size:10px}.fp .tr td:first-child{text-align:left;font-weight:bold}.fp .zn{background:#fff3c4!important}`;
 const fmCk=on=>`<span class="ck ${on?'on':''}">${on?'✓':''}</span>`;
@@ -5471,7 +5471,7 @@ function fmPage1(f,A){
   const a=f.a||{},row=(l1,v1,l2,v2)=>`<tr><td class="l">${l1}</td><td>${esc(v1||'')}</td><td class="l">${l2}</td><td>${esc(v2||'')}</td></tr>`;
   const tip=FM_LISTS.tipo.map(v=>`<div>${fmCk((f.tipo||[]).includes(v))}${esc(v)}${v==='Altro'&&a.tipoAltro?': '+esc(a.tipoAltro):''}</div>`).join('');
   const has=(g,k)=>(f[g]||[]).includes(k);
-  const sc=BF_SC.filter(r=>fmCls(f,r[1])),scH=sc.length?sc.map((r,i)=>`<tr><td class="g">${i&&sc[i-1][0]===r[0]?'':esc(r[0])}</td><td>${fmCk(1)}${esc(r[2])}</td><td class="v">${esc(fmVal(r,fmCls(f,r[1])))} <span style="color:#555;font-weight:normal">(${fmCls(f,r[1])})</span></td></tr>`).join(''):'<tr><td colspan="3" style="color:#888">Nessuna linea selezionata</td></tr>';
+  const sc=BF_SC.filter(r=>fmCls(f,r[1])),scH=sc.length?sc.map((r,i)=>`<tr><td class="g">${i&&sc[i-1][0]===r[0]?'':esc(r[0])}</td><td>${fmCk(1)}${esc(r[2])}</td><td class="v">${esc(fmVal(r,fmCls(f,r[1])))} <span style="color:#555;font-weight:normal;font-size:8.5px">(${fmCls(f,r[1])})</span></td></tr>`).join(''):'<tr><td colspan="3" style="color:#888">Nessuna linea selezionata</td></tr>';
   const zn=trZone(a.regione);
   return `<div class="fp">${fmTop(A)}
   <h4>DATI ANAGRAFICI AZIENDA</h4><table>${row('Ragione Sociale',a.rs,'Referente',a.ref)}${row('Indirizzo sede legale',a.ind,'Email 1',a.email1)}${row('CAP',a.cap,'Email 2',a.email2)}${row('Città',a.citta,'Cellulare',a.cell)}${row('Provincia',a.prov,'Regione',a.regione)}
@@ -5513,7 +5513,7 @@ function fmPageTr(f,A){
 async function fmRender(html){
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-14000px;top:0;width:794px;background:#fff';
   host.innerHTML='<style>'+FM_CSS+'</style>'+html;document.body.appendChild(host);
-  try{const W=794,H=1123,clone=host.cloneNode(true);clone.setAttribute('style','width:794px;background:#fff');clone.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+  try{const W=794,H=Math.max(1123,Math.ceil(host.querySelector('.fp').getBoundingClientRect().height)),clone=host.cloneNode(true);clone.setAttribute('style','width:794px;background:#fff');clone.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+new XMLSerializer().serializeToString(clone)+'</foreignObject></svg>';
     const img=new Image();await new Promise((a,b)=>{img.onload=a;img.onerror=()=>b(new Error('render'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
     const k=2,c=document.createElement('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
@@ -5536,7 +5536,7 @@ Object.assign(ACT,{
   navModuli:()=>{ui.fm=null;ui.fmF=null;setView('moduli')},
   fmFolder:d=>{ui.view='moduli';ui.fm=null;ui.fmF=d.tpl||null;render()},
   fmNew:d=>fmPick(d.tpl),fmNewFor:d=>fmNew(d.tpl,d.id),
-  fmOpen:d=>{ui.fm=d.id;render();$('#app').scrollTop=0},
+  fmOpen:d=>{ui.fm=d.id;FM_ST[fmKey()]=0;render()},
   fmSc:d=>{const f=FM();f.sc={...(f.sc||{}),[d.k]:f.sc&&f.sc[d.k]===d.c?'':d.c};if(!f.sc[d.k])delete f.sc[d.k];save('cforms',f,true);render()},
   fmScFam:d=>{const f=FM();f.sc={...(f.sc||{})};BF_SC.filter(r=>r[4]===d.fam).forEach(r=>{if(d.c)f.sc[r[1]]=d.c;else delete f.sc[r[1]]});save('cforms',f,true);render()},
   fmScAll:d=>{const f=FM(),sel=Object.keys(f.sc||{});if(!d.c){f.sc={};}else{if(!sel.length)return toast('Spunta prima le linee di prodotto');sel.forEach(k=>f.sc[k]=d.c)}save('cforms',f,true);render()},
@@ -5554,11 +5554,13 @@ Object.assign(ACT,{
       else say('PDF scaricato.')}catch(e){say('Errore: '+(e.message||e))}}
 });
 TITLES.moduli='Moduli';
+const FM_ST={};const fmKey=()=>'fm|'+(ui.fm||ui.fmF||'');
+document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='app'&&ui.view==='moduli'&&!FM_SKIP)FM_ST[fmKey()]=e.target.scrollTop},true);let FM_SKIP=false;
 function fmDecorate(){
   const nav=$('#nav');if(nav&&!nav.querySelector('[data-act="navModuli"]')){const ref=nav.querySelector('[data-v="mappa"]');const html=`<button data-act="navModuli" ${ui.view==='moduli'?'aria-current="page"':''}><span>📁 Moduli</span><span class="n">${S.cforms.length||''}</span></button>`;if(ref)ref.insertAdjacentHTML('afterend',html);else nav.insertAdjacentHTML('beforeend',html)}
   if(ui.view!=='moduli')return;
   const f=FM();$('#title').textContent=f?'Moduli · '+FMT[f.tpl].folder:'Moduli';$('#searchBox').innerHTML='';$('#topAct').innerHTML='';
-  const w=$('#app'),st=w.scrollTop;w.innerHTML=f?fmEditor(f):fmList();w.scrollTop=st;
+  const w=$('#app'),st=FM_ST[fmKey()]||0;FM_SKIP=true;w.innerHTML=f?fmEditor(f):fmList();w.scrollTop=st;requestAnimationFrame(()=>{w.scrollTop=st;FM_SKIP=false});
   nav&&nav.querySelectorAll('[aria-current]').forEach(b=>{if(b.dataset.act!=='navModuli')b.removeAttribute('aria-current')});
 }
 
@@ -6107,7 +6109,7 @@ function odGate(kind,extra){
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 28/11/2026 · 29</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 28/11/2026 · 30</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
