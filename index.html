@@ -6225,11 +6225,18 @@ Object.assign(ACT,{
 /* ---------- Sedi / magazzini: referente e recapiti, contatti presi dai contatti di riferimento e spostati nella sede ---------- */
 SITE_F.splice(1,0,{k:'ref',label:'Referente della sede'});
 {const i=SITE_F.findIndex(f=>f.k==='email');SITE_F.splice(i,0,{k:'mobile',label:'Cellulare referente',type:'tel'});SITE_F[i+1].label='Email della sede / referente'}
+function siteExtra(s){const L=[];
+  if(s.fromName)L.push(['Ex scheda',esc(s.fromName)]);if(s.phones)L.push(['Altri tel.',String(s.phones).split(/[\n;,]+/).map(x=>telL(x.trim())).join(' · ')]);if(s.fax)L.push(['Fax',esc(s.fax)]);if(s.vat)L.push(['P.IVA',esc(s.vat)]);if(s.web)L.push(['Sito',esc(s.web)]);
+  (s.links||[]).forEach(l=>{const co=byId('companies',l.companyId);if(!co)return;L.push([esc(co.name),esc([l.code?'cod. '+l.code:'',l.discount?'sconto '+l.discount:'',l.payment||''].filter(Boolean).join(' · '))||'collegata'])});
+  if((s.sectorIds||[]).length)L.push(['Settori',esc((s.sectorIds||[]).map(id=>(byId('sectors',id)||{}).name).filter(Boolean).join(', '))]);
+  (s.pl||[]).forEach(p=>{const co=byId('companies',p.companyId);L.push(['Listino pers.',esc((co?co.name:'')+' · '+(p.rows||[]).length+' righe (conservato)')])});
+  return L.map(([k,v])=>`<div class="ln"><i>${k}</i>${v}</div>`).join('')}
 siteSection=function(c){
   const S2=c.sites||[],cs=c.contacts||[];
   const cards=S2.map(s=>{const mem=cs.map((x,i)=>({x,i})).filter(o=>o.x.siteId===s.id);
     return `<article class="card"><header><div><h4>${esc(s.name||'Sede')}</h4><div class="role">${esc(siteLine(s))}</div></div><div class="acts"><button class="btn sm" data-act="siteEdit" data-id="${c.id}" data-sid="${s.id}">Modifica</button><button class="x" data-act="siteDel" data-id="${c.id}" data-sid="${s.id}" aria-label="Elimina sede">×</button></div></header>
-    ${s.ref?`<div class="ln"><i>Referente</i><b>${esc(s.ref)}</b></div>`:''}${s.phone?`<div class="ln"><i>Telefono</i>${telL(s.phone)}</div>`:''}${s.mobile?`<div class="ln"><i>Cellulare</i>${telL(s.mobile)}</div>`:''}${s.email?`<div class="ln"><i>Email</i>${mailL(s.email)}</div>`:''}${s.notes?`<div class="muted">${esc(s.notes)}</div>`:''}
+    ${s.ref?`<div class="ln"><i>Referente</i><b>${esc(s.ref)}</b></div>`:''}${s.phone?`<div class="ln"><i>Telefono</i>${telL(s.phone)}</div>`:''}${s.mobile?`<div class="ln"><i>Cellulare</i>${telL(s.mobile)}</div>`:''}${s.email?`<div class="ln"><i>Email</i>${mailL(s.email)}</div>`:''}${siteExtra(s)}${s.notes?`<div class="muted" style="white-space:pre-line">${esc(s.notes)}</div>`:''}
+    ${S.undo.some(u=>u.siteId===s.id)?`<div style="margin:6px 0"><button class="btn sm" data-act="undoGo" data-b="${S.undo.find(u=>u.siteId===s.id).batch}" title="Torna alla scheda cliente separata, com'era prima dell'unione">↩ Annulla unione (torna scheda separata)</button></div>`:''}
     <h5 style="margin:8px 0 2px">Contatti della sede</h5>${mem.length?mem.map(({x,i})=>`<div style="padding:4px 0;border-top:1px solid var(--line,#e3e6ea);${x.gone?'opacity:.55':''}"><div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><div><b>${esc(x.name||'Senza nome')}</b>${x.role?' <span class="muted">· '+esc(x.role)+'</span>':''}${x.gone?' <span class="pill">non più presente</span>':''}</div><div style="display:flex;gap:4px;flex:none"><button class="btn sm" data-act="editContact" data-col="clients" data-id="${c.id}" data-i="${i}">Modifica</button><button class="btn sm" data-act="siteCtOut" data-id="${c.id}" data-i="${i}" title="Rimetti tra i contatti di riferimento della sede principale">↩</button></div></div>
       <div class="muted">${[x.email?mailL(x.email):'',x.emailPers?mailL(x.emailPers):'',x.phone?telL(x.phone):'',x.mobile?telL(x.mobile):''].filter(Boolean).join(' · ')}</div></div>`).join(''):'<div class="muted">Nessun contatto assegnato.</div>'}
     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="sitePick" data-id="${c.id}" data-sid="${s.id}">Scegli dai contatti di riferimento</button><button class="btn sm" data-act="siteCt" data-id="${c.id}" data-sid="${s.id}">+ Nuovo contatto</button></div></article>`}).join('');
@@ -6258,33 +6265,42 @@ Object.assign(ACT,{
 });
 /* schede contatto più leggibili: nome intero, pulsanti sotto quando non c'è spazio */
 document.head.insertAdjacentHTML('beforeend','<style>#app .cards>article.card>header{flex-wrap:wrap;row-gap:6px}#app .cards>article.card>header>div:first-child{min-width:150px;flex:1 1 150px}#app .cards>article.card>header>.acts{flex-wrap:wrap;justify-content:flex-end}</style>');
-/* ---------- unire altre schede cliente come sedi/magazzini della principale (anche più di una) ---------- */
-const _sedeAssignOrig=sedeAssign;
+/* ---------- unire altre schede cliente come sedi/magazzini della principale: ogni sede tiene i suoi dati; si può annullare ---------- */
+COLS.push('undo');S.undo=[];
 sedeAssign=async function(mainId,branchId,opt){
-  const m0=byId('clients',mainId),b=byId('clients',branchId);if(!m0||!b)return;
-  const m={...m0,sites:(m0.sites||[]).map(x=>({...x})),contacts:(m0.contacts||[]).map(x=>({...x,acc:(x.acc||[]).slice()})),sectorIds:[...(m0.sectorIds||[])]};
-  const codes=(b.links||[]).filter(l=>l.code).map(l=>{const co=byId('companies',l.companyId);return 'Cod. cliente '+(co?co.name:'')+': '+l.code});
-  const mw=new Set(accWords(m.name));const rest=String(b.name).split(/\s+/).filter(w=>!mw.has(w.toLowerCase().replace(/[^a-z]/g,''))&&!/^(s\.?r\.?l\.?|s\.?p\.?a\.?|-|–)$/i.test(w)).join(' ').replace(/^[-–\s]+/,'').trim();
+  const m0=byId('clients',mainId),b=byId('clients',branchId);if(!m0||!b)return;if(!opt){try{await odBackup(true)}catch(e){}}const batch=(opt&&opt.batch)||uid();
+  const mw=new Set(accWords(m0.name));const rest=String(b.name).split(/\s+/).filter(w=>!mw.has(w.toLowerCase().replace(/[^a-z]/g,''))&&!/^(s\.?r\.?l\.?|s\.?p\.?a\.?|-|–)$/i.test(w)).join(' ').replace(/^[-–\s]+/,'').trim();
   const ct0=(b.contacts||[]).find(k=>!k.gone)||{};
-  const site={id:uid(),name:rest||b.city||b.name,address:b.address||'',zip:b.zip||'',city:b.city||'',prov:b.prov||'',phone:b.phone||'',email:b.email||'',ref:ct0.name||'',mobile:ct0.mobile||'',
-    notes:['Ex scheda: '+b.name,b.phones?'Altri tel.: '+String(b.phones).split(/\n/).join(', '):'',b.fax?'Fax: '+b.fax:'',b.vat&&b.vat!==m.vat?'P.IVA: '+b.vat:'',...codes,b.notes||''].filter(Boolean).join('\n'),lat:b.lat,lng:b.lng};
-  m.sites.push(site);
-  (b.contacts||[]).forEach(k=>{const dup=m.contacts.find(x=>(k.email&&x.email&&x.email.toLowerCase()===k.email.toLowerCase())||(k.name&&x.name&&mzN(k.name)===mzN(x.name)));
-    if(dup){(k.acc||[]).forEach(a=>{if(!(dup.acc||[]).some(z=>z.user===a.user&&z.co===a.co))(dup.acc=dup.acc||[]).push(a)});if(!dup.siteId)dup.siteId=site.id;['email','phone','mobile','role'].forEach(f=>{if(!dup[f]&&k[f])dup[f]=k[f]})}
-    else m.contacts.push({...k,siteId:site.id})});
-  (b.sectorIds||[]).forEach(id=>{if(!m.sectorIds.includes(id))m.sectorIds.push(id)});
-  if(!m.group&&b.group)m.group=b.group;
-  const links=(m0.links||[]).map(l=>({...l}));(b.links||[]).forEach(l=>{if(!links.some(x=>x.companyId===l.companyId))links.push({...l})});m.links=links;
-  for(const P of S.plists.filter(P=>P.clientId===b.id)){const mine=getPl(m.id,P.companyId);if(!mine)await save('plists',{...P,id:plId(m.id,P.companyId),clientId:m.id},true);await remove('plists',P.id,true)}
-  for(const q of S.quotes.filter(q=>q.clientId===b.id))await save('quotes',{...q,clientId:m.id,clientName:m.name,siteId:site.id},true);
-  for(const q of S.mquotes.filter(q=>q.clientId===b.id))await save('mquotes',{...q,clientId:m.id,siteId:site.id},true);
-  for(const v of (S.visits||[]).filter(v=>v.clientId===b.id))await save('visits',{...v,clientId:m.id,notes:[v.notes,'Sede: '+site.name].filter(Boolean).join('\n')},true);
-  for(const s of (S.sales||[]).filter(s=>s.clientId===b.id))await save('sales',{...s,clientId:m.id,clientName:m.name,siteId:site.id},true);
-  for(const f of (S.cforms||[]).filter(f=>f.clientId===b.id))await save('cforms',{...f,clientId:m.id},true);
-  for(const g of (S.gifts||[]))if((g.secs||[]).some(s=>(s.rows||[]).some(r=>r.cid===b.id))){g.secs.forEach(s=>(s.rows||[]).forEach(r=>{if(r.cid===b.id){r.cid=m.id;r.nt=[r.nt,site.name].filter(Boolean).join(' · ')}}));await save('gifts',g,true)}
-  await save('clients',m,true);await remove('clients',b.id,true);
-  if(!(opt&&opt.quiet)){ui.sel=m.id;render();toast(b.name+' ora è una sede di '+m.name)}
+  const site={id:uid(),name:rest||b.city||b.name,fromClient:b.id,fromName:b.name,address:b.address||'',zip:b.zip||'',city:b.city||'',prov:b.prov||'',phone:b.phone||'',phones:b.phones||'',fax:b.fax||'',email:b.email||'',web:b.web||'',vat:b.vat&&b.vat!==m0.vat?b.vat:'',
+    ref:ct0.name||'',mobile:ct0.mobile||'',links:(b.links||[]).map(l=>({...l})),sectorIds:[...(b.sectorIds||[])],notes:b.notes||'',lat:b.lat,lng:b.lng,pl:[]};
+  const m={...m0,sites:[...(m0.sites||[]).map(x=>({...x})),site],contacts:[...(m0.contacts||[]).map(x=>({...x})),...(b.contacts||[]).map(k=>({...k,siteId:site.id,fromMerge:batch}))]};
+  const U={id:uid(),batch,type:'sede',date:new Date().toISOString(),mainId,mainName:m0.name,siteId:site.id,branch:JSON.parse(JSON.stringify(b)),moved:[],plNew:[],plGone:[]};
+  for(const P of S.plists.filter(P=>P.clientId===b.id)){U.plGone.push(JSON.parse(JSON.stringify(P)));
+    if(!getPl(m.id,P.companyId)){const nid=plId(m.id,P.companyId);await save('plists',{...P,id:nid,clientId:m.id},true);U.plNew.push(nid)}else site.pl.push({companyId:P.companyId,rows:P.rows});
+    await remove('plists',P.id,true)}
+  const mv=async(col,list,patch)=>{for(const d of list){U.moved.push({col,before:JSON.parse(JSON.stringify(d))});await save(col,{...d,...patch(d)},true)}};
+  await mv('quotes',S.quotes.filter(q=>q.clientId===b.id),()=>({clientId:m.id,clientName:m.name,siteId:site.id}));
+  await mv('mquotes',S.mquotes.filter(q=>q.clientId===b.id),()=>({clientId:m.id,siteId:site.id}));
+  await mv('visits',(S.visits||[]).filter(v=>v.clientId===b.id),v=>({clientId:m.id,notes:[v.notes,'Sede: '+site.name].filter(Boolean).join('\n')}));
+  await mv('sales',(S.sales||[]).filter(x=>x.clientId===b.id),()=>({clientId:m.id,clientName:m.name,siteId:site.id}));
+  await mv('cforms',(S.cforms||[]).filter(f=>f.clientId===b.id),()=>({clientId:m.id}));
+  for(const g of (S.gifts||[]))if((g.secs||[]).some(x=>(x.rows||[]).some(r=>r.cid===b.id))){U.moved.push({col:'gifts',before:JSON.parse(JSON.stringify(g))});g.secs.forEach(x=>(x.rows||[]).forEach(r=>{if(r.cid===b.id){r.cid=m.id;r.nt=[r.nt,site.name].filter(Boolean).join(' · ')}}));await save('gifts',g,true)}
+  await save('clients',m,true);await save('undo',U,true);await remove('clients',b.id,true);
+  if(!(opt&&opt.quiet)){ui.sel=m.id;render();undoToast(batch,b.name+' ora è una sede di '+m.name)}
 };
+async function undoBatch(batch){
+  const L=S.undo.filter(u=>u.batch===batch).sort((a,b)=>b.date.localeCompare(a.date));let n=0;
+  for(const U of L){const m0=byId('clients',U.mainId);
+    if(m0){await save('clients',{...m0,sites:(m0.sites||[]).filter(x=>x.id!==U.siteId),contacts:(m0.contacts||[]).filter(k=>!(k.siteId===U.siteId&&k.fromMerge===U.batch))},true)}
+    if(!byId('clients',U.branch.id))await save('clients',U.branch,true);
+    for(const x of U.moved)await save(x.col,x.before,true);
+    for(const id of U.plNew)if(byId('plists',id))await remove('plists',id,true);
+    for(const P of U.plGone)await save('plists',P,true);
+    await remove('undo',U.id,true);n++}
+  render();return n}
+function undoToast(batch,msg){toast(msg);setTimeout(()=>{const t=document.querySelector('.toast,#toast');if(t&&!t.querySelector('[data-act="undoGo"]'))t.insertAdjacentHTML('beforeend',` <button class="btn sm" data-act="undoGo" data-b="${batch}" style="margin-left:8px">Annulla</button>`)},30)}
+ACT.undoGo=d=>{const L=S.undo.filter(u=>u.batch===d.b);if(!L.length){toast('Niente da annullare');return}
+  confirmBox('Annullare l\'unione di <b>'+L.map(u=>esc(u.branch.name)).join(', ')+'</b>? Le schede tornano come prima, con i loro contatti, preventivi e ordini.',async()=>{const n=await undoBatch(d.b);toast(n+(n>1?' schede ripristinate':' scheda ripristinata'))},'Annulla unione')};
 function sedeMulti(mid){
   const m=byId('clients',mid),key=accWords(m.name).find(w=>!/^(srl|spa|snc|sas)$/.test(w))||'';
   const draw=()=>{const q=mzN($('#smQ').value),sel=new Set([...document.querySelectorAll('[data-smk]:checked')].map(x=>x.value));
@@ -6292,17 +6308,46 @@ function sedeMulti(mid){
     $('#smL').innerHTML=L.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-smk value="${c.id}" ${sel.has(c.id)?'checked':''} style="margin-top:3px"><span><b>${esc(c.name)}</b><br><span class="muted" style="font-size:12.5px">${esc([c.address,c.city,c.prov].filter(Boolean).join(', '))} · ${(c.contacts||[]).length} contatti${S.quotes.filter(q=>q.clientId===c.id).length+S.mquotes.filter(q=>q.clientId===c.id).length?' · '+(S.quotes.filter(q=>q.clientId===c.id).length+S.mquotes.filter(q=>q.clientId===c.id).length)+' preventivi/ordini':''}</span></span></label>`).join('')||'<p class="muted">Nessun cliente trovato.</p>';
     const n=document.querySelectorAll('[data-smk]:checked').length;$('#smGo').disabled=!n;$('#smGo').textContent=n?'Unisci '+n+(n>1?' schede come sedi':' scheda come sede'):'Scegli le schede'};
   $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(620px,calc(100% - 24px))"><header><h3>Aggiungi altre schede come sedi di ${esc(m.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-  <p class="muted" style="margin-top:0">Spunta le schede cliente che sono sedi distaccate o magazzini (es. Mosciano, Monte San Vito). Ognuna diventa una sede di <b>${esc(m.name)}</b> con indirizzo, referente e tutti i suoi contatti (con i loro accessi); preventivi, ordini, visite, venduto e listini personalizzati passano alla principale. Le schede unite spariscono dall'elenco clienti. Prima viene fatto un backup.</p>
+  <p class="muted" style="margin-top:0">Spunta le schede cliente che sono sedi distaccate o magazzini (es. Mosciano, Monte San Vito). Ognuna diventa una sede <b>separata</b> di <b>${esc(m.name)}</b>: tiene i suoi dati (indirizzo, telefoni, P.IVA, codici cliente e condizioni, settori, note) e i suoi contatti con gli accessi, senza mescolarli con la principale. Preventivi, ordini e visite passano alla principale con quella sede. Si può sempre <b>annullare</b>. Prima viene fatto un backup.</p>
   <input id="smQ" type="search" placeholder="Cerca…" value="${esc(key)}" style="width:100%"><div id="smL" style="max-height:48vh;overflow:auto;margin-top:8px"></div>
   <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="smGo" disabled>Scegli le schede</button></footer></div>`;
   $('#smQ').oninput=draw;$('#smL').onchange=draw;draw();
   $('#smGo').onclick=async()=>{const ids=[...document.querySelectorAll('[data-smk]:checked')].map(x=>x.value);if(!ids.length)return;const b=$('#smGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}
-    let n=0;for(const id of ids){b.textContent='Unisco '+(++n)+' di '+ids.length+'…';await sedeAssign(mid,id,{quiet:true})}
-    closeModal();ui.sel=mid;render();toast(ids.length+(ids.length>1?' schede unite come sedi di ':' scheda unita come sede di ')+m.name)};
+    let n=0;const batch=uid();for(const id of ids){b.textContent='Unisco '+(++n)+' di '+ids.length+'…';await sedeAssign(mid,id,{quiet:true,batch})}
+    closeModal();ui.sel=mid;render();undoToast(batch,ids.length+(ids.length>1?' schede unite come sedi di ':' scheda unita come sede di ')+m.name)};
 }
 ACT.sedeMulti=d=>sedeMulti(d.id);
 const _siteSectionMulti=siteSection;
 siteSection=function(c){return _siteSectionMulti(c).replace('<button class="btn sm" data-act="siteAdd"',`<button class="btn sm" data-act="sedeMulti" data-id="${c.id}" title="Unisci qui altre schede cliente (sedi distaccate, magazzini)">Unisci altre schede come sedi</button><button class="btn sm" data-act="siteAdd"`)};
+/* ---------- ripristina alcune schede cliente (con i loro contatti e documenti) da un backup su OneDrive ---------- */
+const RB={files:[],name:'',data:null,sel:new Set(),q:''};
+async function rbOpen(){
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(680px,calc(100% - 24px));max-height:92vh;overflow:auto"><header><h3>Ripristina schede da un backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header><p class="muted">Leggo i backup su OneDrive…</p></div>`;
+  try{RB.files=(await odList('backup')).filter(f=>/^backup-.*\.json$/.test(f.name)).sort((a,b)=>b.name.localeCompare(a.name))}catch(e){toast('Backup non raggiungibili: '+(e.message||e));return}
+  RB.data=null;RB.sel=new Set();rbDraw()}
+const rbLabel=n=>{const m=/backup-(\d{4})-(\d\d)-(\d\d)(?:-(\d\d)(\d\d))?/.exec(n);return m?`${m[3]}/${m[2]}/${m[1]}${m[4]?' ore '+m[4]+':'+m[5]:' (automatico del giorno)'}`:n};
+function rbDraw(){
+  const C=RB.data&&RB.data.collections,q=mzN(RB.q);
+  const list=C?(C.clients||[]).filter(c=>!q||mzN(c.name+' '+c.city).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'it')).slice(0,80):[];
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(680px,calc(100% - 24px));max-height:92vh;overflow:auto"><header><h3>Ripristina schede da un backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">Riporta solo le schede che scegli com'erano nel backup: anagrafica, contatti (con accessi), sedi, listini personalizzati, preventivi, ordini, visite e venduto collegati. Tutto il resto dei tuoi dati non viene toccato. Prima viene fatto un backup di adesso.</p>
+  <label class="fld"><span>Backup</span><select id="rbF"><option value="">— scegli —</option>${RB.files.map(f=>`<option value="${esc(f.name)}" ${RB.name===f.name?'selected':''}>${rbLabel(f.name)}</option>`).join('')}</select></label>
+  ${C?`<input id="rbQ" type="search" placeholder="Cerca la scheda (es. molisana)…" value="${esc(RB.q)}" style="width:100%;margin-top:8px">
+  <div style="max-height:42vh;overflow:auto;margin-top:6px">${list.map(c=>{const now=byId('clients',c.id);return `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-rbk="${c.id}" ${RB.sel.has(c.id)?'checked':''} style="margin-top:3px"><span><b>${esc(c.name)}</b> ${now?'':'<span class="pill warn">oggi non c\'è più</span>'}<br><span class="muted" style="font-size:12.5px">${esc([c.city,c.prov].filter(Boolean).join(' '))} · ${(c.contacts||[]).length} contatti · ${(c.sites||[]).length} sedi</span></span></label>`}).join('')||'<p class="muted">Nessuna scheda.</p>'}</div>`:''}
+  <footer><button class="btn ghost" data-act="closeModal">Chiudi</button><button class="btn pri" id="rbGo" ${RB.sel.size?'':'disabled'}>Ripristina ${RB.sel.size||''} ${RB.sel.size===1?'scheda':'schede'}</button></footer></div>`;
+  $('#rbF').onchange=async e=>{RB.name=e.target.value;RB.data=null;RB.sel=new Set();if(!RB.name){rbDraw();return}$('#rbF').disabled=true;try{RB.data=JSON.parse((await odGet('backup/'+RB.name)).data)}catch(err){toast('Backup non leggibile')}rbDraw()};
+  const qi=$('#rbQ');if(qi)qi.oninput=e=>{RB.q=e.target.value;const p=e.target.selectionStart;rbDraw();const x=$('#rbQ');x.focus();try{x.setSelectionRange(p,p)}catch(_){}};
+  document.querySelectorAll('[data-rbk]').forEach(x=>x.onchange=()=>{x.checked?RB.sel.add(x.dataset.rbk):RB.sel.delete(x.dataset.rbk);const b=$('#rbGo');b.disabled=!RB.sel.size;b.textContent='Ripristina '+RB.sel.size+(RB.sel.size===1?' scheda':' schede')});
+  const go=$('#rbGo');if(go)go.onclick=async()=>{const ids=[...RB.sel],C2=RB.data.collections,names=ids.map(id=>(C2.clients.find(c=>c.id===id)||{}).name);
+    confirmBox('Riportare com\'erano nel backup del '+rbLabel(RB.name)+': <b>'+names.map(esc).join(', ')+'</b>?',async()=>{try{await odBackup(true)}catch(e){}
+      const set=new Set(ids);let n=0;
+      for(const c of C2.clients.filter(c=>set.has(c.id))){await save('clients',c,true);n++}
+      for(const col of ['quotes','mquotes','visits','sales','cforms','plists'])for(const d of (C2[col]||[]).filter(d=>set.has(d.clientId)))await save(col,d,true);
+      /* listini creati dopo il backup sulle schede ripristinate (es. spostati da un'unione) */
+      const bk=new Set((C2.plists||[]).map(p=>p.id));for(const P of S.plists.filter(P=>set.has(P.clientId)&&!bk.has(P.id)&&(C2.plists||[]).some(x=>x.companyId===P.companyId&&x.clientId!==P.clientId&&set.has(x.clientId)&&(x.rows||[]).length===(P.rows||[]).length)))await remove('plists',P.id,true);
+      for(const u of S.undo.filter(u=>set.has(u.mainId)||set.has(u.branch.id)))await remove('undo',u.id,true);
+      closeModal();render();toast(n+(n===1?' scheda ripristinata':' schede ripristinate')+' dal backup')},'Ripristina')}}
+ACT.rbOpen=()=>rbOpen();
 
 /* ---------- Indirizzi da internet (OpenStreetMap): proposte da verificare e scegliere ---------- */
 const AD={col:'',id:'',q:'',res:[],busy:false};
@@ -6508,12 +6553,12 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 30/11/2026 · 42'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 30/11/2026 · 43'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 42</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
-    <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 43</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
     <footer><button class="btn ghost danger" data-act="odLogout">Esci dall'account</button><button class="btn" data-act="closeModal">Chiudi</button></footer></div>`;
