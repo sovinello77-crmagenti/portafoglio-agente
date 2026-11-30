@@ -6343,6 +6343,80 @@ function abDecorate(){if(ui.view!=='clienti'&&ui.view!=='aziende')return;const b
   const t=host.querySelector('[data-act="todoTab"],[data-act="coTodo"],.acts');const html=`<button class="btn sm" data-act="abOpen" data-col="${col}" title="Cerca su internet CAP, città e provincia mancanti">🔎 Completa CAP/provincia online (${n})</button>`;
   if(t&&t.classList&&t.classList.contains('acts'))t.insertAdjacentHTML('beforeend',html);else if(t)t.insertAdjacentHTML('afterend',html);else host.insertAdjacentHTML('afterbegin',`<div class="acts">${html}</div>`)}
 
+/* ---------- Accessi ai configuratori delle aziende (utente/password) sui contatti: nascosti, non stampati ---------- */
+ui.accShow=ui.accShow||new Set();
+const accCo=a=>{const c=a.co&&byId('companies',a.co);return a.label||(c?c.name:'Configuratore')};
+const accKey=(col,id,i,j)=>col+'|'+id+'|'+i+'|'+j;
+function accLines(col,e,i){
+  const k=(e.contacts||[])[i],L=(k&&k.acc)||[];if(!L.length)return '';
+  return `<div style="margin-top:6px;border-top:1px dashed var(--line);padding-top:6px">${L.map((a,j)=>{const key=accKey(col,e.id,i,j),sh=ui.accShow.has(key);
+    return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin:2px 0"><span>🔑 <b>${esc(accCo(a))}</b>${a.role?` <span class="muted">(${esc(a.role)})</span>`:''}</span>
+    <span class="muted">utente</span> <span class="mono">${esc(a.user||'')}</span><button class="x" data-act="accCopy" data-k="${key}" data-w="user" title="Copia utente">⧉</button>
+    <span class="muted">password</span> <span class="mono">${sh?esc(a.pwd||''):'••••••'}</span><button class="x" data-act="accEye" data-k="${key}" title="${sh?'Nascondi':'Mostra'}">${sh?'🙈':'👁'}</button><button class="x" data-act="accCopy" data-k="${key}" data-w="pwd" title="Copia password">⧉</button>
+    ${a.url?`<a class="btn sm" href="${esc(/^https?:/i.test(a.url)?a.url:'https://'+a.url)}" target="_blank" rel="noopener">Apri</a>`:''}</div>`}).join('')}</div>`;
+}
+const accGet=key=>{const [col,id,i,j]=key.split('|'),e=byId(col,id);return e&&e.contacts&&e.contacts[+i]&&(e.contacts[+i].acc||[])[+j]};
+const _contactsSecAcc=contactsSec;
+contactsSec=function(col,e){
+  const h=_contactsSecAcc(col,e),cs=e.contacts||[];let k=0;
+  return h.replace(/<article class="card[^"]*"[^>]*>[\s\S]*?<\/article>/g,m=>{const i=k++;if(!cs[i])return m;const n=(cs[i].acc||[]).length;
+    const btn=`<button class="btn sm" data-act="accOpen" data-col="${col}" data-id="${e.id}" data-i="${i}" style="font-size:11.5px">🔑 ${n?'Accessi ('+n+')':'Accesso configuratore'}</button>`;
+    const j=m.lastIndexOf('</article>');return m.slice(0,j)+accLines(col,e,i)+`<div style="margin-top:4px;text-align:right">${btn}</div>`+m.slice(j)})};
+/* anche nei contatti delle sedi */
+const _siteSectionAcc=siteSection;
+siteSection=function(c){return _siteSectionAcc(c).replace(/<button class="btn sm" data-act="siteCtOut" data-id="([^"]+)" data-i="(\d+)"/g,(m,id,i)=>{const n=(((c.contacts||[])[+i]||{}).acc||[]).length;return `<button class="btn sm" data-act="accOpen" data-col="clients" data-id="${id}" data-i="${i}" title="Accessi configuratori">🔑${n?' '+n:''}</button>`+m})};
+function accModal(col,id,i){
+  const e=byId(col,id),k=e&&(e.contacts||[])[i];if(!k)return;const L=k.acc||[];
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(640px,calc(100% - 24px))"><header><h3>🔑 Accessi di ${esc(k.name||'contatto')} · ${esc(e.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">Utente e password per i configuratori/extranet delle aziende. Restano solo nella tua app e nel tuo OneDrive, non vengono stampati né esportati.</p>
+  ${L.length?L.map((a,j)=>{const key=accKey(col,id,i,j),sh=ui.accShow.has(key);return `<div class="card" style="padding:8px 10px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(accCo(a))}${a.role?' · '+esc(a.role):''}</b><span><button class="btn sm" data-act="accEdit" data-col="${col}" data-id="${id}" data-i="${i}" data-j="${j}">Modifica</button> <button class="x" data-act="accDel" data-col="${col}" data-id="${id}" data-i="${i}" data-j="${j}" aria-label="Elimina">×</button></span></div>
+    <div style="display:grid;grid-template-columns:90px 1fr auto;gap:4px 8px;align-items:center;margin-top:4px;font-size:13.5px">${a.url?`<span class="muted">Link</span><a href="${esc(/^https?:/i.test(a.url)?a.url:'https://'+a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a><span></span>`:''}
+    <span class="muted">Utente</span><span class="mono">${esc(a.user||'')}</span><button class="btn sm" data-act="accCopy" data-k="${key}" data-w="user">Copia</button>
+    <span class="muted">Password</span><span class="mono">${sh?esc(a.pwd||''):'••••••'}</span><span><button class="btn sm" data-act="accEye" data-k="${key}">${sh?'Nascondi':'Mostra'}</button> <button class="btn sm" data-act="accCopy" data-k="${key}" data-w="pwd">Copia</button></span>
+    ${a.note?`<span class="muted">Note</span><span>${esc(a.note)}</span><span></span>`:''}</div></div>`}).join(''):'<p>Nessun accesso registrato.</p>'}
+  <footer><button class="btn" data-act="closeModal">Chiudi</button><button class="btn pri" data-act="accEdit" data-col="${col}" data-id="${id}" data-i="${i}" data-j="-1">+ Nuovo accesso</button></footer></div>`;
+}
+const ACC_F=()=>[{k:'co',label:'Azienda',type:'select',opts:[['','—'],...S.companies.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>[c.id,c.name])]},{k:'label',label:'Nome configuratore (se diverso, es. Extranet TOPP)'},{k:'role',label:'Profilo (es. Supervisore)'},{k:'url',label:'Link',full:true},{k:'user',label:'Nome utente'},{k:'pwd',label:'Password'},{k:'note',label:'Note',full:true}];
+Object.assign(ACT,{
+  accOpen:d=>accModal(d.col,d.id,+d.i),
+  accEye:d=>{ui.accShow.has(d.k)?ui.accShow.delete(d.k):ui.accShow.add(d.k);const [col,id,i]=d.k.split('|');if($('#modal .sheet h3')&&/Accessi di/.test($('#modal .sheet h3').textContent))accModal(col,id,+i);else render()},
+  accCopy:async d=>{const a=accGet(d.k);if(!a)return;try{await navigator.clipboard.writeText(a[d.w]||'');toast(d.w==='pwd'?'Password copiata':'Utente copiato')}catch(e){toast('Copia non riuscita')}},
+  accEdit:d=>{const e=byId(d.col,d.id),i=+d.i,j=+d.j,k=e.contacts[i],a=j>=0?(k.acc||[])[j]:{};
+    openForm(j>=0?'Modifica accesso':'Nuovo accesso · '+(k.name||''),ACC_F(),a,async o=>{const cs=e.contacts.slice(),acc=(cs[i].acc||[]).slice();if(j>=0)acc[j]={...acc[j],...o};else acc.push(o);cs[i]={...cs[i],acc};await save(d.col,{...e,contacts:cs},true);accModal(d.col,d.id,i)})},
+  accDel:d=>{const e=byId(d.col,d.id),i=+d.i,j=+d.j,a=(e.contacts[i].acc||[])[j];confirmBox('Eliminare l\'accesso <b>'+esc(accCo(a))+' · '+esc(a.user||'')+'</b>?',async()=>{const cs=e.contacts.slice();cs[i]={...cs[i],acc:(cs[i].acc||[]).filter((_,x)=>x!==j)};await save(d.col,{...e,contacts:cs},true);accModal(d.col,d.id,i)})}
+});
+/* ---------- import da file preparato (kind:'acc'): abbina ai contatti esistenti, crea quelli mancanti ---------- */
+const accWords=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z]+/).filter(w=>w.length>=3);
+function accPlan(j){
+  const out=[];
+  for(const x of j.items||[]){
+    const key=mzN(x.client),hint=mzN(x.clientHint||''),cands=S.clients.filter(c=>mzN(c.name).includes(key)).sort((a,b)=>(hint&&mzN(b.name+' '+b.city).includes(hint)?1:0)-(hint&&mzN(a.name+' '+a.city).includes(hint)?1:0));
+    const em=String(x.email||'').toLowerCase(),ws=accWords(x.contact);let hit=null;
+    for(const c of cands){(c.contacts||[]).forEach((k,i)=>{if(hit)return;if(em&&[k.email,k.emailPers].some(v=>String(v||'').toLowerCase()===em))hit={c,i,how:'email'}})}
+    if(!hit)for(const c of cands){(c.contacts||[]).forEach((k,i)=>{if(hit)return;const kw=accWords(k.name);if(ws.length&&ws.every(w=>kw.includes(w)))hit={c,i,how:'nome'}})}
+    if(!hit&&x.surname)for(const c of cands){(c.contacts||[]).forEach((k,i)=>{if(hit)return;if(accWords(k.name).includes(String(x.surname).toLowerCase()))hit={c,i,how:'cognome'}})}
+    let target=hit?hit.c:null;if(!target&&cands.length){const h=mzN(x.clientHint||'');target=(h&&cands.find(c=>mzN(c.name+' '+c.city).includes(h)))||cands[0]}
+    const co=S.companies.find(c=>mzN(c.name).includes(mzN(x.company)));
+    out.push({x,hit,target,co})}
+  return out;
+}
+async function accApply(P){
+  const by=new Map();let nNew=0,nAcc=0,nUpd=0;
+  for(const p of P){if(!p.target)continue;const id=p.target.id;if(!by.has(id))by.set(id,{...byId('clients',id),contacts:(byId('clients',id).contacts||[]).map(k=>({...k,acc:(k.acc||[]).slice()}))});const c=by.get(id);
+    let i=p.hit?p.hit.i:c.contacts.findIndex(k=>p.x.email&&String(k.email||'').toLowerCase()===p.x.email.toLowerCase());
+    if(i<0){c.contacts.push({name:p.x.contactName||p.x.contact,role:p.x.role||'',email:p.x.email||'',emailPers:'',phone:'',mobile:'',notes:'Aggiunto con gli accessi '+(p.co?p.co.name:p.x.company),acc:[]});i=c.contacts.length-1;nNew++}
+    const k=c.contacts[i],a={co:p.co?p.co.id:'',label:p.co?'':p.x.company,role:p.x.role||'',url:p.x.url||'',user:p.x.user||'',pwd:p.x.pwd||'',note:p.x.note||''};
+    const old=k.acc.findIndex(z=>z.user===a.user&&(z.co===a.co||z.label===a.label));if(old>=0){k.acc[old]={...k.acc[old],...a};nUpd++}else{k.acc.push(a);nAcc++}}
+  for(const c of by.values())await save('clients',c,true);
+  render();return {nNew,nAcc,nUpd}}
+function accImportPreview(j,m){
+  const P=accPlan(j),miss=P.filter(p=>!p.target);
+  m.innerHTML=`<b>${esc(j.title||'Accessi configuratori')}</b><br>${P.length} accessi: <b>${P.filter(p=>p.hit).length}</b> su contatti già presenti, <b>${P.filter(p=>!p.hit&&p.target).length}</b> su contatti nuovi${miss.length?`, <span style="color:var(--bad)">${miss.length} senza cliente</span>`:''}
+  <div style="max-height:40vh;overflow:auto;margin:6px 0"><table class="tbl" style="width:100%;font-size:12.5px"><tbody>${P.map(p=>`<tr><td>${esc(p.x.contactName||p.x.contact)}<div class="muted">${esc(p.x.user)} · ${esc(p.co?p.co.name:p.x.company)}</div></td><td>${p.target?esc(p.target.name):'<span style="color:var(--bad)">cliente non trovato</span>'}<div class="muted">${p.hit?'contatto trovato ('+p.hit.how+'): '+esc(p.hit.c.contacts[p.hit.i].name):p.target?'nuovo contatto':''}</div></td></tr>`).join('')}</tbody></table></div>
+  <button class="btn pri" id="accGo">Aggiungi gli accessi</button>`;
+  $('#accGo').onclick=async()=>{const b=$('#accGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}b.textContent='Salvo…';
+    try{const r=await accApply(P);closeModal();toast(r.nAcc+' accessi aggiunti'+(r.nUpd?', '+r.nUpd+' aggiornati':'')+(r.nNew?', '+r.nNew+' contatti nuovi':''))}catch(e){m.textContent='Non riuscito: '+(e.message||e)}}}
+
 /* ---------- più numeri di telefono per clienti e aziende ---------- */
 const PHONES_F={k:'phones',label:'Altri numeri di telefono (uno per riga, es. Magazzino: 0721 123456)',type:'textarea',rows:3,full:true};
 [CLIENT_F,COMPANY_F].forEach(F=>{if(F.some(f=>f.k==='phones'))return;const i=F.findIndex(f=>f.k==='phone');F.splice(i<0?F.length:i+1,0,PHONES_F)});
@@ -6391,13 +6465,14 @@ function odGate(kind,extra){
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 39</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 40</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
     <footer><button class="btn ghost danger" data-act="odLogout">Esci dall'account</button><button class="btn" data-act="closeModal">Chiudi</button></footer></div>`;
     $('#odImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=$('#odImpMsg');
       let j;try{j=JSON.parse(await f.text())}catch(err){m.textContent='File non leggibile';return}
+      if(j&&j.app==='portafoglio-agente'&&j.kind==='acc'){accImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge2'){
         const P=mergePlan2(j);
         m.innerHTML=`<b>${esc(j.title||f.name)}</b><br>Aziende: <b>${P.coNew}</b> nuove, <b>${P.coUpd}</b> già presenti<br>Clienti: <b>${P.clNew}</b> nuovi, <b>${P.clUpd}</b> già presenti · ${P.cts} contatti${(j.colleagues||[]).length?'<br>Colleghi agenti: <b>'+j.colleagues.length+'</b>':''}<br>Per chi è già presente completo solo i campi vuoti e aggiungo i contatti mancanti: niente viene cancellato o sovrascritto.<div class="acts" style="margin-top:8px"><button class="btn pri" id="mzGo">Aggiungi i dati</button></div>`;
