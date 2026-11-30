@@ -294,7 +294,7 @@ const CLIENT_F=[
 const stCls=s=>s==='Attivo'?'ok':s==='Inattivo'?'bad':'warn';
 
 function clientList(){
-  const q=QL(),L=S.clients.filter(c=>!ui.sector||(c.sectorIds||[]).includes(ui.sector)).filter(c=>match(c,q,['name','city','vat','email','phone'])||secNames(c).toLowerCase().includes(q)||(c.links||[]).some(l=>String(l.code||'').toLowerCase().includes(q))||(c.contacts||[]).some(x=>match(x,q,['name','email','phone','mobile']))).sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  const q=QL(),L=S.clients.filter(c=>!ui.sector||(c.sectorIds||[]).includes(ui.sector)).filter(c=>match(c,q,['name','city','vat','email','phone','oldNames'])||secNames(c).toLowerCase().includes(q)||(c.links||[]).some(l=>String(l.code||'').toLowerCase().includes(q))||(c.contacts||[]).some(x=>match(x,q,['name','email','phone','mobile']))).sort((a,b)=>a.name.localeCompare(b.name,'it'));
   if(!S.clients.length)return `<div class="empty"><h3>Nessun cliente</h3><span>Crea la prima scheda cliente.</span><button class="btn pri" data-act="newClient">Nuovo cliente</button></div>`;
   return `<div class="list">${S.sectors.length?`<select class="cl-filter" data-ch="secFilter" aria-label="Filtra per settore"><option value="">Tutti i settori</option>${S.sectors.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')).map(s=>`<option value="${s.id}" ${ui.sector===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}${L.map(c=>`<button class="row" data-act="sel" data-id="${c.id}" aria-selected="${ui.sel===c.id}"><div class="r2"><b>${esc(c.name)}</b><span class="pill ${stCls(c.status)}">${esc(c.status||'Attivo')}</span></div><span>${esc([c.city,c.phone].filter(Boolean).join(' · '))}</span>${secNames(c)?`<span style="color:var(--accent)">${esc(secNames(c))}</span>`:''}</button>`).join('')||'<p class="muted">Nessun risultato.</p>'}</div>`;
 }
@@ -6130,7 +6130,9 @@ async function altSave(coId,meta,items,vid){
   for(let k=0;k<parts;k++)await save('versions',{id:vid+'~'+k,vid,part:k,parts,companyId:coId,kind:'alt',name:meta.name,ltype:meta.ltype||'lordo',groups:meta.groups||[],note:meta.note||'',date:today(),ts,n:items.length,hash:'',items:items.slice(k*VER_CH,(k+1)*VER_CH)},true);
   delete VC[vid];return vid}
 async function altMeta(vid,meta){const g=altGet(vid);if(!g)return;for(const p of g.parts)await save('versions',{...p,...meta},true);delete VC[vid]}
-const cliGroups=()=>[...new Set(S.clients.map(c=>String(c.group||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+const cGrp=c=>[...new Set(String((c&&c.group)||'').split(';').map(x=>x.trim()).filter(Boolean))];
+const grpN=g=>S.clients.filter(c=>cGrp(c).includes(g)).length;
+const cliGroups=()=>[...new Set(S.clients.flatMap(cGrp))].sort((a,b)=>a.localeCompare(b,'it'));
 /* lettura file Excel/CSV: codice, descrizione, prezzo */
 const altNum=v=>{if(typeof v==='number')return v;let t=String(v??'').replace(/[€\s]/g,'');if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:0};
 function altParse(rows){
@@ -6186,8 +6188,8 @@ lineCond=function(q,code,qty){
   return r};
 /* scelta del listino nel preventivo/ordine */
 function altClientDefault(q){const c=byId('clients',clientIdOf(q));if(!c||!q.companyId)return null;const L=(c.links||[]).find(l=>l.companyId===q.companyId);
-  if(L&&L.listVid&&altGet(L.listVid))return altGet(L.listVid);const gr=String(c.group||'').trim().toLowerCase();if(!gr)return null;
-  return altLists(q.companyId).find(g=>(g.groups||[]).some(x=>x.toLowerCase()===gr))||null}
+  if(L&&L.listVid&&altGet(L.listVid))return altGet(L.listVid);const gr=cGrp(c).map(x=>x.toLowerCase());if(!gr.length)return null;
+  return altLists(q.companyId).find(g=>(g.groups||[]).some(x=>gr.includes(x.toLowerCase())))||null}
 const _quoteEditorAlt=quoteEditor;
 quoteEditor=function(q){
   if(q&&q.companyId&&!q.priceVer&&!q.pvAuto&&!(q.lines||[]).length){const g=altClientDefault(q);if(g){q.priceVer=g.vid;q.pvAuto=1;setTimeout(()=>{save('quotes',q,true);toast('Listino «'+g.name+'» scelto in automatico per questo cliente')},0)}}
@@ -6199,23 +6201,35 @@ quoteEditor=function(q){
   else h=h.replace(/(<select id="qCompany"[\s\S]*?<\/select><\/label>)/,m=>m+`<label class="fld">${lab}${sel}</label>`);
   return h};
 /* ---------- consorzio / gruppo d'acquisto del cliente ---------- */
-CLIENT_F.push({k:'group',label:"Consorzio / gruppo d'acquisto",dl:'cliGroups'});
+CLIENT_F.push({k:'group',label:"Consorzi / gruppi d'acquisto (più di uno: separa con ;)",dl:'cliGroups'});
 const _openFormAlt=openForm;
 openForm=function(title,fields,vals,onSave,note){_openFormAlt(title,fields,vals,onSave,note);
   (fields||[]).forEach(f=>{if(!f.dl)return;const el=$('#f_'+f.k);if(!el)return;const id='dl_'+f.k;el.setAttribute('list',id);el.setAttribute('autocomplete','off');el.placeholder=f.dl==='cliGroups'?'Scrivi o scegli (es. consorzio, gruppo d\'acquisto)':'';
-    el.insertAdjacentHTML('afterend',`<datalist id="${id}">${(f.dl==='cliGroups'?cliGroups():[]).map(x=>`<option value="${esc(x)}">${S.clients.filter(c=>String(c.group||'').trim()===x).length} clienti</option>`).join('')}</datalist>`)})};
-const _cliDetGrp=clientDetail;clientDetail=function(c){let h=_cliDetGrp(c);const g=String(c.group||'').trim();
-  const pill=g?`<button class="pill" data-act="grpShow" data-g="${esc(g)}" title="Vedi gli altri clienti del gruppo" style="cursor:pointer;border:0">🤝 ${esc(g)} · ${S.clients.filter(x=>String(x.group||'').trim()===g).length}</button>`:`<button class="btn sm" data-act="grpSet" data-id="${c.id}">+ Gruppo d'acquisto</button>`;
-  return h.replace('</h2>','</h2>'+pill)};
+    const fill=()=>{const v=el.value,k=v.lastIndexOf(';'),pre=k>=0?v.slice(0,k+1).trim()+' ':'',have=v.split(';').map(x=>x.trim().toLowerCase());
+      const dl=document.getElementById(id);if(dl)dl.innerHTML=(f.dl==='cliGroups'?cliGroups():[]).filter(x=>!have.slice(0,-1).includes(x.toLowerCase())).map(x=>`<option value="${esc(pre+x)}">${grpN(x)} clienti</option>`).join('')};
+    el.insertAdjacentHTML('afterend',`<datalist id="${id}"></datalist>`);fill();el.addEventListener('input',fill)})};
+const _cliDetGrp=clientDetail;clientDetail=function(c){let h=_cliDetGrp(c);const G=cGrp(c);
+  const pill=G.map(g=>`<button class="pill" data-act="grpShow" data-g="${esc(g)}" title="Vedi gli altri clienti del gruppo" style="cursor:pointer;border:0">🤝 ${esc(g)} · ${grpN(g)}</button>`).join('')+`<button class="btn sm" data-act="grpSet" data-id="${c.id}" style="width:auto;flex:none" title="Aggiungi o togli consorzi / gruppi d'acquisto">${G.length?'± Gruppi':"+ Gruppo d'acquisto"}</button>`;
+  return h.replace('</h2>','</h2><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 4px">'+pill+'</div>')};
+function grpModal(id){const c=byId('clients',id);if(!c)return;const G=cGrp(c),all=cliGroups().filter(g=>!G.includes(g));
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(560px,calc(100% - 24px))"><header><h3>🤝 Consorzi / gruppi d'acquisto · ${esc(c.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${G.length?G.map(g=>`<span class="pill" style="display:inline-flex;gap:6px;align-items:center">🤝 ${esc(g)} <button class="x" data-act="grpDel" data-id="${id}" data-g="${esc(g)}" title="Togli" style="font-size:14px;line-height:1">×</button></span>`).join(''):'<span class="muted">Nessun gruppo assegnato.</span>'}</div>
+  <div style="display:flex;gap:6px"><input id="grpIn" list="grpDl" autocomplete="off" placeholder="Scrivi un nuovo gruppo o scegli tra quelli esistenti" style="flex:1"><datalist id="grpDl">${all.map(g=>`<option value="${esc(g)}">${grpN(g)} clienti</option>`).join('')}</datalist><button class="btn pri" data-act="grpAdd" data-id="${id}">Aggiungi</button></div>
+  ${all.length?`<p class="muted" style="margin:10px 0 4px">Gruppi già usati:</p><div style="display:flex;flex-wrap:wrap;gap:6px">${all.map(g=>`<button class="btn sm" data-act="grpAdd" data-id="${id}" data-g="${esc(g)}">+ ${esc(g)} <span class="muted">(${grpN(g)})</span></button>`).join('')}</div>`:''}
+  <footer><button class="btn pri" data-act="closeModal">Fatto</button></footer></div>`;
+  const inp=$('#grpIn');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.grpAdd({id})}}}
+async function grpSave(id,G){const c=byId('clients',id);await save('clients',{...c,group:G.join('; ')},true);render();grpModal(id)}
 Object.assign(ACT,{
-  grpSet:d=>{const c=byId('clients',d.id);openForm("Consorzio / gruppo d'acquisto",[{k:'group',label:"Consorzio / gruppo d'acquisto",dl:'cliGroups',full:true}],{group:c.group||''},async o=>{await save('clients',{...c,group:o.group})})},
-  grpShow:d=>{const L=S.clients.filter(x=>String(x.group||'').trim()===d.g).sort((a,b)=>a.name.localeCompare(b.name,'it')),ls=S.companies.map(co=>[co,altLists(co.id).filter(g=>(g.groups||[]).includes(d.g))]).filter(x=>x[1].length);
+  grpSet:d=>grpModal(d.id),
+  grpAdd:async d=>{const v=String(d.g||($('#grpIn')||{}).value||'').replace(/;/g,',').trim();if(!v)return;const c=byId('clients',d.id),G=cGrp(c);const ex=cliGroups().find(x=>x.toLowerCase()===v.toLowerCase())||v;if(G.some(x=>x.toLowerCase()===ex.toLowerCase()))return toast('Già presente');await grpSave(d.id,[...G,ex])},
+  grpDel:async d=>{const c=byId('clients',d.id);await grpSave(d.id,cGrp(c).filter(x=>x!==d.g))},
+  grpShow:d=>{const L=S.clients.filter(x=>cGrp(x).includes(d.g)).sort((a,b)=>a.name.localeCompare(b.name,'it')),ls=S.companies.map(co=>[co,altLists(co.id).filter(g=>(g.groups||[]).includes(d.g))]).filter(x=>x[1].length);
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>🤝 ${esc(d.g)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
     ${ls.length?`<p class="muted">Listini collegati: ${ls.map(([co,gs])=>esc(co.name)+' – '+gs.map(g=>esc(g.name)).join(', ')).join(' · ')}</p>`:'<p class="muted">Nessun listino aziendale collegato a questo gruppo (si collega da Aziende › Listini prezzi).</p>'}
     <div class="list">${L.map(c=>`<button class="row" data-act="grpGo" data-id="${c.id}"><b>${esc(c.name)}</b><span>${esc([c.city,c.prov].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>
     <footer><button class="btn" data-act="grpRen" data-g="${esc(d.g)}">Rinomina gruppo</button><button class="btn pri" data-act="closeModal">Chiudi</button></footer></div>`},
   grpGo:d=>{closeModal();ui.sel=d.id;render()},
-  grpRen:d=>openForm('Rinomina gruppo',[{k:'name',label:'Nuovo nome',full:true}],{name:d.g},async o=>{if(!o.name)return;for(const c of S.clients.filter(x=>String(x.group||'').trim()===d.g))await save('clients',{...c,group:o.name},true);
+  grpRen:d=>openForm('Rinomina gruppo',[{k:'name',label:'Nuovo nome',full:true}],{name:d.g},async o=>{if(!o.name)return;for(const c of S.clients.filter(x=>cGrp(x).includes(d.g)))await save('clients',{...c,group:[...new Set(cGrp(c).map(x=>x===d.g?o.name.replace(/;/g,','):x))].join('; ')},true);
     for(const g of verGroups(null,'alt'))if((g.groups||[]).includes(d.g))await altMeta(g.vid,{groups:g.groups.map(x=>x===d.g?o.name:x)});render();toast('Gruppo rinominato')})
 });
 
@@ -6604,6 +6618,61 @@ contactsSec=function(col,e){let h=_contactsSecTodo(col,e);if(col!=='clients')ret
 ACT.todoSiteOk=async d=>{const c=byId('clients',d.id),cs=(c.contacts||[]).slice(),i=+d.i;if(!cs[i])return;cs[i]={...cs[i]};delete cs[i].todoSite;await save('clients',{...c,contacts:cs},true);render()};
 /* scegliendo la sede con «Sede» l'avviso sparisce da solo (vale siteId) */
 
+/* ---------- storico: cambio ragione sociale e sedi/nomi non più attivi ---------- */
+const hiFmt=d=>{try{return new Date(d).toLocaleDateString('it-IT')}catch(e){return d||''}};
+const hiAddr=o=>[o.address,[o.zip,o.city,o.prov?'('+o.prov+')':''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+const hiLine=h=>(h.type==='sede'?'ex sede ':'ex ragione sociale ')+'«'+h.name+'»'+(hiAddr(h)?' – '+hiAddr(h):'')+(h.vat?' – P.IVA '+h.vat:'')+(h.phone?' – tel. '+h.phone:'');
+function hiOldNames(c){return [...new Set((c.history||[]).map(h=>h.name).filter(Boolean))].join(' · ')}
+function hiNote(c,h){return [c.notes,'Storico ('+hiFmt(h.date)+'): '+hiLine(h)].filter(Boolean).join('\n')}
+/* cambio ragione sociale */
+const HI_F=c=>[{k:'name',label:'Nuova ragione sociale',full:true},{k:'vat',label:'P.IVA / C.F. (se cambiata)'},{k:'pec',label:'PEC / SDI (se cambiata)'},
+  {k:'address',label:'Indirizzo (se cambiato)',full:true},{k:'zip',label:'CAP'},{k:'city',label:'Città'},{k:'prov',label:'Prov.'},{k:'phone',label:'Telefono (se cambiato)'},
+  {k:'date',label:'Data del cambio',type:'date'},
+  {k:'absorb',label:'Scheda con il vecchio nome da togliere (facoltativo)',type:'select',full:true,opts:[['','— nessuna —'],...S.clients.filter(x=>x.id!==c.id).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(x=>[x.id,x.name+(x.city?' · '+x.city:'')])]}];
+async function hiRename(c0,o){
+  try{await odBackup(true)}catch(e){}
+  const date=o.date||new Date().toISOString().slice(0,10);let c=byId('clients',c0.id);
+  if(o.absorb){const b=byId('clients',o.absorb);if(b){const batch=uid();await sedeAssign(c.id,b.id,{quiet:true,batch});
+    c=byId('clients',c0.id);const s=(c.sites||[]).find(x=>x.fromClient===b.id);
+    for(const u of S.undo.filter(u=>u.batch===batch))await remove('undo',u.id,true);
+    if(s){await hiSiteArchive(c,s,{date,type:'rs',silent:true});c=byId('clients',c0.id)}}}
+  const chg=['name','vat','pec','address','zip','city','prov','phone'].some(k=>o[k]&&String(o[k]).trim()!==String(c[k]||'').trim());
+  if(chg){const h={id:uid(),type:'rs',date,name:c.name,address:c.address||'',zip:c.zip||'',city:c.city||'',prov:c.prov||'',vat:c.vat||'',pec:c.pec||'',phone:c.phone||''};
+    const n={...c,history:[...(c.history||[]),h],notes:hiNote(c,h)};['name','vat','pec','address','zip','city','prov','phone'].forEach(k=>{if(o[k]&&String(o[k]).trim())n[k]=String(o[k]).trim()});
+    n.oldNames=hiOldNames(n);await save('clients',n,true)}
+  ui.sel=c0.id;render();toast(chg?'Ragione sociale aggiornata, il vecchio nome è nello storico':'Fatto')}
+/* sede → storico */
+async function hiSiteArchive(c,s,opt){opt=opt||{};
+  const h={id:uid(),type:opt.type||'sede',date:opt.date||new Date().toISOString().slice(0,10),name:s.fromName||s.name,siteName:s.name,address:s.address||'',zip:s.zip||'',city:s.city||'',prov:s.prov||'',vat:s.vat||'',phone:s.phone||'',site:JSON.parse(JSON.stringify(s))};
+  const ids=[];const cs=(c.contacts||[]).map((k,i)=>{if(k.siteId===s.id){ids.push(i);const x={...k,siteId:''};delete x.fromMerge;return x}return k});
+  const n={...c,sites:(c.sites||[]).filter(x=>x.id!==s.id),contacts:cs,history:[...(c.history||[]),h],notes:hiNote(c,h)};n.oldNames=hiOldNames(n);
+  await save('clients',n,true);
+  for(const q of S.quotes.filter(q=>q.clientId===c.id&&q.siteId===s.id))await save('quotes',{...q,siteId:''},true);
+  for(const u of S.undo.filter(u=>u.siteId===s.id))await remove('undo',u.id,true);
+  if(!opt.silent){render();toast('«'+h.name+'» spostata nello storico'+(ids.length?', '+ids.length+(ids.length>1?' contatti tornati':' contatto tornato')+' nei contatti di riferimento':''))}}
+async function hiSiteRestore(c,hid){const h=(c.history||[]).find(x=>x.id===hid);if(!h||!h.site)return;
+  await save('clients',{...c,sites:[...(c.sites||[]),{...h.site}],history:c.history.filter(x=>x.id!==hid)},true);render();toast('«'+h.site.name+'» rimessa tra le sedi')}
+/* sezione Storico nella scheda */
+function hiSection(c){const H=(c.history||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!H.length)return '';
+  return `<section class="sec"><header><h3>🗂 Storico ragioni sociali e sedi</h3></header><div class="list">${H.map(h=>`<div class="row" style="cursor:default;display:flex;gap:8px;align-items:flex-start;justify-content:space-between"><div><b>${esc(h.name)}</b> <span class="pill">${h.type==='sede'?'ex sede':'ex ragione sociale'}</span> <span class="muted">fino al ${esc(hiFmt(h.date))}</span>
+    <div class="muted">${esc([hiAddr(h),h.vat?'P.IVA '+h.vat:'',h.pec?'PEC/SDI '+h.pec:'',h.phone?'tel. '+h.phone:''].filter(Boolean).join(' · '))}</div></div>
+    <div style="display:flex;gap:4px;flex:none">${h.site?`<button class="btn sm" data-act="hiRestore" data-id="${c.id}" data-h="${h.id}" title="Rimetti tra le Sedi / Magazzini">↩ Rimetti come sede</button>`:''}<button class="x" data-act="hiDel" data-id="${c.id}" data-h="${h.id}" aria-label="Togli dallo storico">×</button></div></div>`).join('')}</div>
+    <p class="muted" style="font-size:12.5px;margin:6px 0 0">I vecchi nomi restano cercabili nell'elenco clienti e sono riportati anche nelle Note.</p></section>`}
+const _cliDetHi=clientDetail;clientDetail=function(c){const h=_cliDetHi(c),s=hiSection(c);if(!s)return h;
+  const m=h.match(/<section class="sec"><header><h3>Anagrafica<\/h3>[\s\S]*?<\/section>/);return m?h.replace(m[0],m[0]+s):h+s};
+const _siteSectionHi=siteSection;
+siteSection=function(c){return _siteSectionHi(c).replace(/<button class="btn sm" data-act="siteEdit" data-id="([^"]+)" data-sid="([^"]+)">Modifica<\/button>/g,(m,id,sid)=>m+`<button class="btn sm" data-act="hiSite" data-id="${id}" data-sid="${sid}" title="Non è più una sede: toglila e conservala nello storico (con nome e indirizzo)">🗂 Storico</button>`)};
+Object.assign(ACT,{
+  hiOpen:d=>{const c=byId('clients',d.id);openForm('Cambio ragione sociale · '+c.name,HI_F(c),{name:c.name,date:new Date().toISOString().slice(0,10)},o=>hiRename(c,o),'Il nome, l\'indirizzo e la P.IVA attuali vanno nello <b>Storico</b> della scheda e nelle Note; contatti, preventivi, ordini e listini restano a questo cliente. Se hai ancora una scheda separata col vecchio nome (es. la snc), sceglila: i suoi contatti, preventivi e ordini passano qui e la scheda viene tolta.')},
+  hiSite:d=>{const c=byId('clients',d.id),s=(c.sites||[]).find(x=>x.id===d.sid);if(!s)return;
+    confirmBox(`Spostare <b>${esc(s.fromName||s.name)}</b> nello storico?<br><span class="muted">La sede viene tolta da Sedi / Magazzini; nome, indirizzo e dati restano nello Storico della scheda e nelle Note (puoi rimetterla quando vuoi). I suoi contatti tornano tra i contatti di riferimento.</span>`,()=>hiSiteArchive(c,s),'Sposta nello storico')},
+  hiRestore:d=>hiSiteRestore(byId('clients',d.id),d.h),
+  hiDel:d=>{const c=byId('clients',d.id),h=(c.history||[]).find(x=>x.id===d.h);if(!h)return;confirmBox('Togliere <b>'+esc(h.name)+'</b> dallo storico? (la riga nelle Note resta)',async()=>{const n={...c,history:c.history.filter(x=>x.id!==d.h)};n.oldNames=hiOldNames(n);await save('clients',n,true);render()},'Togli')}
+});
+const _sedeDecHi=sedeDecorate;sedeDecorate=function(){_sedeDecHi();if(ui.view!=='clienti'||ui.qid||ui.pl||!ui.sel)return;
+  const a=document.querySelector('#app .dhead .acts'),c=byId('clients',ui.sel);
+  if(c&&a&&!a.querySelector('[data-act="hiOpen"]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-act="hiOpen" data-id="${c.id}">Cambio ragione sociale</button>`)};
+
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
 ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
@@ -6688,11 +6757,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 30/11/2026 · 48'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 30/11/2026 · 50'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 48</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 50</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
