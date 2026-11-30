@@ -4655,6 +4655,21 @@ const ANT={
     {g:'Radiocomandi',code:'2708355',img:'2708355',price:81,desc:'TX2B – trasmettitore da incasso 2 canali'}
   ]
 };
+/* anteprima temporanea delle tipologie (TIP) */
+const mqTipPv=(show,el)=>{let p=document.getElementById('mqTipPv');const q=MQ();
+  if(!show||!q||!MQT[q.tpl]){if(p)p.remove();return}
+  const src=MQ_DIR+'tip_'+q.tpl.split('-')[1]+'.jpg';
+  if(!p){p=document.createElement('div');p.id='mqTipPv';p.style.cssText='position:fixed;z-index:9999;background:#fff;border:1px solid var(--line,#ccc);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;pointer-events:none';document.body.appendChild(p)}
+  const r=el.getBoundingClientRect(),w=window.innerWidth<600?172:232;let x=r.right+8;if(x+w>window.innerWidth-6)x=Math.max(6,r.left-w-8);
+  const place=()=>{p.style.left=x+'px';p.style.top=Math.max(6,Math.min(r.top-40,window.innerHeight-p.offsetHeight-6))+'px'};
+  if(p.dataset.src!==src){p.dataset.src=src;p.innerHTML=`<img src="${src}" alt="Tipologie" style="display:block;width:${w-12}px;height:auto;max-height:calc(100vh - 30px);object-fit:contain">`;p.firstChild.onload=place}
+  place()};
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('select[data-mqf="tip"]'))mqTipPv(true,t)});
+document.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matches('select[data-mqf="tip"]'))setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('select[data-mqf="tip"]'))mqTipPv(false)},150)});
+document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('select[data-mqf="tip"],[data-mqtip]');if(t)mqTipPv(true,t)});
+document.addEventListener('mouseout',e=>{const t=e.target.closest&&e.target.closest('select[data-mqf="tip"],[data-mqtip]');if(t&&document.activeElement!==t)mqTipPv(false)});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-mqtip]');if(t){e.preventDefault();e.stopPropagation();mqTipPv(true,t);clearTimeout(window.__mqTipT);window.__mqTipT=setTimeout(()=>mqTipPv(false),6000)}},true);
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select[data-mqf="tip"]'))setTimeout(()=>mqTipPv(false),400)});
 const MQ_NB="IN FASE DI ORDINE INDICARE IL COLORE DELL'AUTOMAZIONE (Guide e leve sono colore Nero)",MQ_TR='Trasporto indicativo €. 20 a motore + Iva';
 const OPT_STD=[['inst','Installazione',['a vista','ad incasso']],['capp','Cappotto',['non è presente','è presente']],['elet','Elettroserratura',['non abilitare','abilitare']]];
 const MQT={
@@ -4675,7 +4690,7 @@ const MQT={
   cols:[['p','P prof.','P= profondità utile',42],['lf','LF luce foro','LF= luce foro',54],['lp','LP luce pass.','LP= luce passaggio',54],['tt','T telaio','T= dimensione telaio',42],['hh','H altezza','H= altezza del foro',54],['s','S spess.','S= spessore',42],['a1','1ª antina','1a antina',50],['a2','2ª antina','2a antina',50],['peso','Peso ante kg','peso totale delle ante kg',46]],
   notes:{noteB:MQ_NB,trasp:MQ_TR,noteC:'ATTENZIONE VERIFICARE PESO ANTE - NON DEVONO SUPERARE I 40 kg. ad ANTA (1ª+2ª antina)'}},
  'ant-scorrevoli':{name:'SCORREVOLI',title:'RILIEVO QUOTE PER ANTE SCORREVOLI',co:/antamatic|^sir\b/i,lt:false,sliding:true,noColori:true,rilievo:['rilievo_scorrevoli_1','rilievo_scorrevoli_2'],
-  opts:[['bin','Binario / mantovana',['Mantovana Antamatic per finestre','Mantovana Antamatic per porte','Binario con mantovana Terno','Binario Terno 1080','Binario Terno 201','Binario del cliente']]],
+  opts:[['bacc','Pagina binari e accessori (stampa)',['No','Sì'],1],['mdis','Disegni e rilievo mantovane',['Sul foglio delle scatole','Sul foglio delle scatole + foglio a parte','Solo su un foglio a parte','Non stampare'],1],['bin','Binario / mantovana',['Mantovana Antamatic per finestre','Mantovana Antamatic per porte','Binario con mantovana Terno','Binario Terno 1080','Binario Terno 201','Binario del cliente']]],
   tips:{A:'A – mono anta (sx o dx)',B:'B – doppia anta contrapposta',C:'C – 2 ante sovrapposte',D:'D – 2+2 ante sovrapposte'},
   models:{miami:'MIAMI3.0',boston:'BOSTON3.0',atlanta:'ATLANTA',dallas:'DALLAS',milano:'MILANO'},
   cols:[['peso','Peso ante kg','peso totale delle ante kg',46],['a1','Anta 1','anta 1',46],['a2','Anta 2','anta 2',46],['a3','Anta 3','anta 3',46],['a4','Anta 4','anta 4',46],['lf','L luce foro','L= luce foro',54],['hh','H altezza','H= altezza del foro',54],['lb','Lungh. binario','lunghezza binario',54],['qb','Quote int. binario','quote interne binario',70]],
@@ -4725,7 +4740,7 @@ function mqSugg(q,r){
   const L=[],nq=num(r.qty)||1,i0=(q.rows||[]).indexOf(r),after=[];for(let j=i0+1;j<q.rows.length&&q.rows[j].t==='d';j++)after.push(q.rows[j]);const has=c=>after.some(x=>String(x.code).startsWith(c));
   if(r.tip==='B'&&!r.mt2&&!has('5500039'))L.push({code:'5500039',n:nq,l:'staffa 2ª anta 5500039'});
   if((r.tip==='C'||r.tip==='D')&&!(r.tip==='C'&&r.mt2)&&!has('5500038')){const n=(r.tip==='D'?2:1)*nq;L.push({code:'5500038',n,l:n+' kit ante telescopiche 5500038'})}
-  const bin=((q.opts||{}).bin)||MQT['ant-scorrevoli'].opts[1][2][0],B={'Mantovana Antamatic per finestre':['4091126','5010118'],'Mantovana Antamatic per porte':['4091127','5010118'],'Binario con mantovana Terno':['4091131','5010541'],'Binario Terno 1080':['2217986','1002090'],'Binario Terno 201':['4091114','5010505']}[bin];
+  const bin=((q.opts||{}).bin)||MQT['ant-scorrevoli'].opts.find(o=>o[0]==='bin')[2][0],B={'Mantovana Antamatic per finestre':['4091126','5010118'],'Mantovana Antamatic per porte':['4091127','5010118'],'Binario con mantovana Terno':['4091131','5010541'],'Binario Terno 1080':['2217986','1002090'],'Binario Terno 201':['4091114','5010505']}[bin];
   const lb=num(r.lb);
   if(B&&lb>0&&!has(B[0])){const m=[2000,3000,4000,6000].find(x=>x>=lb)||6000,n=lb>6000?Math.ceil(lb/6000):1,code=B[0]+'L'+(m/10);L.push({code,n:n*nq,l:(n*nq>1?n*nq+' × ':'')+'binario '+m/1000+' m '+code})}
   if(B&&!has(B[1])){const n={A:1,B:2,C:2,D:4}[r.tip]*nq;L.push({code:B[1],n,l:'carrelli '+B[1]+(n>1?' × '+n:'')})}
@@ -4820,7 +4835,7 @@ function mqRowHtml(q,r,i,n){
   if(r.t==='d')return `<tr><td class="num muted">·</td><td colspan="${MQTc().cols.length+3+(MQTc().lt?1:0)+(MQTc().sliding?2:0)}"><input data-mqf="desc" data-i="${i}" value="${esc(r.desc||'')}" placeholder="Descrizione (es. Leva per ante legate per kit a vista – versione corta, ante da 40 a 60 cm)" style="width:100%"></td><td>${inp('code',96)}</td><td>${inp('qty',50,'n')}</td>${prs}${tots}${del}</tr>`;
   const w=mqWarn(r);
   const T=MQTc(),hint=mqHint(q,r,i);
-  return `<tr><td class="num"><b>${n}</b></td><td><select data-mqf="tip" data-i="${i}" style="width:62px">${['',...Object.keys(T.tips)].map(t=>`<option value="${t}" ${r.tip===t?'selected':''} title="${esc(T.tips[t]||'')}">${t||'—'}</option>`).join('')}</select></td>
+  return `<tr><td class="num"><b>${n}</b></td><td><div style="display:flex;gap:3px;align-items:center"><select data-mqf="tip" data-i="${i}" style="width:66px">${['',...Object.keys(T.tips)].map(t=>`<option value="${t}" ${r.tip===t?'selected':''}>${t?esc(T.tips[t]):'—'}</option>`).join('')}</select><button type="button" class="x" data-mqtip="1" title="Vedi le tipologie" style="width:22px;height:22px;font-size:13px">?</button></div></td>
   ${T.cols.map(c=>`<td>${inp(c[0],c[3],'n')}</td>`).join('')}
   <td><select data-mqf="model" data-i="${i}" style="width:112px">${Object.entries(T.models||MODELS).map(([k,l])=>`<option value="${k}" ${r.model===k?'selected':''}>${l}</option>`).join('')}</select></td>
   ${T.sliding?`<td><select data-mqf="box" data-i="${i}" style="width:108px" title="Scatola dell'elettronica"><option value="inc" ${mqBox(r,q)!=='ip'?'selected':''}>Ad incasso</option><option value="ip" ${mqBox(r,q)==='ip'?'selected':''}>Esterna (IP)</option></select></td><td style="text-align:center"><input type="checkbox" data-mqm2="${i}" ${r.mt2?'checked':''} title="Due motori (aggiunge il kit secondo motore)" style="width:18px;height:18px"></td>`:''}${T.lt?`<td style="text-align:center"><input type="checkbox" data-mqlt="${i}" ${mqLT(r)?'checked':''} ${r.model==='predisp'?'disabled':''} title="${r.lt==null?'Automatico (doppia anta sotto 800 mm)':'Scelto a mano'}" style="width:18px;height:18px;${r.lt!=null?'outline:2px solid var(--warn)':''}"></td>`:''}<td><input data-mqf="code" data-i="${i}" id="mqC_${i}" value="${esc(r.code||'')}" style="width:96px;${r.codeM?'background:var(--warn-soft)':''}" title="${r.codeM?'Codice scritto a mano':'Codice automatico'+(r.code2?' – versione radio: '+r.code2:'')}"></td><td>${inp('qty',50,'n')}</td>${prs}${tots}${del}</tr>
@@ -5049,9 +5064,11 @@ async function mqAssets(q){
   return A;
 }
 /* ver: 'both' | 'senza' | 'radio' — quali versioni mettere nel file */
-const MQ_PAGES=(q,ver)=>{const R=MQT[q.tpl].rilievo;return q.kind==='ordine'?['Q'+mqVersions(q)[0],...R]:
-  ver==='senza'?['Q1',...R]:ver==='radio'?['Q2',...R,'radiocomandi_1','radiocomandi_2']:['Q1',...R,'Q2','radiocomandi_1','radiocomandi_2']};
-const mqOptTxt=q=>{const T=MQT[q.tpl];return T.opts.map(([k,l,o])=>l+': '+((q.opts||{})[k]||o[0])).join('   ·   ')};
+const mqRil=q=>{const T=MQT[q.tpl];if(!T.sliding)return T.rilievo;const m=((q.opts||{}).mdis)||T.opts.find(o=>o[0]==='mdis')[2][0];
+  return ['rilievo_scorrevoli_1',/scatole/i.test(m)?'rilievo_scorrevoli_2':'rilievo_scorrevoli_2_base',...(/parte/i.test(m)?['rilievo_mantovane']:[])]};
+const MQ_PAGES=(q,ver)=>{const R=mqRil(q),X=MQT[q.tpl].sliding&&((q.opts||{}).bacc==='Sì')?['binari_accessori']:[];return q.kind==='ordine'?['Q'+mqVersions(q)[0],...R,...X]:
+  ver==='senza'?['Q1',...R,...X]:ver==='radio'?['Q2',...R,'radiocomandi_1','radiocomandi_2',...X]:['Q1',...R,'Q2','radiocomandi_1','radiocomandi_2',...X]};
+const mqOptTxt=q=>{const T=MQT[q.tpl];return T.opts.filter(o=>!o[3]).map(([k,l,o])=>l+': '+((q.opts||{})[k]||o[0])).join('   ·   ')};
 
 /* pagina del preventivo in HTML (A4 orizzontale, 1123×794) */
 function mqPageHtml(q,v,A){
@@ -6062,6 +6079,109 @@ Object.assign(ACT,{
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('bvc'))e.target.click()});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.bvc a'))e.stopPropagation()},true);
 
+/* ---------- Più listini per azienda (ufficiale, netti, netti gruppi d'acquisto…) e gruppi d'acquisto dei clienti ---------- */
+/* i listini aggiuntivi sono salvati come le «versioni» (collezione versions) con kind:'alt' */
+const _verGroupsAlt=verGroups;
+verGroups=function(coId,mode){const all=_verGroupsAlt(coId).map(g=>{const p=g.parts[0]||{};g.kind=p.kind||'';g.ltype=p.ltype||'lordo';g.groups=p.groups||[];g.note=p.note||'';return g});
+  if(mode==='alt')return all.filter(g=>g.kind==='alt');if(mode==='all'||!coId)return all;return all.filter(g=>g.kind!=='alt')};
+const altLists=coId=>verGroups(coId,'alt').sort((a,b)=>String(a.name).localeCompare(String(b.name),'it'));
+const altGet=vid=>verGroups(null,'all').find(g=>g.vid===vid&&g.kind==='alt');
+const LT_LBL={lordo:'Prezzi di listino (si applicano gli sconti)',netto:'Prezzi netti (senza sconti)'};
+async function altSave(coId,meta,items,vid){
+  const old=vid&&verGroups(null,'all').find(g=>g.vid===vid);if(old)for(const p of old.parts)await remove('versions',p.id,true);
+  vid=vid||uid();const ts=Date.now(),parts=Math.max(1,Math.ceil(items.length/VER_CH));
+  for(let k=0;k<parts;k++)await save('versions',{id:vid+'~'+k,vid,part:k,parts,companyId:coId,kind:'alt',name:meta.name,ltype:meta.ltype||'lordo',groups:meta.groups||[],note:meta.note||'',date:today(),ts,n:items.length,hash:'',items:items.slice(k*VER_CH,(k+1)*VER_CH)},true);
+  delete VC[vid];return vid}
+async function altMeta(vid,meta){const g=altGet(vid);if(!g)return;for(const p of g.parts)await save('versions',{...p,...meta},true);delete VC[vid]}
+const cliGroups=()=>[...new Set(S.clients.map(c=>String(c.group||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+/* lettura file Excel/CSV: codice, descrizione, prezzo */
+const altNum=v=>{if(typeof v==='number')return v;let t=String(v??'').replace(/[€\s]/g,'');if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:0};
+function altParse(rows){
+  rows=rows.filter(r=>r&&r.some(v=>String(v).trim()!==''));let h=-1,ci=-1,di=-1,pi=-1,ui2=-1;
+  for(let i=0;i<Math.min(rows.length,15)&&h<0;i++){const r=rows[i].map(v=>String(v).toLowerCase());const c=r.findIndex(v=>/cod|artic/.test(v)),p=r.findIndex(v=>/prezz|price|listino|netto|euro|€/.test(v));if(c>=0&&p>=0){h=i;ci=c;pi=p;di=r.findIndex((v,j)=>j!==c&&/descr|denomin|nome|articolo/.test(v));ui2=r.findIndex(v=>/^u\.?m\.?$|unit/.test(v))}}
+  if(h<0){ci=0;di=1;const r=rows.find(r=>r.length>2)||rows[0]||[];for(let j=r.length-1;j>=0;j--)if(String(r[j]).trim()!==''&&altNum(r[j])>0){pi=j;break}}
+  const out=[];for(const r of rows.slice(h+1)){const code=String(r[ci]??'').trim(),p=altNum(r[pi]);if(!code||!(p>0))continue;out.push([code,di>=0?String(r[di]??'').trim():'',r5(p),ui2>=0?String(r[ui2]??'').trim():''])}
+  return out}
+function altForm(coId,vid){
+  const g=vid&&altGet(vid),co=byId('companies',coId),grp=cliGroups(),nOff=S.items.filter(i=>i.companyId===coId).length;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(640px,calc(100% - 24px))"><header><h3>${g?'Modifica listino':'Nuovo listino'} · ${esc(co.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <div class="grid"><label class="fld full"><span>Nome del listino</span><input id="al_n" value="${esc(g?g.name:'')}" placeholder="es. Listino prezzi netti, Netti gruppi d'acquisto"></label>
+  <label class="fld full"><span>Tipo di prezzi</span><select id="al_t">${Object.entries(LT_LBL).map(([k,l])=>`<option value="${k}" ${(g?g.ltype:'netto')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="fld full"><span>Usalo in automatico per i clienti dei gruppi d'acquisto (separati da virgola)</span><input id="al_g" list="al_gdl" value="${esc(g?(g.groups||[]).join(', '):'')}" placeholder="${grp.length?'es. '+esc(grp.slice(0,2).join(', ')):'nessun gruppo ancora: si assegnano nella scheda cliente'}"><datalist id="al_gdl">${grp.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+  <label class="fld full"><span>Note</span><input id="al_no" value="${esc(g?g.note:'')}"></label></div>
+  <h5 style="margin:12px 0 4px">${g?'Aggiorna i prezzi (facoltativo)':'Prezzi del listino'}</h5>
+  <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="al_src" value="file" ${g?'':'checked'}> Da file Excel o CSV (colonne codice, descrizione, prezzo)</label><input type="file" id="al_f" accept=".xlsx,.xls,.csv" style="margin:0 0 6px 26px">
+  ${nOff?`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="al_src" value="off"> Dal listino ufficiale (${nOff} articoli) con sconto % <input id="al_sc" inputmode="decimal" placeholder="es. 40+10" style="width:110px"></label>`:''}
+  ${g?'<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="al_src" value="keep" checked> Lascia i prezzi come sono</label>':''}
+  <p id="al_m" class="muted"></p><footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="al_ok">Salva listino</button></footer></div>`;
+  $('#al_f').onchange=()=>{const r=document.querySelector('[name=al_src][value=file]');if(r)r.checked=true};
+  $('#al_ok').onclick=async()=>{const m=$('#al_m'),name=$('#al_n').value.trim();if(!name){m.textContent='Scrivi il nome del listino';return}
+    const meta={name,ltype:$('#al_t').value,groups:$('#al_g').value.split(/[,;]/).map(x=>x.trim()).filter(Boolean),note:$('#al_no').value.trim()},src=(document.querySelector('[name=al_src]:checked')||{}).value;let items=null;
+    try{
+      if(src==='file'){const f=$('#al_f').files[0];if(!f){m.textContent='Scegli il file del listino';return}if(typeof XLSX==='undefined')throw new Error('Excel non disponibile: controlla la connessione');
+        m.textContent='Leggo il file…';const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});items=[];for(const n of wb.SheetNames)items.push(...altParse(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''})));
+        if(!items.length){m.textContent='Nel file non trovo righe con codice e prezzo.';return}}
+      else if(src==='off'){const d=splitDisc($('#al_sc').value),k=(1-num(d.sc1)/100)*(1-num(d.sc2)/100);items=S.items.filter(i=>i.companyId===coId).map(i=>[i.code,i.name||'',r5((i.price||0)*k),i.unit||'']);if(!$('#al_sc').value.trim())meta.note=meta.note||'Copia del listino ufficiale'}
+      if(g&&!items){await altMeta(vid,meta)}else await altSave(coId,meta,items||[],g?vid:null);
+      closeModal();render();toast('Listino «'+name+'» salvato'+(items?': '+items.length+' articoli':''))}catch(e){m.textContent='Errore: '+(e.message||e)}};
+}
+function altSection(c){
+  const L=altLists(c.id),nOff=S.items.filter(i=>i.companyId===c.id).length;
+  return `<section class="sec"><header><h3>Listini prezzi</h3><button class="btn sm pri" data-act="altNew" data-id="${c.id}">+ Nuovo listino</button></header>
+  <p class="muted" style="margin-top:0">Il listino ufficiale sono gli articoli dell'azienda. Puoi aggiungere altri listini attivi nello stesso momento (es. prezzi netti, netti per gruppi d'acquisto): nel preventivo o nell'ordine scegli quale usare.</p>
+  <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b>Listino ufficiale</b> <span class="muted">· ${nOff} articoli · prezzi di listino con sconti</span></div></div>
+  ${L.map(g=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:220px"><b>${esc(g.name)}</b> <span class="pill ${g.ltype==='netto'?'ok':''}">${g.ltype==='netto'?'netti':'con sconti'}</span> <span class="muted">· ${g.n} articoli · aggiornato il ${fdate(g.date)}${g.groups.length?' · gruppi: '+esc(g.groups.join(', ')):''}${g.note?' · '+esc(g.note):''}${verUsed(g.vid)?' · usato in '+verUsed(g.vid)+' documenti':''}</span></div>
+   <button class="btn sm" data-act="verOpen" data-vid="${g.vid}">Vedi</button><button class="btn sm" data-act="altEdit" data-id="${c.id}" data-vid="${g.vid}">Modifica / aggiorna</button><button class="btn sm" data-act="altDel" data-vid="${g.vid}" style="color:var(--bad)">Elimina</button></div>`).join('')}</section>`;
+}
+const _coDetAlt=companyDetail;companyDetail=function(c){const h=_coDetAlt(c),i=h.lastIndexOf('</div>');return i<0?h:h.slice(0,i)+altSection(c)+h.slice(i)};
+Object.assign(ACT,{
+  altNew:d=>altForm(d.id),altEdit:d=>altForm(d.id,d.vid),
+  altDel:d=>{const g=altGet(d.vid);if(!g)return;const u=verUsed(d.vid);confirmBox('Eliminare il listino <b>'+esc(g.name)+'</b>?'+(u?' È usato da <b>'+u+'</b> preventivi/ordini: tengono i prezzi già scritti.':''),async()=>{for(const p of g.parts)await remove('versions',p.id,true);S.quotes.filter(q=>q.priceVer===d.vid).forEach(q=>{q.priceVer='';save('quotes',q,true)});render()})}
+});
+/* prezzi nel preventivo/ordine: netti senza sconti; articoli presenti solo nel listino scelto */
+const _lineCondAlt=lineCond;
+lineCond=function(q,code,qty){
+  const g=q&&q.priceVer&&altGet(q.priceVer);let r=_lineCondAlt(q,code,qty);if(!g)return r;
+  const v=verPrice(q.priceVer,code);
+  if(!r&&v!=null){const x=verMap(q.priceVer).get(nrm(code));return {itemId:'',pl:true,code:x[0],name:x[1],list:v,sc1:'',sc2:'',om:'',warn:false,note:g.name}}
+  if(!r||v==null||/^Netto personalizzato|Listino personalizzato/.test(r.note||''))return r;
+  r.list=v;r.note=g.name+(g.ltype==='netto'?' · prezzo netto':'');if(g.ltype==='netto'){r.sc1='';r.sc2='';r.om=''}
+  return r};
+/* scelta del listino nel preventivo/ordine */
+function altClientDefault(q){const c=byId('clients',clientIdOf(q));if(!c||!q.companyId)return null;const L=(c.links||[]).find(l=>l.companyId===q.companyId);
+  if(L&&L.listVid&&altGet(L.listVid))return altGet(L.listVid);const gr=String(c.group||'').trim().toLowerCase();if(!gr)return null;
+  return altLists(q.companyId).find(g=>(g.groups||[]).some(x=>x.toLowerCase()===gr))||null}
+const _quoteEditorAlt=quoteEditor;
+quoteEditor=function(q){
+  if(q&&q.companyId&&!q.priceVer&&!q.pvAuto&&!(q.lines||[]).length){const g=altClientDefault(q);if(g){q.priceVer=g.vid;q.pvAuto=1;setTimeout(()=>{save('quotes',q,true);toast('Listino «'+g.name+'» scelto in automatico per questo cliente')},0)}}
+  let h=_quoteEditorAlt(q);const L=q&&q.companyId?altLists(q.companyId):[];if(!L.length)return h;
+  const cur=altGet(q.priceVer),vs=verGroups(q.companyId),def=altClientDefault(q);
+  const sel=`<select data-qver="1"><option value="">Listino ufficiale (attuale)</option><optgroup label="Altri listini dell'azienda">${L.map(g=>`<option value="${g.vid}" ${q.priceVer===g.vid?'selected':''}>${esc(g.name)}${g.ltype==='netto'?' – netti':''}${def&&def.vid===g.vid?' ★ del cliente':''}</option>`).join('')}</optgroup>${vs.length?`<optgroup label="Versioni precedenti del listino ufficiale">${vs.map(g=>`<option value="${g.vid}" ${q.priceVer===g.vid?'selected':''}>${esc(verLabel(g))}</option>`).join('')}</optgroup>`:''}</select>`;
+  const lab=`<span>Listino prezzi ${cur?`<b style="color:var(--accent)">(${esc(cur.name)}${cur.ltype==='netto'?' – netti':''})</b>`:q.priceVer?'<b style="color:var(--warn)">(versione precedente)</b>':''}</span>`;
+  if(/<select data-qver="1">/.test(h))h=h.replace(/<span>Listino di riferimento[\s\S]*?<\/span><select data-qver="1">[\s\S]*?<\/select>/,lab+sel);
+  else h=h.replace(/(<select id="qCompany"[\s\S]*?<\/select><\/label>)/,m=>m+`<label class="fld">${lab}${sel}</label>`);
+  return h};
+/* ---------- consorzio / gruppo d'acquisto del cliente ---------- */
+CLIENT_F.push({k:'group',label:"Consorzio / gruppo d'acquisto",dl:'cliGroups'});
+const _openFormAlt=openForm;
+openForm=function(title,fields,vals,onSave,note){_openFormAlt(title,fields,vals,onSave,note);
+  (fields||[]).forEach(f=>{if(!f.dl)return;const el=$('#f_'+f.k);if(!el)return;const id='dl_'+f.k;el.setAttribute('list',id);el.setAttribute('autocomplete','off');el.placeholder=f.dl==='cliGroups'?'Scrivi o scegli (es. consorzio, gruppo d\'acquisto)':'';
+    el.insertAdjacentHTML('afterend',`<datalist id="${id}">${(f.dl==='cliGroups'?cliGroups():[]).map(x=>`<option value="${esc(x)}">${S.clients.filter(c=>String(c.group||'').trim()===x).length} clienti</option>`).join('')}</datalist>`)})};
+const _cliDetGrp=clientDetail;clientDetail=function(c){let h=_cliDetGrp(c);const g=String(c.group||'').trim();
+  const pill=g?`<button class="pill" data-act="grpShow" data-g="${esc(g)}" title="Vedi gli altri clienti del gruppo" style="cursor:pointer;border:0">🤝 ${esc(g)} · ${S.clients.filter(x=>String(x.group||'').trim()===g).length}</button>`:`<button class="btn sm" data-act="grpSet" data-id="${c.id}">+ Gruppo d'acquisto</button>`;
+  return h.replace('</h2>','</h2>'+pill)};
+Object.assign(ACT,{
+  grpSet:d=>{const c=byId('clients',d.id);openForm("Consorzio / gruppo d'acquisto",[{k:'group',label:"Consorzio / gruppo d'acquisto",dl:'cliGroups',full:true}],{group:c.group||''},async o=>{await save('clients',{...c,group:o.group})})},
+  grpShow:d=>{const L=S.clients.filter(x=>String(x.group||'').trim()===d.g).sort((a,b)=>a.name.localeCompare(b.name,'it')),ls=S.companies.map(co=>[co,altLists(co.id).filter(g=>(g.groups||[]).includes(d.g))]).filter(x=>x[1].length);
+    $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>🤝 ${esc(d.g)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+    ${ls.length?`<p class="muted">Listini collegati: ${ls.map(([co,gs])=>esc(co.name)+' – '+gs.map(g=>esc(g.name)).join(', ')).join(' · ')}</p>`:'<p class="muted">Nessun listino aziendale collegato a questo gruppo (si collega da Aziende › Listini prezzi).</p>'}
+    <div class="list">${L.map(c=>`<button class="row" data-act="grpGo" data-id="${c.id}"><b>${esc(c.name)}</b><span>${esc([c.city,c.prov].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>
+    <footer><button class="btn" data-act="grpRen" data-g="${esc(d.g)}">Rinomina gruppo</button><button class="btn pri" data-act="closeModal">Chiudi</button></footer></div>`},
+  grpGo:d=>{closeModal();ui.sel=d.id;render()},
+  grpRen:d=>openForm('Rinomina gruppo',[{k:'name',label:'Nuovo nome',full:true}],{name:d.g},async o=>{if(!o.name)return;for(const c of S.clients.filter(x=>String(x.group||'').trim()===d.g))await save('clients',{...c,group:o.name},true);
+    for(const g of verGroups(null,'alt'))if((g.groups||[]).includes(d.g))await altMeta(g.vid,{groups:g.groups.map(x=>x===d.g?o.name:x)});render();toast('Gruppo rinominato')})
+});
+
 /* ---------- più numeri di telefono per clienti e aziende ---------- */
 const PHONES_F={k:'phones',label:'Altri numeri di telefono (uno per riga, es. Magazzino: 0721 123456)',type:'textarea',rows:3,full:true};
 [CLIENT_F,COMPANY_F].forEach(F=>{if(F.some(f=>f.k==='phones'))return;const i=F.findIndex(f=>f.k==='phone');F.splice(i<0?F.length:i+1,0,PHONES_F)});
@@ -6110,7 +6230,7 @@ function odGate(kind,extra){
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 28/11/2026 · 31</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 34</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
