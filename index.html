@@ -4225,12 +4225,16 @@ async function importMerge2(j,P){
 
 
 /* ---------- "da completare": clienti e aziende senza provincia o città ---------- */
-const todoMiss=e=>[!String(e.city||'').trim()&&'città',!String(e.prov||'').trim()&&'provincia'].filter(Boolean);
+const tdHasPhone=e=>!!(String(e.phone||'').trim()||String(e.phones||'').trim()||(e.contacts||[]).some(k=>!k.gone&&(String(k.phone||'').trim()||String(k.mobile||'').trim())));
+const TD_F=[['piva','P.IVA',e=>!String(e.vat||'').replace(/\W/g,'')],['ind','indirizzo',e=>!String(e.address||'').trim()],['tel','telefono',e=>!tdHasPhone(e)],['citta','città',e=>!String(e.city||'').trim()],['prov','provincia',e=>!String(e.prov||'').trim()]];
+const todoMiss=e=>TD_F.filter(f=>f[2](e)).map(f=>f[1]);
+const tdMatch=e=>{const m=todoMiss(e);return ui.todoF?m.includes((TD_F.find(f=>f[0]===ui.todoF)||[])[1]):m.length>0};
 function withTodoFilter(fn,col){
   return function(){
-    const all=S[col],n=all.filter(e=>todoMiss(e).length).length;
-    const btn=n||ui.todo?`<button class="btn sm ${ui.todo?'pri':''}" data-act="todoToggle">${ui.todo?'✓ ':''}Da completare (${n})</button>`:'';
-    let h;if(!ui.todo)h=fn();else{S[col]=all.filter(e=>todoMiss(e).length);try{h=fn()}finally{S[col]=all}}
+    const all=S[col],base=all.filter(e=>!(col==='clients'&&(e.status==='Inattivo'||(typeof isComp==='function'&&isComp(e))))),n=base.filter(e=>todoMiss(e).length).length;
+    const chips=ui.todo?TD_F.map(f=>{const k=base.filter(e=>f[2](e)).length;return k?`<button class="btn sm ${ui.todoF===f[0]?'pri':''}" data-act="todoF" data-f="${f[0]}" title="Mostra solo le schede senza ${f[1]}">senza ${f[1]} (${k})</button>`:''}).join(''):'';
+    const btn=(n||ui.todo?`<button class="btn sm ${ui.todo?'pri':''}" data-act="todoToggle" title="Schede senza P.IVA, indirizzo, telefono, città o provincia">${ui.todo?'✓ ':''}Da completare (${n})</button>`:'')+chips;
+    let h;if(!ui.todo)h=fn();else{S[col]=all.filter(e=>tdMatch(e));try{h=fn()}finally{S[col]=all}}
     if(!btn)return h;
     const i=h.indexOf('<div class="acts');if(i>=0){const j=h.indexOf('>',i)+1;return h.slice(0,j)+btn+h.slice(j)}
     return '<div><div class="acts" style="margin-bottom:8px">'+btn+'</div>'+h+'</div>';
@@ -4238,12 +4242,13 @@ function withTodoFilter(fn,col){
 }
 clientList=withTodoFilter(clientList,'clients');
 companyList=withTodoFilter(companyList,'companies');
-ACT.todoToggle=()=>{ui.todo=!ui.todo;render()};
+ACT.todoToggle=()=>{ui.todo=!ui.todo;ui.todoF='';render()};
+ACT.todoF=d=>{ui.todoF=ui.todoF===d.f?'':d.f;render()};
 clientList=compWrap(clientList);
 const _setViewTodo=setView;setView=function(v){ui.todo=false;ui.comp=false;ui.ctab='cli';ui.utilCo='';ui.mq=null;ui.atab='att';_setViewTodo(v)};
 function markTodo(){
   const col=ui.view==='clienti'?'clients':ui.view==='aziende'?'companies':null;if(!col)return;
-  document.querySelectorAll('#app .row[data-act="sel"]').forEach(r=>{const e=byId(col,r.dataset.id);if(e&&todoMiss(e).length&&!r.querySelector('.todo')){const b=document.createElement('span');b.className='pill warn todo';b.textContent='Da completare';const st=r.querySelector('.r2 .pill');if(st){const w=document.createElement('span');w.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';st.replaceWith(w);w.append(b,st)}else{(r.querySelector('b')||r).after(b)}}});
+  document.querySelectorAll('#app .row[data-act="sel"]').forEach(r=>{const e=byId(col,r.dataset.id);if(e&&todoMiss(e).length&&!r.querySelector('.todo')){const b=document.createElement('span');b.className='pill warn todo';const mm=todoMiss(e);b.textContent='Manca: '+mm.join(', ');b.title='Da completare: '+mm.join(', ');const st=r.querySelector('.r2 .pill');if(st){const w=document.createElement('span');w.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';st.replaceWith(w);w.append(b,st)}else{(r.querySelector('b')||r).after(b)}}});
   const e=ui.sel&&byId(col,ui.sel),t=document.querySelector('#app .dhead .t');
   if(e&&t&&todoMiss(e).length&&!t.querySelector('.todo'))t.insertAdjacentHTML('beforeend',`<span class="pill warn todo">Da completare: ${esc(todoMiss(e).join(', '))}</span>`);
 }
@@ -6553,11 +6558,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 30/11/2026 · 43'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 30/11/2026 · 44'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 43</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 44</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
