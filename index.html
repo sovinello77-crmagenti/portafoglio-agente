@@ -6259,6 +6259,90 @@ Object.assign(ACT,{
 /* schede contatto più leggibili: nome intero, pulsanti sotto quando non c'è spazio */
 document.head.insertAdjacentHTML('beforeend','<style>#app .cards>article.card>header{flex-wrap:wrap;row-gap:6px}#app .cards>article.card>header>div:first-child{min-width:150px;flex:1 1 150px}#app .cards>article.card>header>.acts{flex-wrap:wrap;justify-content:flex-end}</style>');
 
+/* ---------- Indirizzi da internet (OpenStreetMap): proposte da verificare e scegliere ---------- */
+const AD={col:'',id:'',q:'',res:[],busy:false};
+const adProv=a=>{const iso=a['ISO3166-2-lvl6']||'';const m=/^IT-([A-Z]{2})$/.exec(iso);if(m)return m[1];const iso4=a['ISO3166-2-lvl4']||'';return /IT-(AO)/.test(iso4)?'AO':''};
+const adCity=a=>a.city||a.town||a.village||a.municipality||a.hamlet||'';
+const adRoad=a=>[a.road||a.pedestrian||a.square||a.industrial||a.quarter||'',a.house_number||''].filter(Boolean).join(', ');
+const adWait=ms=>new Promise(r=>setTimeout(r,ms));
+let AD_LAST=0;
+async function adSearch(q,lim){
+  const w=1100-(Date.now()-AD_LAST);if(w>0)await adWait(w);AD_LAST=Date.now();
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&extratags=1&namedetails=1&countrycodes=it&accept-language=it&limit='+(lim||6)+'&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('servizio non raggiungibile ('+r.status+')');
+  return (await r.json()).map(x=>{const a=x.address||{};return {name:(x.namedetails&&x.namedetails.name)||x.name||'',type:x.type||'',cls:x.class||'',address:adRoad(a),zip:a.postcode||'',city:adCity(a),prov:adProv(a),lat:+x.lat,lng:+x.lon,phone:(x.extratags||{}).phone||(x.extratags||{})['contact:phone']||'',web:(x.extratags||{}).website||(x.extratags||{})['contact:website']||'',email:(x.extratags||{}).email||(x.extratags||{})['contact:email']||'',full:x.display_name||''}});
+}
+function adModal(){
+  const e=byId(AD.col,AD.id);if(!e)return;
+  const F=[['address','Indirizzo'],['zip','CAP'],['city','Città'],['prov','Prov.'],['phone','Telefono'],['web','Sito'],['email','Email']];
+  const rows=AD.res.map((r,i)=>`<div class="card" style="margin-bottom:8px;padding:10px">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(r.name||r.address||r.city)}</b> <span class="muted" style="font-size:12px">${esc([r.cls,r.type].filter(Boolean).join(' · '))}</span><div class="muted" style="font-size:12px">${esc(r.full)}</div></div>
+    <div style="display:flex;gap:6px;align-items:flex-start"><a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.lat+','+r.lng)}" target="_blank" rel="noopener">Vedi sulla mappa</a><button class="btn sm pri" data-act="adApply" data-i="${i}">Usa i dati spuntati</button></div></div>
+    <table class="tbl" style="width:100%;margin-top:6px;font-size:13px"><tbody>${F.filter(([k])=>r[k]).map(([k,l])=>{const old=String(e[k]||''),same=old.trim().toLowerCase()===String(r[k]).trim().toLowerCase();
+      return `<tr><td style="width:24px"><input type="checkbox" data-adf="${i}|${k}" ${same?'disabled':(!old?'checked':'')}></td><td style="width:80px" class="muted">${l}</td><td>${same?'<span class="muted">uguale: </span>':(old?`<s class="muted">${esc(old)}</s> → `:'')}<b>${esc(r[k])}</b></td></tr>`}).join('')}</tbody></table>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:4px;font-size:13px"><input type="checkbox" data-adf="${i}|pos" checked> Salva anche la posizione per la Mappa</label></div>`).join('');
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(760px,calc(100% - 24px));max-height:92vh;overflow:auto"><header><h3>Cerca indirizzo online · ${esc(e.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">Cerco su OpenStreetMap. Sono già spuntati solo i campi vuoti della scheda; quelli che hai già scritto li cambi solo se li spunti tu. Nulla viene salvato finché non premi «Usa i dati spuntati». Se l'azienda non viene trovata per nome, prova con via e città.</p>
+  <div style="display:flex;gap:6px;margin-bottom:10px"><input id="adQ" value="${esc(AD.q)}" style="flex:1" placeholder="es. Rossi Infissi Pomezia, oppure Via Roma 10 Pomezia"><button class="btn pri" data-act="adGo">Cerca</button>
+  <a class="btn" href="https://www.google.com/search?q=${encodeURIComponent(AD.q)}" target="_blank" rel="noopener" title="Apri la ricerca su Google per verificare">Google</a></div>
+  <div id="adR">${AD.busy?'<p class="muted">Cerco…</p>':rows||(AD.done?'<p>Nessun risultato. Prova a togliere la forma societaria (srl, snc…) o a scrivere via e città.</p>':'')}</div>
+  <footer><button class="btn ghost" data-act="closeModal">Chiudi</button></footer></div>`;
+  const i=$('#adQ');i.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ACT.adGo()}};
+}
+const adClean=n=>String(n||'').replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?|s\.?\s?p\.?\s?a\.?|unipersonale|di\s+[A-Z][a-z]+\s+[A-Z][a-z]+(\s*&\s*c\.?)?)\b/gi,'').replace(/[.,]+/g,' ').replace(/\s+/g,' ').trim();
+Object.assign(ACT,{
+  adOpen:d=>{const e=byId(d.col,d.id);if(!e)return;AD.col=d.col;AD.id=d.id;AD.res=[];AD.done=false;AD.q=[adClean(e.name),e.city||e.prov||''].filter(Boolean).join(' ');adModal();ACT.adGo()},
+  adGo:async()=>{const i=$('#adQ');if(i)AD.q=i.value.trim();if(!AD.q)return;if(!navigator.onLine){toast('Serve la connessione a internet');return}
+    AD.busy=true;adModal();const e=byId(AD.col,AD.id);
+    try{let r=await adSearch(AD.q,6);
+      if(!r.length&&e&&e.address&&e.city)r=await adSearch([e.address,e.city,e.prov].filter(Boolean).join(' '),4);
+      AD.res=r}catch(err){AD.res=[];toast('Ricerca non riuscita: '+(err.message||err))}
+    AD.busy=false;AD.done=true;adModal()},
+  adApply:async d=>{const e=byId(AD.col,AD.id),r=AD.res[+d.i];if(!e||!r)return;const o={...e};let n=0;
+    document.querySelectorAll(`[data-adf^="${d.i}|"]`).forEach(c=>{if(!c.checked||c.disabled)return;const k=c.dataset.adf.split('|')[1];
+      if(k==='pos'){o.lat=+r.lat.toFixed(6);o.lng=+r.lng.toFixed(6);return}
+      if(k==='phone'&&o.phone&&o.phone!==r.phone){o.phones=[o.phones,r.phone].filter(Boolean).join(', ')}else o[k]=r[k];n++});
+    await save(AD.col,o,true);closeModal();render();toast(n?n+' dati aggiornati per '+e.name:'Posizione salvata')}
+});
+/* pulsante nelle schede cliente e azienda */
+const _clDetAd=clientDetail;clientDetail=function(c){const h=_clDetAd(c);return h.replace(/(<div class="acts">)/,`$1<button class="btn" data-act="adOpen" data-col="clients" data-id="${c.id}" title="Cerca indirizzo, CAP e provincia su internet">🔎 Indirizzo online</button>`)};
+const _coDetAd=companyDetail;companyDetail=function(c){const h=_coDetAd(c);return h.replace(/(<div class="acts">)/,`$1<button class="btn" data-act="adOpen" data-col="companies" data-id="${c.id}" title="Cerca indirizzo, CAP e provincia su internet">🔎 Indirizzo online</button>`)};
+
+/* ---------- completa in serie CAP / città / provincia mancanti (da via e città già scritte) ---------- */
+const AB={col:'clients',list:[],i:0,run:false,res:{}};
+const abMissing=col=>S[col].filter(c=>!(c.status==='Inattivo'&&col==='clients')&&(c.address||c.city)&&(!c.zip||!c.prov||!c.city));
+function abModal(){
+  const L=AB.list,done=Object.keys(AB.res).length,ok=L.filter(c=>AB.res[c.id]&&AB.res[c.id].r).length;
+  const rows=L.map(c=>{const x=AB.res[c.id];if(!x)return '';const r=x.r;
+    return `<tr><td><input type="checkbox" data-abk="${c.id}" ${r&&x.on!==false?'checked':''} ${r?'':'disabled'}></td><td><b>${esc(c.name)}</b><div class="muted" style="font-size:12px">${esc([c.address,c.zip,c.city,c.prov].filter(Boolean).join(', '))}</div></td><td>${r?`${esc(r.address||'')}<div><b>${esc([r.zip,r.city,r.prov&&'('+r.prov+')'].filter(Boolean).join(' '))}</b></div>`:'<span class="muted">non trovato</span>'}</td></tr>`}).join('');
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(820px,calc(100% - 24px));max-height:92vh;overflow:auto"><header><h3>Completa CAP, città e provincia online</h3><button class="x" data-act="abStop" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">${L.length} ${AB.col==='clients'?'clienti':'aziende'} hanno via o città ma manca CAP, città o provincia. Cerco una scheda al secondo (regola di OpenStreetMap). Alla fine spunta quelle giuste: completo solo i campi vuoti (CAP, città, provincia, posizione sulla mappa), l'indirizzo che hai scritto non viene toccato.</p>
+  <div style="margin:6px 0"><b>${done}</b> / ${L.length} cercate · <b>${ok}</b> trovate ${AB.run?'<span class="muted">· ricerca in corso…</span>':''}</div>
+  <div style="overflow:auto"><table class="tbl" style="width:100%"><thead><tr><th></th><th>Scheda</th><th>Trovato</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <footer>${AB.run?'<button class="btn" data-act="abStop">Ferma</button>':`<button class="btn ghost" data-act="closeModal">Chiudi</button>${done<L.length?'<button class="btn" data-act="abGo">Continua la ricerca</button>':''}<button class="btn pri" data-act="abApply" ${ok?'':'disabled'}>Completa le schede spuntate</button>`}</footer></div>`;
+}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.abk){const x=AB.res[t.dataset.abk];if(x)x.on=t.checked}});
+Object.assign(ACT,{
+  abOpen:d=>{AB.col=d.col||'clients';AB.list=abMissing(AB.col).slice(0,150);AB.res={};AB.i=0;if(!AB.list.length){toast('Nessuna scheda da completare: CAP, città e provincia ci sono già');return}abModal();ACT.abGo()},
+  abGo:async()=>{if(AB.run)return;if(!navigator.onLine){toast('Serve la connessione a internet');return}AB.run=true;abModal();
+    while(AB.run&&AB.i<AB.list.length){const c=AB.list[AB.i++];let r=null;
+      try{const q=[c.address,c.zip,c.city,c.prov].filter(Boolean).join(', ');const L=q?await adSearch(q,1):[];r=L[0]||null;
+        if(r&&c.city&&r.city&&mzN(r.city)!==mzN(c.city)&&!mzN(r.full).includes(mzN(c.city)))r=null}catch(e){AB.run=false;toast('Ricerca interrotta: '+(e.message||e));break}
+      AB.res[c.id]={r,on:true};if(document.querySelector('#modal [data-act="abStop"]'))abModal()}
+    AB.run=false;if(document.querySelector('#modal .sheet'))abModal()},
+  abStop:()=>{AB.run=false;closeModal()},
+  abApply:async()=>{let n=0;for(const c of AB.list){const x=AB.res[c.id];if(!x||!x.r||x.on===false)continue;const e=byId(AB.col,c.id);if(!e)continue;const o={...e};
+      if(!o.zip&&x.r.zip)o.zip=x.r.zip;if(!o.city&&x.r.city)o.city=x.r.city;if(!o.prov&&x.r.prov)o.prov=x.r.prov;if(!o.lat&&x.r.lat){o.lat=+x.r.lat.toFixed(6);o.lng=+x.r.lng.toFixed(6)}
+      await save(AB.col,o,true);n++}
+    closeModal();render();toast(n+' schede completate')}
+});
+/* pulsante nell'elenco clienti e aziende */
+function abDecorate(){if(ui.view!=='clienti'&&ui.view!=='aziende')return;const bar=document.querySelector('#app .list [data-act="todoTab"], #app [data-act="todoTab"]');
+  const host=document.querySelector('#app .list')||document.querySelector('#app');if(!host||host.querySelector('[data-act="abOpen"]'))return;
+  const col=ui.view==='clienti'?'clients':'companies',n=abMissing(col).length;if(!n)return;
+  const t=host.querySelector('[data-act="todoTab"],[data-act="coTodo"],.acts');const html=`<button class="btn sm" data-act="abOpen" data-col="${col}" title="Cerca su internet CAP, città e provincia mancanti">🔎 Completa CAP/provincia online (${n})</button>`;
+  if(t&&t.classList&&t.classList.contains('acts'))t.insertAdjacentHTML('beforeend',html);else if(t)t.insertAdjacentHTML('afterend',html);else host.insertAdjacentHTML('afterbegin',`<div class="acts">${html}</div>`)}
+
 /* ---------- più numeri di telefono per clienti e aziende ---------- */
 const PHONES_F={k:'phones',label:'Altri numeri di telefono (uno per riga, es. Magazzino: 0721 123456)',type:'textarea',rows:3,full:true};
 [CLIENT_F,COMPANY_F].forEach(F=>{if(F.some(f=>f.k==='phones'))return;const i=F.findIndex(f=>f.k==='phone');F.splice(i<0?F.length:i+1,0,PHONES_F)});
@@ -6287,7 +6371,7 @@ const _renderOD=render;
 document.head.insertAdjacentHTML('beforeend','<style>.row.inactive{border-left:4px solid var(--bad);background:var(--bad-soft)}.row.inactive b{color:var(--bad)}.dhead.inactive h2{color:var(--bad)}</style>');
 render=function(){
   _renderOD();
-  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();calDecorate();dataFixes();bvDecorate();
+  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();calDecorate();dataFixes();abDecorate();bvDecorate();
   if(ui.view==='aziende'){const sp=document.querySelector('#app .split.h');if(sp)sp.classList.remove('h')}
   navOrder();
   document.querySelectorAll('#app .pill.bad').forEach(p=>{if(p.textContent.trim()!=='Inattivo')return;const r=p.closest('.row')||p.closest('.dhead');if(r)r.classList.add('inactive')});
@@ -6307,7 +6391,7 @@ function odGate(kind,extra){
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 38</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 39</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
