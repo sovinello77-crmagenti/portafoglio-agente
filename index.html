@@ -6690,6 +6690,10 @@ const sqHitBtn=(c,s,attrs)=>`<button type="button" class="row" ${attrs} style="w
 const sqSel=(c,sid,attr)=>`<select ${attr}><option value="">Sede principale${c.city?' · '+esc(c.city):''}</option>${sqSort(c.sites||[]).map(s=>`<option value="${s.id}" ${sid===s.id?'selected':''}>${esc(s.name)}${s.city&&!mzN(s.name).includes(mzN(s.city))?' · '+esc(s.city):''}</option>`).join('')}</select>`;
 const sqDl=(id,L)=>`<datalist id="${id}">${L.map(x=>`<option value="${esc(x.name)}">${esc([x.role,x.where].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`;
 
+function sqCtSel(L,val,attr){const own=L.filter(x=>x.own),oth=L.filter(x=>!x.own),grp={};oth.forEach(x=>(grp[x.where]=grp[x.where]||[]).push(x));
+  const o=x=>`<option value="${esc(x.name)}" ${x.name===val?'selected':''}>${esc(x.name)}${x.role?' · '+esc(x.role):''}</option>`;
+  const custom=val&&!L.some(x=>x.name===val)?`<option value="${esc(val)}" selected>${esc(val)}</option>`:'';
+  return `<select ${attr}><option value="" ${val?'':'selected'}>— nessuno —</option>${custom}${own.length?`<optgroup label="${esc(own[0].where==='sede principale'?'Contatti della sede principale':'Contatti di '+own[0].where)}">${own.map(o).join('')}</optgroup>`:''}${Object.keys(grp).sort((a,b)=>a==='sede principale'?-1:b==='sede principale'?1:a.localeCompare(b,'it')).map(k=>`<optgroup label="${esc(k==='sede principale'?'Altri contatti · sede principale':'Altri contatti · '+k)}">${grp[k].map(o).join('')}</optgroup>`).join('')}<option value="__new">✎ Scrivi un altro nome…</option></select>`}
 /* ===== preventivi Antamatic (moduli) ===== */
 function sqMqApply(q,sid,keepContact){const c=mqClient(q);if(!c)return;q.h=q.h||{};const s=sqSite(c,sid);q.siteId=s?s.id:'';
   if(s){q.h.phone=s.phone||s.mobile||c.phone||'';q.h.email=s.email||c.email||'';if(!keepContact){const L=sqCts(c,s.id).filter(x=>x.own);q.h.contact=s.ref||(L[0]&&L[0].name)||''}}
@@ -6698,12 +6702,14 @@ const _mqHeadSq=mqHeadVals;
 mqHeadVals=function(q){const o=_mqHeadSq(q),c=mqClient(q),s=sqSite(c,q.siteId);if(s){o.az=c.name+' – '+(s.name||'');o.addr=sqAddr(s)||o.addr;if(s.vat)o.vat=s.vat}return o};
 const _mqEditorSq=mqEditor;
 mqEditor=function(q){let h=_mqEditorSq(q);const c=mqClient(q);if(!c)return h;
-  const L=sqCts(c,q.siteId);h=h.replace(/<datalist id="mqCts">[\s\S]*?<\/datalist>/,sqDl('mqCts',L));
+  const L=sqCts(c,q.siteId);h=h.replace(/<label class="fld"><span>Persona di contatto<\/span>[\s\S]*?<\/datalist><\/label>/,`<label class="fld"><span>Persona di contatto</span>${sqCtSel(L,q.h.contact||'','data-mqct="1"')}</label>`);
   if((c.sites||[]).length){const row=`<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0"><label class="fld"><span>📍 Sede / magazzino (dati e indirizzo nel preventivo)</span>${sqSel(c,q.siteId||'','data-mqsite="1"')}</label></div>`;
     h=h.replace('<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">',row+'<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">')}
   return h};
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.mqsite!=null){const q=MQ();if(!q)return;sqMqApply(q,t.value);save('mquotes',q,true);setTimeout(render,0);return}
+  if(t.dataset.mqct!=null){const q=MQ();if(!q)return;if(t.value==='__new'){t.value=q.h.contact||'';return setTimeout(()=>openForm('Persona di contatto',[{k:'n',label:'Nome e cognome',full:true}],{n:''},o=>{q.h.contact=o.n;save('mquotes',q,true);render()}),0)}
+    const c=mqClient(q),x=sqCts(c,q.siteId).find(k=>k.name===t.value);q.h.contact=t.value;if(x){if(x.phone)q.h.phone=x.phone;if(x.email)q.h.email=x.email}save('mquotes',q,true);setTimeout(render,0);return}
   if(t.dataset.mqh==='contact'){const q=MQ();if(!q)return;const c=mqClient(q),x=sqCts(c,q.siteId).find(k=>k.name===t.value);if(!x)return;q.h.contact=x.name;if(x.phone)q.h.phone=x.phone;if(x.email)q.h.email=x.email;save('mquotes',q,true);setTimeout(render,0)}});
 {const _pick=mqPickClient;mqPickClient=function(tpl){_pick(tpl);const i=$('#mqCq'),d0=i.oninput;
   i.placeholder='Cerca cliente, sede, magazzino o referente…';i.oninput=()=>{d0();const H=sqHits(i.value);if(H.length){$('#mqCl').querySelectorAll('p.muted').forEach(x=>x.remove());$('#mqCl').insertAdjacentHTML('afterbegin',H.map(({c,s})=>sqHitBtn(c,s,`data-act="mqNewFor" data-tpl="${tpl}" data-id="${c.id}" data-sid="${s.id}"`)).join(''))}}}}
@@ -6720,11 +6726,11 @@ const _quoteEditorSq=quoteEditor;
 quoteEditor=function(q){let h=_quoteEditorSq(q);const c=byId('clients',clientIdOf(q));if(!c)return h;
   h=h.replace(/<select data-qsite="1">[\s\S]*?<\/select>/,sqSel(c,q.siteId||'','data-qsite="1"')).replace('<span>Sede di consegna</span>','<span>📍 Sede / magazzino</span>');
   const L=sqCts(c,q.siteId);if(!L.length&&!q.contactName)return h;
-  const ref=`<label class="fld"><span>Referente (alla c.a.)</span><input data-qref="1" list="qRefDl" value="${esc(q.contactName||'')}" placeholder="Scegli o scrivi" autocomplete="off">${sqDl('qRefDl',L)}</label>`;
+  const ref=`<label class="fld"><span>Referente (alla c.a.)</span>${sqCtSel(L,q.contactName||'','data-qref="1"')}</label>`;
   if(/<select data-qsite="1">/.test(h))return h.replace(/(<select data-qsite="1">[\s\S]*?<\/select><\/label>)/,m=>m+ref);
   return h.replace(/(<select id="qCompany"[\s\S]*?<\/select><\/label>)/,m=>m+ref)};
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;
-  if(t.dataset.qref!=null){const q=Q();if(!q)return;q.contactName=t.value.trim();save('quotes',q,true);return}
+  if(t.dataset.qref!=null){const q=Q();if(!q)return;if(t.value==='__new'){t.value=q.contactName||'';setTimeout(()=>openForm('Referente (alla c.a.)',[{k:'n',label:'Nome e cognome',full:true}],{n:''},o=>{q.contactName=o.n;save('quotes',q,true);render()}),0);return}q.contactName=t.value.trim();save('quotes',q,true);return}
   if(t.dataset.qsite!=null){const q=Q();if(!q)return;const c=byId('clients',clientIdOf(q)),old=sqSite(c,q.siteId),s=sqSite(c,t.value);
     if(!q.contactName||(old&&mzN(q.contactName)===mzN(old.ref||'')))q.contactName=(s&&(s.ref||((sqCts(c,s.id).find(x=>x.own)||{}).name)))||''}},true);
 const _paperBodySq=paperBody;
@@ -6840,11 +6846,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 30/11/2026 · 51'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 30/11/2026 · 52'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 51</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 52</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
