@@ -4681,7 +4681,7 @@ const MQT={
  'ant-battente':{name:'ANTE A BATTENTE',title:'RILIEVO QUOTE ANTE A BATTENTE',co:/antamatic|^sir\b/i,lt:true,rilievo:['rilievo_tipologie','rilievo_range'],opts:[['asim','Ante asimmetriche',['no','sì']]],
   tips:{A:'A – mono anta destro',B:'B – mono anta sinistro',C:'C – doppia anta'},
   cols:[['lf','LF luce foro','LF= luce foro',54],['lp','LP luce pass.','LP= luce passaggio',54],['tt','T telaio','T= dimensione telaio',42],['hh','H altezza','H= altezza del foro',54],['peso','Peso ante kg','peso totale ante kg',42],['p','P prof.','P= profondità utile',42],['z','Z bandella','Z= bandella zancata',42],['y','Y lamelle','Y= persiana con lamelle',42],['s','S spess.','S= spessore anta',42]],
-  notes:{noteA:'Automazione per larghezza massima foro: da 1560 mm fino a 2000 mm - Leve standard',noteB:MQ_NB,trasp:MQ_TR,noteC:'ATTENZIONE VERIFICARE PESO ANTE - NON DEVONO SUPERARE I 40 kg. ad ANTA'}},
+  notes:{noteB:MQ_NB,trasp:MQ_TR,noteC:'ATTENZIONE VERIFICARE PESO ANTE - NON DEVONO SUPERARE I 40 kg. ad ANTA'}},
  'ant-legate':{name:'ANTE LEGATE / ANTE MISTE',title:'RILIEVO QUOTE PER ANTE LEGATE / ANTE MISTE',co:/antamatic|^sir\b/i,lt:false,rilievo:['rilievo_legate'],opts:OPT_STD,
   tips:{D:'D – mono anta destro (legata)',E:'E – mono anta sinistro (legata)',F:'F – doppia anta (legate)',G:'G – mista (legata + battente dx)',H:'H – mista (legata + battente sx)'},
   cols:[['lf','LF luce foro','L= luce foro',54],['lp','LP luce pass.','L= luce passaggio',54],['tt','T telaio','T= dimensione telaio',42],['hh','H altezza','H= altezza del foro',54],['peso','Peso ante kg','peso totale delle ante kg',42],['p','P prof.','P= profondità utile',42],['y','Y lamelle','Y= persiana con lamelle',42],['a','Antina A','antina A',46],['b','Antina B','antina B',46],['c','Anta C','antina C',46]],
@@ -4919,7 +4919,23 @@ function mqAutoNotes(q){const st=q.nlAuto||MQ_NS,L=[];
   if(q.color)L.push({...st,t:'Colore scelto dal cliente: '+q.color,auto:1});
   if((q.rows||[]).some(mqLT))L.push({...st,t:'Per la variante leva telescopica sovrapprezzo € '+mqTeleAmt(q).toLocaleString('it-IT',{minimumFractionDigits:2}),auto:1});
   return L}
-const mqAllNotes=q=>[...mqNotes(q),...mqAutoNotes(q)].filter(n=>String(n.t||'').trim());
+/* descrizione del codice come da listino (Serie4: battente, legate, vicentina, padovana) */
+const KIT_LEN={'':'115','L':'155','XL':'200','XXL':'300'};
+function mqKitDesc(code){
+  const c=String(code||'').trim().toUpperCase();let m;
+  if((m=/^(69180(?:00|06|12))(L|XL|XXL)?(T)?$/.exec(c)))return 'Kit completo di motorizzazione L.'+KIT_LEN[m[2]||'']+'cm'+(m[3]?' (con telaio)':'');
+  if((m=/^(69180(?:02|03|08|09|14|15))(T)?$/.exec(c)))return 'Kit completo di motorizzazione mono anta '+(/0(2|8|14)$/.test(m[1])||m[1]==='6918014'?'destra':'sinistra')+(m[2]?' (con telaio)':'');
+  if(c==='5500080')return 'Predisposizione mono anta L.100cm destra e sinistra';
+  if((m=/^55000(8[2-5])$/.exec(c)))return 'Predisposizione doppia anta L.'+({82:'115',83:'155',84:'200',85:'300'})[m[1]]+'cm';
+  if((m=/^55001(1[0-2])$/.exec(c)))return 'Predisposizione doppia anta L.'+({10:'115',11:'155',12:'200'})[m[1]]+'cm';
+  if(/^50104(20|26|39)$/.test(c))return 'Kit motorizzazione doppia anta (esclusa predisposizione)';
+  if(/^50104(22|23|35|36|41|42)$/.test(c))return 'Kit motorizzazione mono anta (esclusa predisposizione)';
+  const a=typeof mqAccFind==='function'&&mqAccFind(c);return a?a.desc:''}
+function mqKitNotes(q){if(MQT[q.tpl]&&MQT[q.tpl].sliding)return [];const st=q.nlA||{c:'#111111',f:'Arial',s:11,b:true},seen=new Set(),L=[];
+  (q.rows||[]).forEach(r=>{if(r.t!=='m'||!r.code)return;String(r.code).split(/\s*\+\s*/).forEach(c=>{if(!c||seen.has(c))return;seen.add(c);const d=mqKitDesc(c);if(d)L.push({...st,t:'Cod. '+c+' '+d,auto:1,kit:1})})});
+  return L}
+const MQ_OLDA=/^Automazione per larghezza massima foro/i;
+const mqAllNotes=q=>{const K=mqKitNotes(q);return [...K,...mqNotes(q).filter(n=>!(K.length&&MQ_OLDA.test(String(n.t||'')))),...mqAutoNotes(q)].filter(n=>String(n.t||'').trim())};
 const mqNoteStyle=n=>`color:${n.c};font-family:'${n.f}',Arial,sans-serif;font-size:${n.s}px;font-weight:${n.b?'bold':'normal'};line-height:1.35;margin:0 0 5px`;
 function mqNotesHtml(q){return `<div style="font:bold 12px Arial;margin-bottom:6px">NOTE:</div>`+mqAllNotes(q).map(n=>`<div style="${mqNoteStyle(n)}">${esc(n.t)}</div>`).join('')}
 function mqNlRow(n,i){return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input data-nl="t" data-i="${i}" value="${esc(n.t)}" style="flex:1;min-width:240px"><input type="color" data-nl="c" data-i="${i}" value="${esc(n.c)}" style="width:40px;padding:0;height:30px" title="Colore"><select data-nl="f" data-i="${i}" title="Carattere">${MQ_FONTS.map(f=>`<option ${n.f===f?'selected':''}>${f}</option>`).join('')}</select><input type="number" data-nl="s" data-i="${i}" min="7" max="40" value="${n.s}" style="width:58px" title="Grandezza"><label style="display:flex;gap:3px;align-items:center" title="Grassetto"><input type="checkbox" data-nl="b" data-i="${i}" ${n.b?'checked':''}><b>G</b></label><button class="x" data-act="mqNlDel" data-i="${i}" aria-label="Elimina nota">×</button></div>`}
@@ -6512,6 +6528,103 @@ function accImportPreview(j,m){
   $('#accGo').onclick=async()=>{const b=$('#accGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}b.textContent='Salvo…';
     try{const r=await accApply(P);closeModal();toast(r.nAcc+' accessi aggiunti'+(r.nUpd?', '+r.nUpd+' aggiornati':'')+(r.nNew?', '+r.nNew+' contatti nuovi':''))}catch(e){m.textContent='Non riuscito: '+(e.message||e)}}}
 
+/* ---------- import sedi/filiali di un cliente (kind:'sites') con assegnazione automatica dei contatti ---------- */
+const sNorm=t=>' '+String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';
+function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
+function siteKeys(sites){
+  const cityCount={},nameCount={};sites.forEach(s=>{const c=sNorm(s.city).trim();cityCount[c]=(cityCount[c]||0)+1;const n=sNorm(String(s.name||'').replace(/\(.*?\)/g,'')).trim();nameCount[n]=(nameCount[n]||0)+1});
+  return sites.map(s=>{const K=new Set();const nm=String(s.name||'');const base=nm.replace(/\(.*?\)/g,'').trim(),par=(nm.match(/\((.*?)\)/)||[])[1];
+    [base,par].forEach(x=>{const k=sNorm(x).trim();if(k&&(nameCount[k]||0)<=1)K.add(k)});
+    const c=sNorm(s.city).trim();if(c&&cityCount[c]===1)K.add(c);
+    String(s.address||'').split(/[–-]/).slice(1).forEach(x=>{const k=sNorm(x.replace(/^\s*(loc\.?|localita|zona ind.*|stazione di)\s*/i,'')).trim();if(k.length>=5&&!/^(zona|via)/.test(k))K.add(k)});
+    return {s,keys:[...K].filter(k=>k.length>=3)}})}
+function siteMatch(text,SK){
+  const T=sNorm(text),W=T.trim().split(' ');const hits=new Set();
+  SK.forEach(({s,keys})=>{for(const k of keys){if(T.includes(' '+k+' ')){hits.add(s);break}if(!k.includes(' ')&&k.length>=5&&W.some(w=>w.length>=5&&lev1(w,k))){hits.add(s);break}}});
+  return [...hits]}
+function sitePlan(j){
+  const key=mzN(j.client),c=S.clients.filter(c=>mzN(c.name).includes(key)).sort((a,b)=>(b.contacts||[]).length-(a.contacts||[]).length)[0];if(!c)return {c:null};
+  const old=c.sites||[],P={c,upd:[],sites:[],ctAuto:[],ctNew:[],ctManual:[]};
+  ['address','zip','city','prov','phone','fax','email','pec','web','vat'].forEach(k=>{const v=j.main[k];if(v&&String(c[k]||'').trim()!==v)P.upd.push([k,c[k]||'',v])});
+  j.sites.forEach(x=>{const ex=old.find(o=>o.ext===x.ext)||old.find(o=>mzN(o.name)===mzN(x.name))||old.find(o=>o.city&&mzN(o.city)===mzN(x.city)&&mzN(o.address||'').slice(0,8)===mzN(x.address).slice(0,8));P.sites.push({x,ex})});
+  const SK=siteKeys(j.sites);
+  (c.contacts||[]).forEach((k,i)=>{if(k.gone)return;
+    const em=String(k.email||'').toLowerCase(),byRef=j.sites.find(x=>x.refEmail&&x.refEmail.toLowerCase()===em||x.ref&&mzN(x.ref)===mzN(k.name));
+    if(byRef){P.ctAuto.push({i,x:byRef,why:'responsabile della filiale'});return}
+    if(k.siteId&&old.some(o=>o.id===k.siteId))return;
+    const H=siteMatch([k.role,k.notes,k.name].join(' '),SK);
+    if(H.length===1)P.ctAuto.push({i,x:H[0],why:'«'+String(k.role||k.notes||'').slice(0,40)+'»'});else P.ctManual.push({i,amb:H.map(h=>h.name)})});
+  j.sites.forEach(x=>{if(!x.ref)return;if(!(c.contacts||[]).some(k=>(x.refEmail&&String(k.email||'').toLowerCase()===x.refEmail.toLowerCase())||mzN(k.name)===mzN(x.ref)))P.ctNew.push(x)});
+  return P}
+async function siteApply(j,P){
+  const c0=P.c,c={...c0,contacts:(c0.contacts||[]).map(k=>({...k})),sites:(c0.sites||[]).map(s=>({...s}))};
+  P.upd.forEach(([k,,v])=>c[k]=v);if(j.main.notesAdd&&!String(c.notes||'').includes(j.main.notesAdd))c.notes=[c.notes,j.main.notesAdd].filter(Boolean).join('\n');
+  const idOf={};
+  P.sites.forEach(({x,ex})=>{const d={ext:x.ext,name:x.name,address:x.address,zip:x.zip,city:x.city,prov:x.prov,phone:x.phone,fax:x.fax,email:x.email,ref:x.ref,mobile:x.refPhone,notes:[x.type,x.region,x.ref?'Responsabile: '+x.ref+(x.refRole?' – '+x.refRole:'')+(x.refEmail?' – '+x.refEmail:''):'',x.note].filter(Boolean).join('\n')};
+    if(ex){const o=c.sites.find(s=>s.id===ex.id);Object.keys(d).forEach(k=>{if(d[k])o[k]=d[k]});idOf[x.ext]=o.id}else{const id=uid();c.sites.push({id,...d});idOf[x.ext]=id}});
+  P.ctAuto.forEach(({i,x})=>{const k=c.contacts[i];k.siteId=idOf[x.ext];delete k.todoSite;if(x.refEmail&&mzN(k.name)===mzN(x.ref)){if(!k.email)k.email=x.refEmail;if(!k.role)k.role=x.refRole;if(!k.phone)k.phone=x.refPhone}});
+  P.ctNew.forEach(x=>c.contacts.push({name:x.ref,role:x.refRole,email:x.refEmail,emailPers:'',phone:x.refPhone,mobile:'',notes:'Responsabile filiale '+x.name+' (dal sito '+(x.email?x.email.split('@')[1]:'')+')',siteId:idOf[x.ext]}));
+  P.ctManual.forEach(({i,amb})=>{const k=c.contacts[i];if(!k.siteId){k.todoSite=amb.length?'più sedi possibili: '+amb.join(', '):'sede non riconosciuta'}});
+  await save('clients',c,true);ui.view='clienti';ui.sel=c.id;render();
+  return {s:P.sites.length,a:P.ctAuto.length,n:P.ctNew.length,m:P.ctManual.length}}
+function siteImportPreview(j,m){
+  const P=sitePlan(j);if(!P.c){m.textContent='Cliente non trovato: '+j.client;return}
+  const L={address:'Indirizzo',zip:'CAP',city:'Città',prov:'Prov.',phone:'Telefono',fax:'Fax',email:'Email',pec:'PEC',web:'Sito',vat:'P.IVA'};
+  m.innerHTML=`<b>${esc(j.title)}</b><br>Cliente: <b>${esc(P.c.name)}</b>
+  <div style="margin:6px 0"><b>Sede legale</b> (anagrafica): ${P.upd.length?P.upd.map(([k,o,v])=>`${L[k]}: ${o?'<s>'+esc(o)+'</s> → ':''}<b>${esc(v)}</b>`).join(' · '):'già aggiornata'}</div>
+  <div>Sedi / filiali: <b>${P.sites.filter(s=>!s.ex).length}</b> nuove, <b>${P.sites.filter(s=>s.ex).length}</b> aggiornate · responsabili di filiale da aggiungere: <b>${P.ctNew.length}</b></div>
+  <div style="margin-top:6px">Contatti assegnati in automatico: <b>${P.ctAuto.length}</b></div><div style="max-height:22vh;overflow:auto;font-size:12.5px">${P.ctAuto.map(a=>`${esc(P.c.contacts[a.i].name)} → <b>${esc(a.x.name)}</b> <span class="muted">(${esc(a.why)})</span>`).join('<br>')}</div>
+  <div style="margin-top:6px">Contatti da assegnare a mano: <b>${P.ctManual.length}</b> <span class="muted">(restano dove sono, con l'avviso «Da assegnare a una sede»)</span></div>
+  <button class="btn pri" id="siGo" style="margin-top:8px">Aggiorna anagrafica e sedi</button>`;
+  $('#siGo').onclick=async()=>{const b=$('#siGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}b.textContent='Salvo…';
+    try{const r=await siteApply(j,P);closeModal();toast(r.s+' sedi, '+r.a+' contatti assegnati'+(r.n?', '+r.n+' responsabili aggiunti':'')+(r.m?', '+r.m+' da assegnare a mano':''))}catch(e){m.textContent='Non riuscito: '+(e.message||e)}}}
+/* segnale sui contatti da assegnare */
+const _contactsSecTodo=contactsSec;
+contactsSec=function(col,e){let h=_contactsSecTodo(col,e);if(col!=='clients')return h;const cs=e.contacts||[],n=cs.filter(k=>k.todoSite&&!k.siteId&&!k.gone).length;if(!n)return h;let i=0;
+  h=h.replace(/<article class="card[^"]*"[^>]*>/g,m=>{const k=cs[i++];if(!k||!k.todoSite||k.siteId||k.gone)return m;
+    return m+`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:4px 8px;margin-bottom:6px;font-size:12.5px" title="${esc(k.todoSite)}"><b>📍 Da assegnare a una sede</b><span style="flex:1"></span><button class="btn sm" data-act="ctSite" data-id="${e.id}" data-i="${i-1}" style="font-size:11.5px;padding:2px 8px">Scegli sede</button><button class="btn sm" data-act="todoSiteOk" data-id="${e.id}" data-i="${i-1}" style="font-size:11.5px;padding:2px 8px" title="Resta nella sede principale">Sede principale</button></div>`});
+  return h.replace('<h3>Contatti di riferimento</h3>',`<h3>Contatti di riferimento</h3><span class="pill warn" style="margin-left:8px">📍 ${n} da assegnare a una sede</span>`)};
+ACT.todoSiteOk=async d=>{const c=byId('clients',d.id),cs=(c.contacts||[]).slice(),i=+d.i;if(!cs[i])return;cs[i]={...cs[i]};delete cs[i].todoSite;await save('clients',{...c,contacts:cs},true);render()};
+/* scegliendo la sede con «Sede» l'avviso sparisce da solo (vale siteId) */
+
+/* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
+ui.ctq=ui.ctq||{ct:'',site:''};
+ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
+document.head.insertAdjacentHTML('beforeend',`<style>
+.ctbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.ctbar input{flex:1;min-width:160px;max-width:320px}
+.cards.ctlist{display:flex!important;flex-direction:column;gap:0}
+.cards.ctlist>article.card{border-radius:0;border-width:0 0 1px 0;box-shadow:none;padding:6px 6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:14px;row-gap:2px;align-items:center}
+.cards.ctlist>article.card>div[style*="text-align:right"]{grid-column:auto!important;justify-self:end;margin-top:0!important;display:inline-block}
+.cards.ctlist>article.card>header{margin-bottom:2px}
+.cards.ctlist>article.card>header{grid-column:1/-1}
+.cards.ctlist>article.card>header .acts{justify-content:flex-end}
+.cards.ctlist>article.card>.ln{grid-column:auto;margin:0}
+.cards.ctlist>article.card>div,.cards.ctlist>article.card>h5{grid-column:1/-1}
+.cards.ctlist>article.card .ln i{min-width:70px}
+article.card.fhide{display:none!important}
+</style>`);
+function ctFilter(sec,k){
+  const q=String(ui.ctq[k]||'').trim().toLowerCase(),cards=sec.querySelectorAll('.cards>article.card');let n=0,tot=0;
+  cards.forEach(a=>{if(a.style.display==='none')return;tot++;const ok=!q||a.textContent.toLowerCase().includes(q);a.classList.toggle('fhide',!ok);if(ok)n++});
+  const c=sec.querySelector('.ctcount');if(c)c.textContent=q?n+' di '+tot:'';
+}
+function ctDecorate(){
+  if(ui.view!=='clienti'&&ui.view!=='aziende'&&ui.view!=='concorrenti')return;
+  document.querySelectorAll('#app section.sec').forEach(sec=>{
+    const h=sec.querySelector(':scope>header h3');if(!h)return;const t=h.textContent.trim();
+    const k=/^Contatti di riferimento/.test(t)?'ct':/^Sedi \/ Magazzini/.test(t)?'site':null;if(!k)return;
+    const cards=sec.querySelector(':scope>.cards');if(!cards)return;
+    if(!sec.querySelector('.ctbar')){
+      const n=cards.querySelectorAll(':scope>article.card').length;
+      sec.querySelector(':scope>header').insertAdjacentHTML('afterend',`<div class="ctbar">${n>3||ui.ctq[k]?`<input type="search" data-ctq="${k}" placeholder="Cerca ${k==='ct'?'contatto per nome, ruolo, email…':'sede, città, referente…'}" value="${esc(ui.ctq[k]||'')}"><span class="muted ctcount" style="font-size:12.5px"></span>`:''}<span style="flex:1"></span><button class="btn sm ${ui.ctv[k]==='list'?'':'pri'}" data-act="ctView" data-k="${k}" data-v="card" title="Vista a biglietti">🪪 Biglietti</button><button class="btn sm ${ui.ctv[k]==='list'?'pri':''}" data-act="ctView" data-k="${k}" data-v="list" title="Vista a elenco">☰ Elenco</button></div>`)}
+    cards.classList.toggle('ctlist',ui.ctv[k]==='list');ctFilter(sec,k)});
+}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.ctq==null)return;const k=t.dataset.ctq;ui.ctq[k]=t.value;const sec=t.closest('section.sec');if(sec)ctFilter(sec,k)});
+ACT.ctView=d=>{ui.ctv[d.k]=d.v;try{localStorage.setItem('pa_ctv',JSON.stringify(ui.ctv))}catch(e){}render()};
+/* cambiando scheda la ricerca si azzera */
+const _setViewCt=setView;setView=function(v){ui.ctq={ct:'',site:''};_setViewCt(v)};
+(()=>{const f=ACT.sel;if(f)ACT.sel=function(d){if(d&&d.id!==ui.sel)ui.ctq={ct:'',site:''};return f.apply(this,arguments)}})();
+
 /* ---------- più numeri di telefono per clienti e aziende ---------- */
 const PHONES_F={k:'phones',label:'Altri numeri di telefono (uno per riga, es. Magazzino: 0721 123456)',type:'textarea',rows:3,full:true};
 [CLIENT_F,COMPANY_F].forEach(F=>{if(F.some(f=>f.k==='phones'))return;const i=F.findIndex(f=>f.k==='phone');F.splice(i<0?F.length:i+1,0,PHONES_F)});
@@ -6540,7 +6653,7 @@ const _renderOD=render;
 document.head.insertAdjacentHTML('beforeend','<style>.row.inactive{border-left:4px solid var(--bad);background:var(--bad-soft)}.row.inactive b{color:var(--bad)}.dhead.inactive h2{color:var(--bad)}</style>');
 render=function(){
   _renderOD();
-  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();calDecorate();dataFixes();abDecorate();bvDecorate();
+  markTodo();compDecorate();collDecorate();svDecorate();utilDecorate();sedeDecorate();mapDecorate();mqDecorate();coInactDecorate();cdDecorate();fmDecorate();calDecorate();dataFixes();abDecorate();bvDecorate();ctDecorate();
   if(ui.view==='aziende'){const sp=document.querySelector('#app .split.h');if(sp)sp.classList.remove('h')}
   navOrder();
   document.querySelectorAll('#app .pill.bad').forEach(p=>{if(p.textContent.trim()!=='Inattivo')return;const r=p.closest('.row')||p.closest('.dhead');if(r)r.classList.add('inactive')});
@@ -6558,11 +6671,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 30/11/2026 · 44'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 30/11/2026 · 47'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 44</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 47</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -6570,6 +6683,7 @@ Object.assign(ACT,{
     $('#odImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=$('#odImpMsg');
       let j;try{j=JSON.parse(await f.text())}catch(err){m.textContent='File non leggibile';return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='acc'){accImportPreview(j,m);return}
+      if(j&&j.app==='portafoglio-agente'&&j.kind==='sites'){siteImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge2'){
         const P=mergePlan2(j);
         m.innerHTML=`<b>${esc(j.title||f.name)}</b><br>Aziende: <b>${P.coNew}</b> nuove, <b>${P.coUpd}</b> già presenti<br>Clienti: <b>${P.clNew}</b> nuovi, <b>${P.clUpd}</b> già presenti · ${P.cts} contatti${(j.colleagues||[]).length?'<br>Colleghi agenti: <b>'+j.colleagues.length+'</b>':''}<br>Per chi è già presente completo solo i campi vuoti e aggiungo i contatti mancanti: niente viene cancellato o sovrascritto.<div class="acts" style="margin-top:8px"><button class="btn pri" id="mzGo">Aggiungi i dati</button></div>`;
