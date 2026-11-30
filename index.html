@@ -184,7 +184,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const fdate=d=>d?d.split('-').reverse().join('/'):'';
 const COLS=['clients','companies','items','quotes','plists','settings','sectors','marketing'];
 const S={clients:[],companies:[],items:[],quotes:[],plists:[],settings:[],sectors:[],marketing:[]};
-const byId=(c,id)=>S[c].find(d=>d.id===id);
+const BYI={};const byId=(c,id)=>{const a=S[c];if(!a)return undefined;let x=BYI[c];if(!x||x.a!==a||x.n!==a.length){const m=new Map();for(let i=0;i<a.length;i++)m.set(a[i].id,i);x=BYI[c]={a,m,n:a.length}}const i=x.m.get(id);if(i!==undefined&&a[i]&&a[i].id===id)return a[i];const r=a.find(d=>d.id===id);if(r){x.n=-1}return r};
 let DB=null,ASSETS=null,DL=null,mode='local',capDone=false;
 const ui={sector:'',view:'home',sel:null,q:'',itemQ:'',qid:null,status:''};
 const TITLES={home:'Panoramica',clienti:'Clienti',settori:'Settori',marketing:'Marketing',mappa:'Mappa',aziende:'Aziende',preventivi:'Preventivi',ordini:'Ordini'};
@@ -5743,7 +5743,7 @@ function gList(){
   return `<div class="acts" style="margin-bottom:12px"><button class="btn pri" data-act="gNew">+ Nuova campagna</button>${L.length?'<button class="btn" data-act="gCopy">Nuova copiando una campagna</button>':''}<button class="btn" data-act="gImport">Importa da Excel</button></div>
   ${L.length?`<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${L.map(g=>{const p=gTot(g,'q'),c=gTot(g,'d'),sp=gSpesa(g);
     return `<button class="card" data-act="gOpen" data-id="${g.id}" style="cursor:pointer;text-align:left"><b style="font-size:16px">🎁 ${esc(g.name)}</b><span class="muted">${(g.secs||[]).length} sezioni · ${gAllRows(g).filter(r=>r.c).length} clienti · ${(g.cols||[]).length} tipi di regalo</span>
-    <span>Programmati <b>${gFmt(p)||0}</b> · consegnati <b>${gFmt(c)||0}</b> · mancano <b style="color:${p-c>0?'var(--bad)':'var(--ok,green)'}">${gFmt(Math.max(0,p-c))||0}</b></span>
+    <span>Programmati <b>${gFmt(p)||0}</b> · consegnati <b>${gFmt(c)||0}</b> · mancano <b style="color:${p-c>0?'var(--bad)':'var(--ok)'}">${gFmt(Math.max(0,p-c))||0}</b></span>
     <div style="height:6px;background:var(--line);border-radius:3px;overflow:hidden"><div style="height:100%;width:${p?Math.min(100,c/p*100):0}%;background:var(--accent,#1a7f5a)"></div></div>
     <span class="muted">Spesa: ${eur(sp.imp)} + IVA (${eur(sp.iva)} ivato)</span></button>`}).join('')}</div>`
   :'<div class="empty"><h3>Nessuna campagna regali</h3><span>Crea la campagna dell\'anno (es. «NATALE 2026»), oppure importa il tuo file Excel con il riepilogo generale e il riepilogo a scalare.</span></div>'}`;
@@ -5757,10 +5757,10 @@ function gGrid(g,mode){
       const q=gRowTot(g,r,'q'),d=gRowTot(g,r,'d');if(onlyTodo&&!(q>d))return '';
       const cells=cols.map(c=>{const qv=gN((r.q||{})[c.id]),dv=gN((r.d||{})[c.id]);
         if(!cons)return `<td style="text-align:center"><input data-gq="${si}|${ri}|${c.id}" value="${qv||''}" inputmode="decimal" style="width:48px;text-align:center"></td>`;
-        const bg=!qv&&!dv?'':dv>=qv?'background:#e3f4ea':dv>0?'background:#fff2d6':'background:#fde8e8';
-        return `<td style="text-align:center;${bg}">${qv||dv?`<div style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="0" style="width:44px;text-align:center;font-size:16px;font-weight:bold;padding:4px 2px"><span style="font-size:16px;font-weight:bold;color:#333">/${qv}</span></div>`:''}</td>`}).join('');
+        const bg=!qv&&!dv?'':dv>=qv?'background:var(--ok-soft)':dv>0?'background:var(--warn-soft)':'background:var(--bad-soft)';
+        return `<td style="text-align:center;${bg}">${qv||dv?`<div style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="0" style="width:44px;text-align:center;font-size:16px;font-weight:bold;padding:4px 2px"><span style="font-size:16px;font-weight:bold;color:var(--ink)">/${qv}</span></div>`:''}</td>`}).join('');
       if(!cons)return `<tr><td><input data-gr="${si}|${ri}|c" list="gCliDL" value="${esc(r.c||'')}" placeholder="(stesso cliente)" style="width:160px;font-weight:${r.c?'bold':'normal'}"></td>${cells}<td style="text-align:center"><b>${gFmt(q)}</b></td><td><input data-gr="${si}|${ri}|nt" value="${esc(r.nt||'')}" style="width:150px"></td><td style="white-space:nowrap"><button class="x" data-act="gRowAdd" data-s="${si}" data-r="${ri}" title="Aggiungi riga sotto">+</button><button class="x" data-act="gRowDel" data-s="${si}" data-r="${ri}" title="Elimina riga">×</button></td></tr>`;
-      return `<tr><td><b>${esc(r.c||'')}</b>${r.nt?`<div class="muted" style="font-size:12px">${esc(r.nt)}</div>`:''}</td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b>/${gFmt(q)||0}</td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:130px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:130px"></td><td>${q>d?`<button class="btn sm" data-act="gAllDone" data-s="${si}" data-r="${ri}" title="Segna tutto consegnato oggi">✓ tutto</button>`:(q?'<span style="color:green">✓</span>':'')}</td></tr>`;
+      return `<tr><td><b>${esc(r.c||'')}</b>${r.nt?`<div class="muted" style="font-size:12px">${esc(r.nt)}</div>`:''}</td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b>/${gFmt(q)||0}</td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:130px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:130px"></td><td>${q>d?`<button class="btn sm" data-act="gAllDone" data-s="${si}" data-r="${ri}" title="Segna tutto consegnato oggi">✓ tutto</button>`:(q?'<span style="color:var(--ok)">✓</span>':'')}</td></tr>`;
     }).join('');
     const R=s.rows||[],tq=cols.map(c=>gColTot(R,c.id,'q')),td=cols.map(c=>gColTot(R,c.id,'d'));
     const foot=cons?`<tr class="tt"><td>Programmato</td>${tq.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(tq.reduce((a,b)=>a+b,0))}</td><td colspan="3"></td></tr>
@@ -5802,7 +5802,7 @@ function gMats(g){
   return `<section class="sec"><header><h3>Materiali: fabbisogno, ordinato e differenza</h3><button class="btn sm pri" data-act="gMatAdd">+ Materiale</button></header>
   <p class="muted" style="margin-top:0">Per ogni materiale indica quanti ne servono per ciascun tipo di regalo (es. «1X3 VER» = 3 bottiglie di Verdicchio): il fabbisogno si calcola dai regali programmati. «Ordinato» somma le righe fornitori collegate a quel materiale.</p>
   <div style="overflow:auto"><table class="tbl gft"><thead><tr><th>Materiale</th>${cols.map(c=>`<th style="font-size:11px">${esc(c.n)}</th>`).join('')}<th>Extra</th><th>Fabbisogno</th><th>Ordinato</th><th>Differenza</th><th></th></tr></thead><tbody>
-  ${M.map((m,i)=>{const need=gMatNeed(g,m),ord=gMatOrd(g,m),dif=ord-need;return `<tr><td><input data-gm="${i}|n" value="${esc(m.n||'')}" style="width:150px"></td>${cols.map(c=>`<td><input data-gmk="${i}|${c.id}" value="${gN((m.k||{})[c.id])||''}" inputmode="decimal" style="width:42px;text-align:center"></td>`).join('')}<td><input data-gm="${i}|extra" value="${esc(m.extra||'')}" inputmode="decimal" style="width:46px;text-align:center"></td><td class="num"><b>${gFmt(need)||0}</b></td><td class="num">${gFmt(ord)||0}</td><td class="num" style="color:${dif<0?'var(--bad)':'green'}">${dif>0?'+':''}${gFmt(dif)||0}</td><td><button class="x" data-act="gMatDel" data-i="${i}">×</button></td></tr>`}).join('')||`<tr><td colspan="${cols.length+6}" class="muted">Nessun materiale.</td></tr>`}</tbody></table></div></section>`;
+  ${M.map((m,i)=>{const need=gMatNeed(g,m),ord=gMatOrd(g,m),dif=ord-need;return `<tr><td><input data-gm="${i}|n" value="${esc(m.n||'')}" style="width:150px"></td>${cols.map(c=>`<td><input data-gmk="${i}|${c.id}" value="${gN((m.k||{})[c.id])||''}" inputmode="decimal" style="width:42px;text-align:center"></td>`).join('')}<td><input data-gm="${i}|extra" value="${esc(m.extra||'')}" inputmode="decimal" style="width:46px;text-align:center"></td><td class="num"><b>${gFmt(need)||0}</b></td><td class="num">${gFmt(ord)||0}</td><td class="num" style="color:${dif<0?'var(--bad)':'var(--ok)'}">${dif>0?'+':''}${gFmt(dif)||0}</td><td><button class="x" data-act="gMatDel" data-i="${i}">×</button></td></tr>`}).join('')||`<tr><td colspan="${cols.length+6}" class="muted">Nessun materiale.</td></tr>`}</tbody></table></div></section>`;
 }
 function gView(g){
   const p=gTot(g,'q'),c=gTot(g,'d'),sp=gSpesa(g);
@@ -5812,7 +5812,7 @@ function gView(g){
   <div class="stats" style="margin-bottom:10px"><div class="stat"><b>${gFmt(p)||0}</b><span>Programmati</span></div><div class="stat"><b>${gFmt(c)||0}</b><span>Consegnati</span></div><div class="stat"><b style="color:${p-c>0?'var(--bad)':'inherit'}">${gFmt(Math.max(0,p-c))||0}</b><span>Da consegnare</span></div><div class="stat"><b>${eur(sp.imp)}</b><span>Spesa + IVA (${eur(sp.iva)} ivato)</span></div></div>
   <div class="acts" style="margin-bottom:10px;flex-wrap:wrap">${tabs}${ui.gtab==='gen'?'<span style="flex:1"></span><button class="btn sm pri" data-act="gColAdd">+ Colonna</button><button class="btn sm" data-act="gSecAdd">+ Sezione</button><span class="muted" style="font-size:12px;align-self:center">Colonne: trascina ⠿ per spostarle, × per toglierle</span>':''}${ui.gtab==='cons'?`<label style="margin-left:10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gtodo ${ui.gTodo?'checked':''}> Solo da consegnare</label>`:''}</div>
   ${ui.gtab==='forn'?gSups(g):ui.gtab==='mat'?gMats(g):gGrid(g,ui.gtab)+gSummary(g)}
-  <style>.gft th{font-size:12px;vertical-align:bottom}.gft td{padding:3px 4px}.gft tr.tt td{font-weight:bold;background:var(--bg2,#f3f5f4)}.gft .x[disabled]{opacity:.25}</style></div>`;
+  <style>.gft th{font-size:12px;vertical-align:bottom}.gft td{padding:3px 4px}.gft tr.tt td{font-weight:bold;background:var(--bg)}.gft .x[disabled]{opacity:.25}</style></div>`;
 }
 /* ---------- modifica ---------- */
 const gPos=s=>s.split('|');
@@ -6085,7 +6085,7 @@ function bvDecorate(){
   const L=ids.map(id=>byId(col,id)).filter(Boolean),show=L.slice(0,ui.bvLim);
   app.innerHTML=`<div style="padding:0 2px">${head}<p class="muted" style="margin:6px 0">${L.length} ${k==='clienti'?(ui.comp?'concorrenti':'schede'):'aziende'} · tocca un biglietto per aprire la scheda</p>
    <div class="bvg">${show.map(o=>bvCard(o,col)).join('')}</div>${L.length>show.length?`<div style="text-align:center;margin:12px"><button class="btn" data-act="bvMore">Mostra altri (${L.length-show.length})</button></div>`:''}</div>
-   <style>.bvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.bvc{background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;padding:0;cursor:pointer;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;flex-direction:column}.bvc:hover{border-color:var(--accent)}.bvh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;background:var(--accent-soft,#e6f1ee);padding:9px 11px;border-bottom:1px solid var(--line)}.bvn{display:block;font-size:14.5px;line-height:1.25}.bvs{font-size:12.5px;color:var(--muted);margin-top:2px}.bvl{max-width:74px;max-height:34px;object-fit:contain;background:#fff;border-radius:4px}.bvb{padding:8px 11px;display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:0}.bvb a{color:inherit}</style>`;
+   <style>.bvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.bvc{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0;cursor:pointer;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;flex-direction:column}.bvc:hover{border-color:var(--accent)}.bvh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;background:var(--accent-soft);padding:9px 11px;border-bottom:1px solid var(--line)}.bvn{display:block;font-size:14.5px;line-height:1.25}.bvs{font-size:12.5px;color:var(--muted);margin-top:2px}.bvl{max-width:74px;max-height:34px;object-fit:contain;background:#fff;border-radius:4px}.bvb{padding:8px 11px;display:flex;flex-direction:column;gap:3px;font-size:13px;min-width:0}.bvb a{color:inherit}</style>`;
 }
 Object.assign(ACT,{
   bvToggle:()=>{const k=ui.view;ui.bv[k]=!ui.bv[k];ui.bvLim=240;ui.sel=null;render()},
@@ -6210,9 +6210,9 @@ contactsSec=function(col,e){
   for(let k=1;k<parts.length;k++){const i=k-1,c=cs[i];if(!c)continue;
     const btn=c.gone?`<button class="btn sm" data-act="ctGone" data-col="${col}" data-id="${e.id}" data-i="${i}" data-v="0" title="È di nuovo un contatto attivo">Riattiva</button>`:`<button class="btn sm" data-act="ctGone" data-col="${col}" data-id="${e.id}" data-i="${i}" data-v="1" title="Non lavora più qui: resta in archivio, nascosto e fuori dalle mailing list" style="font-size:11.5px;opacity:.8">Non più presente in azienda</button>`;
     {const j=parts[k].lastIndexOf('</article>');parts[k]=j>=0?parts[k].slice(0,j)+`<div style="margin-top:6px;text-align:right">${btn}</div>`+parts[k].slice(j):parts[k]+btn}
-    if(c.gone)parts[k]=parts[k].replace('<header>',`<div class="pill" style="background:#eee;color:#666;margin-bottom:6px">Non più presente${c.goneDate?' dal '+fdate(c.goneDate):''} · esclusa dalle mailing list</div><header>`);
+    if(c.gone)parts[k]=parts[k].replace('<header>',`<div class="pill" style="background:var(--line);color:var(--muted);margin-bottom:6px">Non più presente${c.goneDate?' dal '+fdate(c.goneDate):''} · esclusa dalle mailing list</div><header>`);
   }
-  let out=parts.map((p,k)=>{if(!k)return p;const c=cs[k-1];return (c&&c.gone)?`<article class="card ctgone" style="${show?'opacity:.6;background:#f6f6f6':'display:none'}">`+p:'<article class="card">'+p}).join('');
+  let out=parts.map((p,k)=>{if(!k)return p;const c=cs[k-1];return (c&&c.gone)?`<article class="card ctgone" style="${show?'opacity:.6;background:var(--bg)':'display:none'}">`+p:'<article class="card">'+p}).join('');
   if(nG){out=out.replace('<button class="btn sm" data-act="addContact"',`<button class="btn sm" data-act="ctGoneShow" data-id="${e.id}">${show?'Nascondi':'Mostra'} non più presenti (${nG})</button><button class="btn sm" data-act="addContact"`);
     if(nG===cs.length&&!show)out=out.replace('<div class="cards">','<p class="muted">Tutti i contatti sono segnati come non più presenti.</p><div class="cards">')}
   return out};
@@ -6258,6 +6258,51 @@ Object.assign(ACT,{
 });
 /* schede contatto più leggibili: nome intero, pulsanti sotto quando non c'è spazio */
 document.head.insertAdjacentHTML('beforeend','<style>#app .cards>article.card>header{flex-wrap:wrap;row-gap:6px}#app .cards>article.card>header>div:first-child{min-width:150px;flex:1 1 150px}#app .cards>article.card>header>.acts{flex-wrap:wrap;justify-content:flex-end}</style>');
+/* ---------- unire altre schede cliente come sedi/magazzini della principale (anche più di una) ---------- */
+const _sedeAssignOrig=sedeAssign;
+sedeAssign=async function(mainId,branchId,opt){
+  const m0=byId('clients',mainId),b=byId('clients',branchId);if(!m0||!b)return;
+  const m={...m0,sites:(m0.sites||[]).map(x=>({...x})),contacts:(m0.contacts||[]).map(x=>({...x,acc:(x.acc||[]).slice()})),sectorIds:[...(m0.sectorIds||[])]};
+  const codes=(b.links||[]).filter(l=>l.code).map(l=>{const co=byId('companies',l.companyId);return 'Cod. cliente '+(co?co.name:'')+': '+l.code});
+  const mw=new Set(accWords(m.name));const rest=String(b.name).split(/\s+/).filter(w=>!mw.has(w.toLowerCase().replace(/[^a-z]/g,''))&&!/^(s\.?r\.?l\.?|s\.?p\.?a\.?|-|–)$/i.test(w)).join(' ').replace(/^[-–\s]+/,'').trim();
+  const ct0=(b.contacts||[]).find(k=>!k.gone)||{};
+  const site={id:uid(),name:rest||b.city||b.name,address:b.address||'',zip:b.zip||'',city:b.city||'',prov:b.prov||'',phone:b.phone||'',email:b.email||'',ref:ct0.name||'',mobile:ct0.mobile||'',
+    notes:['Ex scheda: '+b.name,b.phones?'Altri tel.: '+String(b.phones).split(/\n/).join(', '):'',b.fax?'Fax: '+b.fax:'',b.vat&&b.vat!==m.vat?'P.IVA: '+b.vat:'',...codes,b.notes||''].filter(Boolean).join('\n'),lat:b.lat,lng:b.lng};
+  m.sites.push(site);
+  (b.contacts||[]).forEach(k=>{const dup=m.contacts.find(x=>(k.email&&x.email&&x.email.toLowerCase()===k.email.toLowerCase())||(k.name&&x.name&&mzN(k.name)===mzN(x.name)));
+    if(dup){(k.acc||[]).forEach(a=>{if(!(dup.acc||[]).some(z=>z.user===a.user&&z.co===a.co))(dup.acc=dup.acc||[]).push(a)});if(!dup.siteId)dup.siteId=site.id;['email','phone','mobile','role'].forEach(f=>{if(!dup[f]&&k[f])dup[f]=k[f]})}
+    else m.contacts.push({...k,siteId:site.id})});
+  (b.sectorIds||[]).forEach(id=>{if(!m.sectorIds.includes(id))m.sectorIds.push(id)});
+  if(!m.group&&b.group)m.group=b.group;
+  const links=(m0.links||[]).map(l=>({...l}));(b.links||[]).forEach(l=>{if(!links.some(x=>x.companyId===l.companyId))links.push({...l})});m.links=links;
+  for(const P of S.plists.filter(P=>P.clientId===b.id)){const mine=getPl(m.id,P.companyId);if(!mine)await save('plists',{...P,id:plId(m.id,P.companyId),clientId:m.id},true);await remove('plists',P.id,true)}
+  for(const q of S.quotes.filter(q=>q.clientId===b.id))await save('quotes',{...q,clientId:m.id,clientName:m.name,siteId:site.id},true);
+  for(const q of S.mquotes.filter(q=>q.clientId===b.id))await save('mquotes',{...q,clientId:m.id,siteId:site.id},true);
+  for(const v of (S.visits||[]).filter(v=>v.clientId===b.id))await save('visits',{...v,clientId:m.id,notes:[v.notes,'Sede: '+site.name].filter(Boolean).join('\n')},true);
+  for(const s of (S.sales||[]).filter(s=>s.clientId===b.id))await save('sales',{...s,clientId:m.id,clientName:m.name,siteId:site.id},true);
+  for(const f of (S.cforms||[]).filter(f=>f.clientId===b.id))await save('cforms',{...f,clientId:m.id},true);
+  for(const g of (S.gifts||[]))if((g.secs||[]).some(s=>(s.rows||[]).some(r=>r.cid===b.id))){g.secs.forEach(s=>(s.rows||[]).forEach(r=>{if(r.cid===b.id){r.cid=m.id;r.nt=[r.nt,site.name].filter(Boolean).join(' · ')}}));await save('gifts',g,true)}
+  await save('clients',m,true);await remove('clients',b.id,true);
+  if(!(opt&&opt.quiet)){ui.sel=m.id;render();toast(b.name+' ora è una sede di '+m.name)}
+};
+function sedeMulti(mid){
+  const m=byId('clients',mid),key=accWords(m.name).find(w=>!/^(srl|spa|snc|sas)$/.test(w))||'';
+  const draw=()=>{const q=mzN($('#smQ').value),sel=new Set([...document.querySelectorAll('[data-smk]:checked')].map(x=>x.value));
+    const L=S.clients.filter(c=>c.id!==mid&&!isComp(c)&&(!q||mzN([c.name,c.city,c.vat].join(' ')).includes(q))).sort((x,y)=>x.name.localeCompare(y.name,'it')).slice(0,80);
+    $('#smL').innerHTML=L.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-smk value="${c.id}" ${sel.has(c.id)?'checked':''} style="margin-top:3px"><span><b>${esc(c.name)}</b><br><span class="muted" style="font-size:12.5px">${esc([c.address,c.city,c.prov].filter(Boolean).join(', '))} · ${(c.contacts||[]).length} contatti${S.quotes.filter(q=>q.clientId===c.id).length+S.mquotes.filter(q=>q.clientId===c.id).length?' · '+(S.quotes.filter(q=>q.clientId===c.id).length+S.mquotes.filter(q=>q.clientId===c.id).length)+' preventivi/ordini':''}</span></span></label>`).join('')||'<p class="muted">Nessun cliente trovato.</p>';
+    const n=document.querySelectorAll('[data-smk]:checked').length;$('#smGo').disabled=!n;$('#smGo').textContent=n?'Unisci '+n+(n>1?' schede come sedi':' scheda come sede'):'Scegli le schede'};
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(620px,calc(100% - 24px))"><header><h3>Aggiungi altre schede come sedi di ${esc(m.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">Spunta le schede cliente che sono sedi distaccate o magazzini (es. Mosciano, Monte San Vito). Ognuna diventa una sede di <b>${esc(m.name)}</b> con indirizzo, referente e tutti i suoi contatti (con i loro accessi); preventivi, ordini, visite, venduto e listini personalizzati passano alla principale. Le schede unite spariscono dall'elenco clienti. Prima viene fatto un backup.</p>
+  <input id="smQ" type="search" placeholder="Cerca…" value="${esc(key)}" style="width:100%"><div id="smL" style="max-height:48vh;overflow:auto;margin-top:8px"></div>
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="smGo" disabled>Scegli le schede</button></footer></div>`;
+  $('#smQ').oninput=draw;$('#smL').onchange=draw;draw();
+  $('#smGo').onclick=async()=>{const ids=[...document.querySelectorAll('[data-smk]:checked')].map(x=>x.value);if(!ids.length)return;const b=$('#smGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}
+    let n=0;for(const id of ids){b.textContent='Unisco '+(++n)+' di '+ids.length+'…';await sedeAssign(mid,id,{quiet:true})}
+    closeModal();ui.sel=mid;render();toast(ids.length+(ids.length>1?' schede unite come sedi di ':' scheda unita come sede di ')+m.name)};
+}
+ACT.sedeMulti=d=>sedeMulti(d.id);
+const _siteSectionMulti=siteSection;
+siteSection=function(c){return _siteSectionMulti(c).replace('<button class="btn sm" data-act="siteAdd"',`<button class="btn sm" data-act="sedeMulti" data-id="${c.id}" title="Unisci qui altre schede cliente (sedi distaccate, magazzini)">Unisci altre schede come sedi</button><button class="btn sm" data-act="siteAdd"`)};
 
 /* ---------- Indirizzi da internet (OpenStreetMap): proposte da verificare e scegliere ---------- */
 const AD={col:'',id:'',q:'',res:[],busy:false};
@@ -6462,10 +6507,12 @@ function odGate(kind,extra){
   const go=$('#odGo');if(go)go.onclick=()=>{sessionStorage.removeItem('pa_silent');odLogin(false)};
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
+/* versione accanto a «CRM» nell'intestazione */
+(function brandVer(){const v='Versione app: 30/11/2026 · 42'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 40</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 42</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
