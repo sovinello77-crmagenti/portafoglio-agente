@@ -3304,7 +3304,7 @@ Object.assign(ACT,{
     confirmBox('Eliminare la sede <b>'+esc(s.name)+'</b>? I suoi contatti restano al cliente, senza sede.',async()=>{await save('clients',{...c,sites:c.sites.filter(x=>x.id!==d.sid),contacts:(c.contacts||[]).map(x=>x.siteId===d.sid?{...x,siteId:''}:x)});S.quotes.filter(q=>q.siteId===d.sid).forEach(q=>{q.siteId='';save('quotes',q,true)})})},
   siteCt:d=>{const c=byId('clients',d.id);openForm('Nuovo contatto della sede',CONTACT_F,{},o=>save('clients',{...c,contacts:[...(c.contacts||[]),{...o,siteId:d.sid}]}))},
   ctSite:d=>{const c=byId('clients',d.id),i=+d.i,ct=(c.contacts||[])[i];if(!ct)return;
-    openForm('Sede di '+(ct.name||'questo contatto'),[{k:'siteId',label:'Sede / magazzino',type:'select',opts:[['','Nessuna (sede principale)'],...(c.sites||[]).map(s=>[s.id,s.name])]}],{siteId:ct.siteId||''},o=>save('clients',{...c,contacts:c.contacts.map((x,j)=>j===i?{...x,siteId:o.siteId||''}:x)}),(c.sites||[]).length?'':'Prima aggiungi una sede nella sezione «Sedi / Magazzini».')}
+    openForm('Sede di '+(ct.name||'questo contatto'),[{k:'siteId',label:'Sede / magazzino',type:'select',opts:[['','Nessuna (sede principale)'],...(c.sites||[]).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'it',{sensitivity:'base'})).map(s=>[s.id,s.name+(s.city&&!String(s.name||'').toLowerCase().includes(String(s.city).toLowerCase())?' ('+s.city+')':'')])]}],{siteId:ct.siteId||''},o=>save('clients',{...c,contacts:c.contacts.map((x,j)=>j===i?{...x,siteId:o.siteId||''}:x)}),(c.sites||[]).length?'':'Prima aggiungi una sede nella sezione «Sedi / Magazzini».')}
 });
 /* sede di consegna nel preventivo / ordine */
 const _quoteEditorSite=quoteEditor;
@@ -6463,7 +6463,7 @@ function accLines(col,e,i){
   return `<div style="margin-top:6px;border-top:1px dashed var(--line);padding-top:6px">${L.map((a,j)=>{const key=accKey(col,e.id,i,j),sh=ui.accShow.has(key);
     return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin:2px 0"><span>🔑 <b>${esc(accCo(a))}</b>${a.role?` <span class="muted">(${esc(a.role)})</span>`:''}</span>
     <span class="muted">utente</span> <span class="mono">${esc(a.user||'')}</span><button class="x" data-act="accCopy" data-k="${key}" data-w="user" title="Copia utente">⧉</button>
-    <span class="muted">password</span> <span class="mono">${sh?esc(a.pwd||''):'••••••'}</span><button class="x" data-act="accEye" data-k="${key}" title="${sh?'Nascondi':'Mostra'}">${sh?'🙈':'👁'}</button><button class="x" data-act="accCopy" data-k="${key}" data-w="pwd" title="Copia password">⧉</button>
+    <span class="muted">password</span> <span class="mono">${a.pwd?(sh?esc(a.pwd):'••••••'):'<i class=muted>da inserire</i>'}</span><button class="x" data-act="accEye" data-k="${key}" title="${sh?'Nascondi':'Mostra'}">${sh?'🙈':'👁'}</button><button class="x" data-act="accCopy" data-k="${key}" data-w="pwd" title="Copia password">⧉</button>
     ${a.url?`<a class="btn sm" href="${esc(/^https?:/i.test(a.url)?a.url:'https://'+a.url)}" target="_blank" rel="noopener">Apri</a>`:''}</div>`}).join('')}</div>`;
 }
 const accGet=key=>{const [col,id,i,j]=key.split('|'),e=byId(col,id);return e&&e.contacts&&e.contacts[+i]&&(e.contacts[+i].acc||[])[+j]};
@@ -6475,7 +6475,7 @@ contactsSec=function(col,e){
     const j=m.lastIndexOf('</article>');return m.slice(0,j)+accLines(col,e,i)+`<div style="margin-top:4px;text-align:right">${btn}</div>`+m.slice(j)})};
 /* anche nei contatti delle sedi */
 const _siteSectionAcc=siteSection;
-siteSection=function(c){return _siteSectionAcc(c).replace(/<button class="btn sm" data-act="siteCtOut" data-id="([^"]+)" data-i="(\d+)"/g,(m,id,i)=>{const n=(((c.contacts||[])[+i]||{}).acc||[]).length;return `<button class="btn sm" data-act="accOpen" data-col="clients" data-id="${id}" data-i="${i}" title="Accessi configuratori">🔑${n?' '+n:''}</button>`+m})};
+siteSection=function(c){return _siteSectionAcc(c).replace(/(<button class="btn sm" data-act="siteCtOut" data-id="([^"]+)" data-i="(\d+)"[^>]*>[^<]*<\/button><\/div><\/div>)/g,(m,all,id,i)=>m+accLines('clients',c,+i)).replace(/<button class="btn sm" data-act="siteCtOut" data-id="([^"]+)" data-i="(\d+)"/g,(m,id,i)=>{const n=(((c.contacts||[])[+i]||{}).acc||[]).length;return `<button class="btn sm" data-act="accOpen" data-col="clients" data-id="${id}" data-i="${i}" title="Accessi configuratori">🔑${n?' '+n:''}</button>`+m})};
 function accModal(col,id,i){
   const e=byId(col,id),k=e&&(e.contacts||[])[i];if(!k)return;const L=k.acc||[];
   $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(640px,calc(100% - 24px))"><header><h3>🔑 Accessi di ${esc(k.name||'contatto')} · ${esc(e.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
@@ -6517,7 +6517,7 @@ async function accApply(P){
     let i=p.hit?p.hit.i:c.contacts.findIndex(k=>p.x.email&&String(k.email||'').toLowerCase()===p.x.email.toLowerCase());
     if(i<0){c.contacts.push({name:p.x.contactName||p.x.contact,role:p.x.role||'',email:p.x.email||'',emailPers:'',phone:'',mobile:'',notes:'Aggiunto con gli accessi '+(p.co?p.co.name:p.x.company),acc:[]});i=c.contacts.length-1;nNew++}
     const k=c.contacts[i],a={co:p.co?p.co.id:'',label:p.co?'':p.x.company,role:p.x.role||'',url:p.x.url||'',user:p.x.user||'',pwd:p.x.pwd||'',note:p.x.note||''};
-    const old=k.acc.findIndex(z=>z.user===a.user&&(z.co===a.co||z.label===a.label));if(old>=0){k.acc[old]={...k.acc[old],...a};nUpd++}else{k.acc.push(a);nAcc++}}
+    if(!a.user&&k.acc.some(z=>(z.co===a.co||z.label===a.label)&&z.user))continue;const old=k.acc.findIndex(z=>z.user===a.user&&(z.co===a.co||z.label===a.label));if(old>=0){k.acc[old]={...k.acc[old],...a};nUpd++}else{k.acc.push(a);nAcc++}}
   for(const c of by.values())await save('clients',c,true);
   render();return {nNew,nAcc,nUpd}}
 function accImportPreview(j,m){
@@ -6527,6 +6527,23 @@ function accImportPreview(j,m){
   <button class="btn pri" id="accGo">Aggiungi gli accessi</button>`;
   $('#accGo').onclick=async()=>{const b=$('#accGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}b.textContent='Salvo…';
     try{const r=await accApply(P);closeModal();toast(r.nAcc+' accessi aggiunti'+(r.nUpd?', '+r.nUpd+' aggiornati':'')+(r.nNew?', '+r.nNew+' contatti nuovi':''))}catch(e){m.textContent='Non riuscito: '+(e.message||e)}}}
+
+/* ---------- tutti gli accessi del cliente (anche dei contatti nelle sedi) ---------- */
+function accAll(col,id){
+  const e=byId(col,id);if(!e)return;const cs=e.contacts||[],ss=e.sites||[];const R=[];
+  cs.forEach((k,i)=>(k.acc||[]).forEach((a,j)=>R.push({k,i,a,j,s:ss.find(x=>x.id===k.siteId)})));
+  R.sort((x,y)=>accCo(x.a).localeCompare(accCo(y.a),'it')||String(x.a.user||'').localeCompare(String(y.a.user||''),'it',{numeric:true}));
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" data-accall="${col}|${id}" style="width:min(820px,calc(100% - 24px))"><header><h3>🔑 Accessi configuratori · ${esc(e.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">${R.length} accessi, compresi quelli dei contatti spostati nelle Sedi / Magazzini. Restano solo nella tua app, non vengono stampati né esportati.</p>
+  ${R.length?`<div style="overflow:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr><th>Configuratore</th><th>Contatto</th><th>Sede</th><th>Utente</th><th>Password</th><th></th></tr></thead><tbody>${R.map(({k,i,a,j,s})=>{const key=accKey(col,id,i,j),sh=ui.accShow.has(key);return `<tr${k.gone?' style="opacity:.55"':''}><td><b>${esc(accCo(a))}</b>${a.role?'<div class="muted">'+esc(a.role)+'</div>':''}</td><td>${esc(k.name||'')}${k.gone?' <span class="pill">non più presente</span>':''}</td><td>${s?esc(s.name):'<span class="muted">principale</span>'}</td>
+    <td><span class="mono">${esc(a.user||'')||'<i class=muted>da inserire</i>'}</span>${a.user?` <button class="x" data-act="accCopy" data-k="${key}" data-w="user" title="Copia utente">⧉</button>`:''}</td>
+    <td><span class="mono">${a.pwd?(sh?esc(a.pwd):'••••••'):'<i class=muted>da inserire</i>'}</span>${a.pwd?` <button class="x" data-act="accEye" data-k="${key}" title="${sh?'Nascondi':'Mostra'}">${sh?'🙈':'👁'}</button><button class="x" data-act="accCopy" data-k="${key}" data-w="pwd" title="Copia password">⧉</button>`:''}</td>
+    <td style="white-space:nowrap">${a.url?`<a class="btn sm" href="${esc(/^https?:/i.test(a.url)?a.url:'https://'+a.url)}" target="_blank" rel="noopener">Apri</a> `:''}<button class="btn sm" data-act="accOpen" data-col="${col}" data-id="${id}" data-i="${i}">Modifica</button></td></tr>`}).join('')}</tbody></table></div>`:'<p>Nessun accesso registrato per questo cliente.</p>'}
+  <footer><button class="btn" data-act="closeModal">Chiudi</button></footer></div>`}
+ACT.accAll=d=>accAll(d.col,d.id);
+{const _eye=ACT.accEye;ACT.accEye=d=>{const sh=$('#modal .sheet[data-accall]');if(sh){ui.accShow.has(d.k)?ui.accShow.delete(d.k):ui.accShow.add(d.k);const [c,i]=sh.dataset.accall.split('|');accAll(c,i);return}_eye(d)}}
+{const _cs=contactsSec;contactsSec=function(col,e){const h=_cs(col,e),n=(e.contacts||[]).reduce((t,k)=>t+(k.acc||[]).length,0);if(!n)return h;
+  return h.replace('<h3>Contatti di riferimento</h3>',`<h3>Contatti di riferimento</h3><button class="btn sm" data-act="accAll" data-col="${col}" data-id="${e.id}" style="margin-left:8px;font-size:11.5px" title="Tutti gli accessi ai configuratori, anche dei contatti nelle sedi">🔑 Accessi (${n})</button>`)}}
 
 /* ---------- import sedi/filiali di un cliente (kind:'sites') con assegnazione automatica dei contatti ---------- */
 const sNorm=t=>' '+String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';
@@ -6671,11 +6688,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 30/11/2026 · 47'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 30/11/2026 · 48'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 47</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 48</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
