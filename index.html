@@ -326,7 +326,7 @@ const LINK_F=[{k:'code',label:'Cod. Cliente presso questa azienda',ph:'es. C0012
 const COMPANY_F=[
   {k:'name',label:'Nome azienda',full:true},{k:'address',label:'Indirizzo',full:true},{k:'zip',label:'CAP'},{k:'city',label:'Città'},{k:'prov',label:'Provincia'},
   {k:'vat',label:'Partita IVA'},{k:'phone',label:'Telefono',type:'tel'},{k:'email',label:'Email',type:'email'},{k:'web',label:'Sito web'},
-  {k:'commission',label:'Provvigione %',type:'number'},{k:'notes',label:'Note (area, codice agente, condizioni…)',type:'textarea',full:true},{k:'logo',label:'Logo (compare a sinistra nel preventivo)',type:'image',full:true},{k:'rmLogo',label:'Logo',type:'select',opts:[['','Mantieni quello attuale'],['1','Rimuovi il logo']],full:true},{k:'headText',label:'Testo da mostrare in intestazione (facoltativo)',type:'textarea',rows:2,full:true,ph:'es. nome commerciale, slogan, recapiti…'}];
+  {k:'commission',label:'Provvigione %',type:'number'},{k:'notes',label:'Note (area, codice agente, condizioni…)',type:'textarea',full:true},{k:'logo',label:'Logo (compare a sinistra nel preventivo)',type:'image',full:true},{k:'rmLogo',label:'Logo',type:'select',opts:[['','Mantieni quello attuale'],['1','Rimuovi il logo']],full:true},{k:'headText',label:'Scritta sotto il tuo logo nei preventivi e ordini (facoltativo)',type:'textarea',rows:2,full:true,ph:'es. nome commerciale, slogan, recapiti…'}];
 function companyList(){
   const q=QL(),L=S.companies.filter(c=>match(c,q,['name','city','email','phone'])).sort((a,b)=>a.name.localeCompare(b.name,'it'));
   if(!S.companies.length)return `<div class="empty"><h3>Nessuna azienda</h3><span>Aggiungi le aziende che rappresenti, poi carica il loro listino.</span><button class="btn pri" data-act="newCompany">Nuova azienda</button></div>`;
@@ -1180,7 +1180,7 @@ const logoSrc=o=>o&&o.logoId?blobSrc(o.logoId):((o&&o.logo)||'');
 function resizeLogo(file,max){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*r));c.height=Math.max(1,Math.round(img.height*r));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('img')),'image/png')};img.onerror=()=>rej(new Error('img'));img.src=u})}
 async function storeLogo(file){const b=await resizeLogo(file,600);if(ASSETS){try{const r=await ASSETS.upload(b,{type:'image/png'});return {logoId:r.id}}catch(e){}}return {logo:await blobToData(b)}}
 async function withLogo(base,o){const {logo,rmLogo,...rest}=o;const c={...base,...rest};if(rmLogo==='1'){delete c.logo;delete c.logoId}if(logo){try{const p=await storeLogo(logo);delete c.logo;delete c.logoId;Object.assign(c,p)}catch(e){toast('Logo non valido')}}return c}
-const ME_F=[{k:'name',label:'La tua azienda / ragione sociale',full:true},{k:'address',label:'Indirizzo',full:true},{k:'zip',label:'CAP'},{k:'city',label:'Città'},{k:'prov',label:'Provincia'},{k:'vat',label:'Partita IVA'},{k:'phone',label:'Telefono',type:'tel'},{k:'email',label:'Email',type:'email'},{k:'web',label:'Sito web'},{k:'footer',label:'Piè di pagina del preventivo (IBAN, condizioni di vendita…)',type:'textarea',full:true},{k:'logo',label:'Il tuo logo',type:'image',full:true},{k:'rmLogo',label:'Logo',type:'select',opts:[['','Mantieni quello attuale'],['1','Rimuovi il logo']],full:true},{k:'headText',label:'Testo da mostrare in intestazione (facoltativo)',type:'textarea',rows:2,full:true,ph:'es. nome commerciale, slogan, recapiti…'}];
+const ME_F=[{k:'name',label:'La tua azienda / ragione sociale',full:true},{k:'address',label:'Indirizzo',full:true},{k:'zip',label:'CAP'},{k:'city',label:'Città'},{k:'prov',label:'Provincia'},{k:'vat',label:'Partita IVA'},{k:'phone',label:'Telefono',type:'tel'},{k:'email',label:'Email',type:'email'},{k:'web',label:'Sito web'},{k:'footer',label:'Piè di pagina del preventivo (IBAN, condizioni di vendita…)',type:'textarea',full:true},{k:'logo',label:'Il tuo logo',type:'image',full:true},{k:'rmLogo',label:'Logo',type:'select',opts:[['','Mantieni quello attuale'],['1','Rimuovi il logo']],full:true},{k:'headText',label:'Scritta sotto il tuo logo nei preventivi e ordini (facoltativo)',type:'textarea',rows:2,full:true,ph:'es. nome commerciale, slogan, recapiti…'}];
 Object.assign(ACT,{
   editMe:()=>{const me=ME();openForm('La mia azienda · carta intestata',ME_F,{...me,rmLogo:'',_img:logoSrc(me)},async o=>{const d=await withLogo({...me,id:'me'},o);await save('settings',d)},'Questi dati e il tuo logo compaiono a destra nell\'intestazione dei preventivi. Il logo dell\'azienda rappresentata va nella sua scheda, e compare a sinistra.')},
   newCompany:()=>openForm('Nuova azienda',COMPANY_F,{},async o=>{const c=await withLogo({id:uid(),contacts:[]},o);await save('companies',c,true);ui.view='aziende';ui.sel=c.id;ui.q='';render()}),
@@ -4874,7 +4874,7 @@ function mqEditor(q){MQCUR=q.tpl;
   <div class="dhead"><div class="t"><h2>${ord?'Ordine':'Preventivo'} ${esc(q.number)} · ${esc(T.name)}</h2><span class="muted">${esc(co?co.name:'Antamatic')}${ord?' · '+esc(mqVLabel(vs[0])):''}</span></div>
   <div class="acts"><select data-mqs="status" aria-label="Stato">${(ord?ORD_ST:QST).map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="btn pri" data-act="mqOut">📄 PDF / Excel / Invia</button>${ord?'':`<button class="btn" data-act="mqToOrder">Trasforma in ordine</button>`}<button class="btn" data-act="toggleWide">${ui.wide?'Mostra menu':'Allarga schermata'}</button><button class="btn" data-act="mqCopy">Duplica</button><button class="btn ghost danger" data-act="mqDel">Elimina</button></div></div>
   <section class="sec"><header><h3>Cliente</h3>${cl?`<button class="btn sm" data-act="mqChClient">Cambia cliente</button>`:`<button class="btn sm pri" data-act="mqChClient">Scegli cliente</button>`}</header>
-   <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><img src="${MQ_DIR}logo_antamatic.png" alt="Antamatic" style="height:44px;background:#fff;border-radius:6px;padding:3px">${cl&&logoSrc(cl)?`<img src="${esc(logoSrc(cl))}" alt="Logo cliente" style="height:44px;background:#fff;border-radius:6px;padding:3px">`:`<span class="muted">${cl?'Il cliente non ha un logo: aggiungilo dalla sua scheda (Modifica → logo, anche incollandolo).':''}</span>`}</div>
+   <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><img src="${MQ_DIR}logo_antamatic.png" alt="Antamatic" style="height:44px;background:#fff;border-radius:6px;padding:3px">${typeof ME==='function'&&ME()&&logoSrc(ME())?`<img src="${esc(logoSrc(ME()))}" alt="Il mio logo" style="height:44px;background:#fff;border-radius:6px;padding:3px">`:''}${cl&&logoSrc(cl)?`<img src="${esc(logoSrc(cl))}" alt="Logo cliente" style="height:44px;background:#fff;border-radius:6px;padding:3px">`:`<span class="muted">${cl?'Il cliente non ha un logo: aggiungilo dalla sua scheda (Modifica → logo, anche incollandolo).':''}</span>`}</div>
    <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <label class="fld"><span>Azienda</span><input value="${esc(hv.az)}" ${cl?'readonly':''} data-mqh="clientName"></label>${f('phone','Telefono',q.h.phone)}<label class="fld"><span>Data</span><input type="date" data-mqd="date" value="${esc(q.date)}"></label>
     <label class="fld"><span>Indirizzo</span><input value="${esc(hv.addr)}" readonly></label>${f('email','e-mail',q.h.email)}<label class="fld"><span>Richiesta</span>${ord?'<input value="Ordine" readonly>':`<select data-mqh="rich">${['Preventivo','Ordine'].map(x=>`<option ${q.h.rich===x?'selected':''}>${x}</option>`).join('')}</select>`}</label>
@@ -5097,6 +5097,7 @@ async function mqAssets(q){
   const cl=mqClient(q),A={};
   A.logo=await mqToPng(MQ_DIR+'logo_antamatic.png');
   A.client=cl&&logoSrc(cl)?await mqToPng(await toDataUri(logoSrc(cl))).catch(()=>null):null;
+  {const me=typeof ME==='function'&&ME();A.me=me&&logoSrc(me)?await mqToPng(await toDataUri(logoSrc(me))).catch(()=>null):null}
   A.colori=await mqToPng(MQ_DIR+'colori.jpg');
   return A;
 }
@@ -5116,7 +5117,7 @@ function mqPageHtml(q,v,A){
     n++;return `<tr><td>${n}</td><td>${cell(r.tip)}</td>${T.cols.map(c=>`<td>${cell(r[c[0]])}</td>`).join('')}<td>${cell(mqModelTxt(r))}</td><td>${cell(mqCodeV(r,v))}</td><td>${cell(r.qty)}</td><td class="r">${p?eurp(p):''}</td><td class="r">${tot?eur(tot):''}</td></tr>`}).join('');
   const empty=Math.max(0,4-(q.rows||[]).length);const pad=Array.from({length:empty},()=>'<tr>'+'<td>&nbsp;</td>'.repeat(nc+7)+'</tr>').join('');
   const inf=(l,x)=>`<td class="lb">${l}</td><td class="vl">${cell(x)}</td>`;
-  return `<div class="pg"><div class="hd"><img class="lg" src="${A.logo.url}"><div class="ti">${cell(T.title)}${q.kind==='ordine'?' · ORDINE':''}</div>${A.client?`<img class="lg r" src="${A.client.url}">`:'<span></span>'}</div>
+  return `<div class="pg"><div class="hd"><div class="lgs"><img class="lg" src="${A.logo.url}">${A.me?`<img class="lg me" src="${A.me.url}">`:''}</div><div class="ti">${cell(T.title)}${q.kind==='ordine'?' · ORDINE':''}</div>${A.client?`<img class="lg r" src="${A.client.url}">`:'<span></span>'}</div>
   <table class="inf"><tr>${inf('Azienda',hv.az)}${inf('Telefono',hv.phone)}${inf('Data',hv.date)}</tr><tr>${inf('Indirizzo',hv.addr)}${inf('e-mail',hv.email)}${inf('Richiesta',hv.rich+' n. '+q.number)}</tr><tr>${inf('P.Iva',hv.vat)}${inf('Persona di contatto',hv.contact)}${inf('Rif. Cantiere',hv.cant)}</tr></table>
   <table class="rq"><thead><tr><th rowspan="2"></th><th rowspan="2">tipologia di apertura (${Object.keys(T.tips).join('-')})</th><th colspan="${nc}">dimensioni (mm)</th><th colspan="3">prodotto</th><th rowspan="2">Prezzo Unitario</th><th rowspan="2">TOTALE</th></tr>
   <tr>${T.cols.map(c=>`<th>${esc(c[2])}</th>`).join('')}<th>modello</th><th>codice</th><th>quantità</th></tr></thead><tbody>${rows}${pad}</tbody></table>
@@ -5125,7 +5126,7 @@ function mqPageHtml(q,v,A){
   <div class="no">${mqNotesHtml(q)}</div></div>`;
 }
 const MQ_CSS=`.pg{width:1123px;min-height:794px;box-sizing:border-box;padding:26px 30px;background:#fff;color:#111;font:11px Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:7px}
-.hd{display:grid;grid-template-columns:200px 1fr 200px;align-items:center;gap:10px}.lg{max-height:62px;max-width:200px;object-fit:contain}.lg.r{justify-self:end}.ti{text-align:center;font:bold 20px Arial;letter-spacing:.02em}
+.hd{display:grid;grid-template-columns:330px 1fr 200px;align-items:center;gap:10px}.lgs{display:flex;align-items:center;gap:12px}.lgs .lg{max-width:160px}.lgs .lg.me{max-height:58px}.lg{max-height:62px;max-width:200px;object-fit:contain}.lg.r{justify-self:end}.ti{text-align:center;font:bold 20px Arial;letter-spacing:.02em}
 table{border-collapse:collapse;width:100%}.inf td{border:1px solid #999;padding:4px 6px;height:18px}.inf .lb{background:#eef0f0;font-weight:bold;width:9%;white-space:nowrap}.inf .vl{width:24%}
 .rq th{border:1px solid #777;background:#e8eceb;font-size:9.5px;padding:3px;text-align:center;font-weight:bold}.rq td{border:1px solid #999;padding:4px 3px;text-align:center;height:17px;font-size:11px}.rq td.l{text-align:left}.rq td.r{text-align:right;white-space:nowrap}
 .nt{font-weight:bold;font-size:11px}.op{font-weight:bold;font-size:11.5px;border:1px solid #999;padding:5px 8px;background:#f4f6f5}.bt{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}.col img{width:100%;max-width:560px}.vr{font-weight:bold;font-size:13px;margin-top:4px}
@@ -5212,6 +5213,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
   const quotePage=v=>{
     const r0=R;heights[R]=42;put(R,0,T.title+(q.kind==='ordine'?' · ORDINE':''),1);mg(R,0,R,nc+1);
     {let h=52,w=Math.round(h*A.logo.w/A.logo.h);if(w>230){w=230;h=Math.round(w*A.logo.h/A.logo.w)}pic(R,cM,A.logo,w,h,'png')}
+    if(A.me){let h=48,w=Math.round(h*A.me.w/A.me.h);if(w>170){w=170;h=Math.round(w*A.me.h/A.me.w)}pic(R,0,A.me,w,h,'png')}
     if(A.client){const h=48,w=Math.min(170,Math.round(h*A.client.w/A.client.h));pic(R,cP,A.client,w,Math.round(w*A.client.h/A.client.w),'png')}
     R+=1;
     const info=[['Azienda',hv.az,'Telefono',hv.phone,'Data',hv.date],['Indirizzo',hv.addr,'e-mail',hv.email,'Richiesta',hv.rich+' n. '+q.number],['P.Iva',hv.vat,'Persona di contatto',hv.contact,'Rif. Cantiere',hv.cant]];
@@ -6773,6 +6775,31 @@ mqNkRows=function(q){const k=_mqNkRowsA(q),R=mqAutoRaw(q);if(!R.length)return k;
     return h.replace('<div style="','<div title="Riga automatica" style="border-left:3px solid var(--accent);padding-left:6px;')}).join('');
   return (k||`<div class="muted" style="font-size:12px;margin:4px 0">Note automatiche (si aggiornano da sole; se le modifichi resta il tuo testo):</div>`)+rows};
 
+/* ---------- preventivi e ordini normali: il mio logo con sotto la scritta ---------- */
+const meTxt=q=>q&&q.meText!=null?q.meText:(ME().headText||'');
+const meSt=q=>({s:10,c:'#111111',b:true,...(ME().headSt||{}),...((q&&q.meSt)||{})});
+const _paperBodyMe=paperBody;
+paperBody=function(q,logos){const h=_paperBodyMe(q,logos),a=h.indexOf('<div class="blk r">');if(a<0)return h;const b=h.indexOf('<div class="nm">',a);if(b<0)return h;
+  const seg=h.slice(a+19,b),img=(seg.match(/<img class="lg"[^>]*>/)||[''])[0],t=meTxt(q),st=meSt(q);
+  const ht=t.trim()?`<div class="ht" style="font-size:${num(st.s)||10}pt;color:${esc(st.c)};font-weight:${st.b?700:400};margin-top:1.5mm">${esc(t)}</div>`:'';
+  return h.slice(0,a+19)+img+ht+h.slice(b)};
+const _quoteEditorMe=quoteEditor;
+quoteEditor=function(q){const h=_quoteEditorMe(q),me=ME(),src=logoSrc(me),t=meTxt(q),st=meSt(q),own=q.meText!=null||!!q.meSt;
+  const sec=`<section class="sec"><header><h3>Il mio logo e scritta</h3></header>
+   <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">${src?`<img src="${esc(src)}" alt="Il mio logo" style="height:54px;max-width:180px;object-fit:contain;background:#fff;border-radius:6px;padding:3px">`:`<span class="muted">Nessun logo: caricalo da <button class="btn sm" data-act="editMe">La mia azienda</button></span>`}
+   <label class="fld" style="flex:1;min-width:220px;margin:0"><span>Scritta sotto il logo (in questo ${isOrd(q)?'ordine':'preventivo'})</span><textarea data-qme="t" rows="2" placeholder="es. Agente di commercio · Marche e Abruzzo">${esc(t)}</textarea></label></div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px" class="muted">grandezza <input type="number" data-qme="s" min="7" max="24" value="${esc(st.s)}" style="width:58px"> colore <input type="color" data-qme="c" value="${esc(st.c)}" style="width:40px;padding:0;height:30px"> <label style="display:flex;gap:3px;align-items:center"><input type="checkbox" data-qme="b" ${st.b?'checked':''}><b>G</b></label>
+   <button class="btn sm" data-act="meTxtDef" title="La scritta e lo stile diventano quelli di tutti i nuovi preventivi e ordini">Usa per tutti</button>${own?`<button class="btn sm" data-act="meTxtReset" title="Torna alla scritta di La mia azienda">↺ Predefinita</button>`:''}</div></section>`;
+  const k=h.indexOf('<h3>Cliente e azienda</h3>');if(k<0)return h+sec;const e=h.indexOf('</section>',k);return e<0?h+sec:h.slice(0,e+10)+sec+h.slice(e+10)};
+function meSet(t){if(!t.dataset||!t.dataset.qme)return;const q=Q();if(!q)return;const k=t.dataset.qme;
+  if(k==='t')q.meText=t.value;else q.meSt={...meSt(q),[k]:k==='b'?t.checked:k==='s'?(num(t.value)||10):t.value};
+  clearTimeout(meSet.tm);meSet.tm=setTimeout(()=>save('quotes',q,true),400)}
+document.addEventListener('input',e=>meSet(e.target));document.addEventListener('change',e=>meSet(e.target));
+Object.assign(ACT,{
+  meTxtDef:async()=>{const q=Q();if(!q)return;await save('settings',{...ME(),id:'me',headText:meTxt(q),headSt:meSt(q)},true);delete q.meText;delete q.meSt;await save('quotes',q,true);render();toast('Scritta salvata in La mia azienda: vale per tutti i preventivi e ordini')},
+  meTxtReset:async()=>{const q=Q();if(!q)return;delete q.meText;delete q.meSt;await save('quotes',q,true);render()}
+});
+
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
 ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
@@ -6857,11 +6884,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 01/12/2026 · 53'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 01/12/2026 · 55'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 53</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 55</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
