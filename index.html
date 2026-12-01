@@ -6864,7 +6864,8 @@ async function cxApply(j,P){
     for(const x of o.contacts||[]){if(x.email&&[...c.contacts].some(y=>String(y.email||'').toLowerCase()===x.email.toLowerCase()||String(y.emailPers||'').toLowerCase()===x.email.toLowerCase()))continue;c.contacts.push({...x,emailPers:'',phone:'',mobile:'',notes:''})}
     await save('clients',c,true);old?r.upd++:r.nw++;
     if((o.rows||[]).length){const pl=ensurePl(c.id,co.id),codes=new Set(o.rows.map(x=>nrm(x.code)));
-      await save('plists',{...pl,rows:[...(pl.rows||[]).filter(x=>!codes.has(nrm(x.code))),...o.rows.map(x=>({...x}))]},true);r.rows+=o.rows.length}
+      const cm=String(o.notes||'').match(/Conferma di riferimento: (\S+) del (\d\d\/\d\d\/\d{4})/),cd=cm?pdIso(cm[2]):pdToday(),cs=cm?'Conferma '+cm[1]:'Import conferme '+(j.title||'');
+      await save('plists',{...pl,rows:[...(pl.rows||[]).filter(x=>!codes.has(nrm(x.code))),...o.rows.map(x=>({...x,cd,cs}))]},true);r.rows+=o.rows.length}
     if(++k%20===0)odStatus('Importo clienti: '+k+'/'+P.length)}
   render();return r}
 document.head.insertAdjacentHTML('beforeend','<style>tr.cxn td:first-child{border-left:3px solid var(--bad)}tr.cxs td:first-child{border-left:3px solid var(--warn)}</style>');
@@ -6886,6 +6887,45 @@ const mqDiscDoc=q=>q.priceMode==='netto'&&q.showDisc&&String(q.disc||'').trim()?
 LINK_F.splice(2,0,{k:'confDisc',label:'Sconti applicati nelle conferme (tra parentesi)',ph:'es. 49,4% (45+8), 50%'});
 {const _lc=linkCard;linkCard=function(c,L){let h=_lc(c,L);if(!h||!L.confDisc)return h;
   return h.replace(/(<span class="chip">Sconto base <b>[^<]*<\/b>)/,`$1 <span class="muted">(conferme: ${esc(L.confDisc)})</span>`)}}
+
+/* ---------- listino personalizzato: data di conferma / caricamento (solo a schermo) ---------- */
+const pdToday=()=>new Date().toISOString().slice(0,10);
+const pdIso=s=>{s=String(s||'');let m=s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');m=s.match(/^\d{4}-\d\d-\d\d/);return m?m[0]:''};
+const pdStamp=(r,d,src,price)=>{r.cd=d||pdToday();r.cs=src||'';if(price!=null&&price!=='')r.cp=num(price);else delete r.cp;return r};
+function pdCell(r){if(!r.cd)return '<span class="muted">—</span>';const net=plNet(r),diff=r.cp!=null&&r.cp>0&&Math.abs(r.cp-net)>0.00005;
+  return `<span style="white-space:nowrap">${fdate(r.cd)}</span>${r.cs?`<div class="muted" style="font-size:11px;line-height:1.2">${esc(r.cs)}</div>`:''}${diff?`<div style="font-size:11px;color:var(--warn)" title="Prezzo netto della conferma diverso da quello del listino personalizzato">⚠ in conferma ${eurp(r.cp)}</div>`:''}`}
+{const _pv=plistView;plistView=function(){let h=_pv();if(!ui.pl)return h;const P=getPl(ui.pl.clientId,ui.pl.companyId),rows=(P&&P.rows)||[];
+  h=h.replace('<th class="num">Prezzo netto finale</th>','<th class="num">Prezzo netto finale</th><th title="Lo vedi solo tu: non va in stampa né in Excel">Confermato / caricato</th>');
+  h=h.replace(/(<td class="num net" id="plnet_(\d+)">[\s\S]*?<\/td>)/g,(m,a,i)=>a+`<td style="min-width:110px">${rows[+i]?pdCell(rows[+i]):''}</td>`);
+  return h.replace('colspan="10"','colspan="11"')}}
+{const _go=ACT.plGo;ACT.plGo=d=>{(PI.rows||[]).forEach(r=>{if(!r.cd)pdStamp(r,pdToday(),'Import Excel'+(PI.fname?' · '+PI.fname:''))});_go(d)}}
+{const _add=ACT.plAdd;ACT.plAdd=d=>{_add(d);const P=ui.pl&&getPl(ui.pl.clientId,ui.pl.companyId);if(P&&P.rows.length){const r=P.rows[P.rows.length-1];if(!r.cd){pdStamp(r,pdToday(),'Inserito a mano');save('plists',P,true)}}}}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.in!=='plc'||!/^(price|sc1|sc2|gift|qty|code)$/.test(t.dataset.f))return;
+  const P=ui.pl&&getPl(ui.pl.clientId,ui.pl.companyId),r=P&&P.rows[+t.dataset.i];if(!r)return;pdStamp(r,pdToday(),'Modificato a mano');
+  clearTimeout(pdStamp.tm);pdStamp.tm=setTimeout(()=>save('plists',P,true),700)});
+/* ogni conferma d'ordine caricata aggiorna data, n. conferma e prezzo delle righe del listino personalizzato con lo stesso articolo */
+async function pdFromDocs(co,docs){let n=0;
+  for(const d of docs){const cid=d.cid&&d.cid!=='new'&&byId('clients',d.cid)?d.cid:((S.clients.find(c=>mzN(c.name)===mzN(d.client))||{}).id);if(!cid)continue;
+    const P=getPl(cid,co.id);if(!P||!(P.rows||[]).length)continue;let ch=false;
+    for(const r of d.rows||[]){const k=nrm(r.code);if(!k)continue;P.rows.forEach(x=>{if(nrm(x.code)===k&&(!x.cd||pdIso(d.date)>=x.cd)){pdStamp(x,pdIso(d.date),'Conferma '+d.no,r.price);ch=true;n++}})}
+    if(ch)await save('plists',P,true)}
+  return n}
+{const _sv=svGo;svGo=async function(){const co=svEx(),docs=(SV.docs||[]).filter(d=>d.inc).map(d=>({...d}));await _sv();if(co){const n=await pdFromDocs(co,docs);if(n)toast(n+' righe del listino personalizzato aggiornate con la data della conferma')}}}
+ACT.svGo=()=>svGo();
+/* nelle condizioni del cliente: data dell'ultimo aggiornamento del listino personalizzato */
+{const _lc=linkCard;linkCard=function(c,L){const h=_lc(c,L);const P=getPl(c.id,L.companyId),ds=((P&&P.rows)||[]).map(r=>r.cd).filter(Boolean).sort();
+  return ds.length?h.replace(/(Listino personalizzato \(\d+ righe\))/,`$1 · agg. ${fdate(ds[ds.length-1])}`):h}}
+/* ---------- invio listini ufficiali: copia le scelte di un'azienda sulle altre ---------- */
+{const _ls=lsSection;lsSection=function(c){const h=_ls(c);if(!h||(c.links||[]).filter(l=>byId('companies',l.companyId)).length<2)return h;
+  return h.replace(/(<h4>[^<]*<\/h4>)(<div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="flex:none" data-lsend="([^|"]+)\|([^"]+)")/g,(m,h4,rest,cid,co)=>h4+`<button class="btn sm" data-act="lsCopy" data-id="${cid}" data-co="${co}" title="Copia queste scelte (listini, cataloghi, email) sulle altre aziende del cliente" style="margin-left:6px">⧉ Copia su…</button>`+rest)}}
+ACT.lsCopy=d=>{const c=byId('clients',d.id),src=c.links.find(l=>l.companyId===d.co),oth=c.links.filter(l=>l.companyId!==d.co&&byId('companies',l.companyId));
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(520px,calc(100% - 24px))"><header><h3>Copia le scelte di ${esc(byId('companies',d.co).name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">Copio «riceve i listini», «riceve i cataloghi» e gli indirizzi email spuntati su:</p>
+  ${oth.map(l=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" style="flex:none" data-lscp="${l.companyId}" checked> ${esc(byId('companies',l.companyId).name)}</label>`).join('')}
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" data-act="lsCopyGo" data-id="${c.id}" data-co="${d.co}">Copia</button></footer></div>`;
+  void src};
+ACT.lsCopyGo=async d=>{const c=byId('clients',d.id),src=c.links.find(l=>l.companyId===d.co),to=[...document.querySelectorAll('#modal [data-lscp]:checked')].map(x=>x.dataset.lscp);if(!to.length)return closeModal();
+  await save('clients',{...c,links:c.links.map(l=>to.includes(l.companyId)?{...l,sendOff:!!src.sendOff,catOff:!!src.catOff,mailsOff:[...(src.mailsOff||[])]}:l)});closeModal();render();toast('Scelte copiate su '+to.length+(to.length>1?' aziende':' azienda'))};
 
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
@@ -6971,11 +7011,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 01/12/2026 · 57'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 01/12/2026 · 58'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 57</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 58</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
