@@ -6814,7 +6814,7 @@ function cxPlan(j){
   const cls=S.clients;
   return (j.clients||[]).map(o=>{
     let c=null,how='';
-    if(co)c=cls.find(x=>(x.links||[]).some(l=>l.companyId===co.id&&String(l.code||'')===String(o.link.code))),how=c?'codice cliente':'';
+    if(co&&String(o.link.code||'').trim())c=cls.find(x=>(x.links||[]).some(l=>l.companyId===co.id&&String(l.code||'').trim()===String(o.link.code).trim())),how=c?'codice cliente':'';
     const v=cxVat(o.vat);if(!c&&v){c=cls.find(x=>cxVat(x.vat)===v);how=c?'P.IVA':''}
     const vok=x=>!(v&&cxVat(x.vat)&&cxVat(x.vat)!==v);
     if(!c){c=cls.find(x=>vok(x)&&o.names.some(n=>mzN(n)===mzN(x.name)));how=c?'ragione sociale':''}
@@ -6828,7 +6828,7 @@ function cxPlan(j){
     return {o,c,how,cand,diff,act:c?c.id:'new'}});
 }
 function cxRow(p,i){const o=p.o,opts=[...(p.c?[[p.c.id,'✔ '+p.c.name+' ('+p.how+')']]:[]),...p.cand.map(x=>[x.id,'? '+x.name+(x.city?' · '+x.city:'')]),['new','+ Crea nuova scheda'],['skip','✕ Salta']];
-  return `<tr data-cxr="${i}" class="${p.c?(p.how==='nome simile'?'cxs':''):'cxn'}"><td><b>${esc(o.name)}</b><div class="muted">cod. ${esc(o.link.code)} · ${esc([o.city,o.vat].filter(Boolean).join(' · '))}${o.verify?' · <span style="color:var(--warn)">da verificare</span>':''}</div></td>
+  return `<tr data-cxr="${i}" class="${p.c?(p.how==='nome simile'?'cxs':''):'cxn'}"><td><b>${esc(o.name)}</b><div class="muted">${o.link.code?'cod. '+esc(o.link.code)+' · ':''}${esc([o.city,o.vat].filter(Boolean).join(' · '))}${o.verify?' · <span style="color:var(--warn)">da verificare</span>':''}</div></td>
    <td><select data-cxa="${i}" style="max-width:280px">${opts.map(([v,t])=>`<option value="${esc(v)}" ${p.act===v?'selected':''}>${esc(t)}</option>`).join('')}</select>${p.diff.length?`<div class="muted" style="font-size:11.5px">nella tua scheda ${p.diff.map(k=>({address:'indirizzo',city:'città',vat:'P.IVA'})[k]).join(', ')} divers${p.diff.length>1?'i':'o'}: restano i tuoi, quelli della conferma vanno nelle note</div>`:''}</td>
    <td class="muted" style="font-size:11.5px">${[o.link.discount?'sconto '+esc(o.link.discount):'',o.link.obs?esc(o.link.obs):'',o.link.extra?'extra '+esc(o.link.extra)+'%':'',o.rows.length?o.rows.length+' prezzi':'',o.sites.length?o.sites.length+' dest.':''].filter(Boolean).join(' · ')}</td></tr>`}
 function cxPreview(j,m){
@@ -7136,11 +7136,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 01/12/2026 · 60'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 01/12/2026 · 61'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 60</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 61</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
