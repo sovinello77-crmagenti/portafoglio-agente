@@ -1095,7 +1095,7 @@ function lineRow(q,l,i){
   return `<tr><td style="width:56px">${it?thumb(it):''}</td>
   <td><input class="mono c" id="lc_${i}" data-ch="lineCode" data-i="${i}" value="${esc(l.code||'')}" placeholder="codice" aria-label="Codice articolo"></td>
   <td>${free?`<input data-in="line" data-i="${i}" data-f="name" value="${esc(l.name||'')}" placeholder="Descrizione riga libera" style="min-width:200px">`:`<b>${esc(l.name)}</b>`}${l.note?`<div ${l.warn?'style="color:var(--warn);font-weight:500"':'class="muted"'}>${esc(l.note)}</div>`:''}${(()=>{const t=(l.itemId||l.pl)?plTiers(clientIdOf(q),q.companyId,l.code):'';return t?`<div class="muted">Scaglioni: ${esc(t)}</div>`:''})()}${l.gift?`<div class="muted">Omaggio riservato: ${esc(l.gift)}</div>`:''}</td>
-  <td class="num">${inp('qty',l.qty,'q')}</td><td class="num">${inp('list',l.list||0,'p')}</td><td class="num">${inp('sc1',l.sc1,'s')}</td><td class="num">${inp('sc2',l.sc2,'s')}</td>
+  <td class="num">${inp('qty',l.qty,'q')}</td><td class="num">${inp('list',l.list||0,'p')}</td><td class="num">${inp('sc1',l.sc1,'s')}</td><td class="num">${inp('sc2',l.sc2,'s')}<div class="muted" id="eq_${i}" title="Sconto complessivo SC1+SC2">${eqTxt(l)?'('+eqTxt(l)+')':''}</div></td>
   <td class="num">${inp('om',l.om,'s')}<div class="muted" id="og_${i}">${omText(l)}</div></td>
   <td class="num"><input class="p" id="net_${i}" type="number" step="any" data-in="line" data-i="${i}" data-f="net" value="${fix5(l.net)}" aria-label="Prezzo netto"></td>
   <td class="num" id="lt_${i}"><b>${eur(num(l.qty)*num(l.net))}</b></td><td><button class="x" data-act="delLine" data-i="${i}" aria-label="Rimuovi riga">×</button></td></tr>`;
@@ -1221,15 +1221,15 @@ const PAPER_CSS=`.paper{background:#fff;color:#111;font:10pt/1.45 Arial,Helvetic
 .paper .cond{margin-top:5mm;font-size:9pt;break-inside:avoid}
 .paper .ft{margin-top:8mm;padding-top:3mm;border-top:.5pt solid #888;font-size:8pt;color:#444;text-align:center;white-space:pre-line}`;
 const fmtQ=v=>fmtQty(v);
-const Q_COLS=[['code','Articolo',0],['name','Descrizione',0],['qty','Qtà',1],['list','Prezzo',1],['sc1','SC 1',1],['sc2','SC 2',1],['om','Omaggio',1],['net','Netto finale',1],['tot','Totale',1]];
-const qShown=q=>Q_COLS.filter(c=>!(q.hide&&q.hide[c[0]]));
+const Q_COLS=[['code','Articolo',0],['name','Descrizione',0],['qty','Qtà',1],['list','Prezzo',1],['sc1','SC 1',1],['sc2','SC 2',1],['eq','Sconto tot.',1],['om','Omaggio',1],['net','Netto finale',1],['tot','Totale',1]];
+const qShown=q=>Q_COLS.filter(c=>c[0]==='eq'?!!(q.hide&&q.hide.eq===false):!(q.hide&&q.hide[c[0]]));
 function paperTable(q){
-  const cs=qShown(q),cell=(k,l)=>({code:()=>esc(l.code||''),name:()=>esc(l.name),qty:()=>esc(fmtQ(l.qty)),list:()=>eurp(l.list),sc1:()=>esc(sc(l.sc1)),sc2:()=>esc(sc(l.sc2)),om:()=>esc(sc(l.om)),net:()=>eurp(l.net),tot:()=>eur(num(l.qty)*num(l.net))}[k]());
+  const cs=qShown(q),cell=(k,l)=>({code:()=>esc(l.code||''),name:()=>esc(l.name),qty:()=>esc(fmtQ(l.qty)),list:()=>eurp(l.list),sc1:()=>esc(sc(l.sc1)),sc2:()=>esc(sc(l.sc2)),eq:()=>esc(eqTxt(l)),om:()=>esc(sc(l.om)),net:()=>eurp(l.net),tot:()=>eur(num(l.qty)*num(l.net))}[k]());
   if(!cs.length)return '';
   return `<table><thead><tr>${cs.map(c=>`<th${c[2]?' class="n"':''}>${c[1]}</th>`).join('')}</tr></thead><tbody>${q.lines.map(l=>`<tr>${cs.map(c=>`<td${c[2]?' class="n"':''}>${cell(c[0],l)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cs.length}">Nessun articolo.</td></tr>`}</tbody></table>`;
 }
 function qColsBar(q){
-  return `<div class="acts" style="gap:14px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><b>Voci da mostrare:</b><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="number" ${q.hide&&q.hide.number?'':'checked'}> <span>N. preventivo</span></label><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="dimp" ${q.hide&&q.hide.dimp?'':'checked'}> <span>Imponibile</span></label><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="dvat" ${q.hide&&q.hide.dvat?'':'checked'}> <span>IVA</span></label><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="dtot" ${q.hide&&q.hide.dtot?'':'checked'}> <span>Totale documento</span></label>${Q_COLS.map(c=>`<label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="${c[0]}" ${q.hide&&q.hide[c[0]]?'':'checked'}> <span>${c[1]}</span></label>`).join('')}<button class="btn sm" data-act="qColsAll">Mostra tutto</button><button class="btn sm" data-act="qColsNet">Solo prezzo netto</button></div>`;
+  return `<div class="acts" style="gap:14px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><b>Voci da mostrare:</b><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="number" ${q.hide&&q.hide.number?'':'checked'}> <span>N. preventivo</span></label><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="dimp" ${q.hide&&q.hide.dimp?'':'checked'}> <span>Imponibile</span></label><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="dvat" ${q.hide&&q.hide.dvat?'':'checked'}> <span>IVA</span></label><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="dtot" ${q.hide&&q.hide.dtot?'':'checked'}> <span>Totale documento</span></label>${Q_COLS.map(c=>`<label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-qcol="${c[0]}" ${(c[0]==='eq'?!(q.hide&&q.hide.eq===false):(q.hide&&q.hide[c[0]]))?'':'checked'}> <span>${c[1]}</span></label>`).join('')}<button class="btn sm" data-act="qColsAll">Mostra tutto</button><button class="btn sm" data-act="qColsNet">Solo prezzo netto</button></div>`;
 }
 function paperBody(q,logos){
   const co=byId('companies',q.companyId)||{},me=ME(),cl=byId('clients',clientIdOf(q))||{},T=qTotals(q);
@@ -1276,7 +1276,7 @@ ACT.addToQuote=d=>{
 
 <script>
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.qcol)return;const q=Q();if(!q)return;
-  q.hide=q.hide||{};if(t.checked)delete q.hide[t.dataset.qcol];else q.hide[t.dataset.qcol]=true;await save('quotes',q,true);render()});
+  q.hide=q.hide||{};if(t.dataset.qcol==='eq'){if(t.checked)q.hide.eq=false;else delete q.hide.eq}else if(t.checked)delete q.hide[t.dataset.qcol];else q.hide[t.dataset.qcol]=true;await save('quotes',q,true);render()});
 Object.assign(ACT,{
   qColsAll:async()=>{const q=Q();q.hide={};await save('quotes',q,true);render()},
   qColsNet:async()=>{const q=Q();q.hide={list:true,sc1:true,sc2:true,om:true};await save('quotes',q,true);render()}
@@ -5122,7 +5122,7 @@ function mqPageHtml(q,v,A){
   <table class="rq"><thead><tr><th rowspan="2"></th><th rowspan="2">tipologia di apertura (${Object.keys(T.tips).join('-')})</th><th colspan="${nc}">dimensioni (mm)</th><th colspan="3">prodotto</th><th rowspan="2">Prezzo Unitario</th><th rowspan="2">TOTALE</th></tr>
   <tr>${T.cols.map(c=>`<th>${esc(c[2])}</th>`).join('')}<th>modello</th><th>codice</th><th>quantità</th></tr></thead><tbody>${rows}${pad}</tbody></table>
   ${T.opts.length?`<div class="op">${esc(mqOptTxt(q))}</div>`:''}
-  <div class="bt"><div class="col">${T.noColori?'':`<img src="${A.colori.url}">`}<div class="vr">${cell(mqVLabel(v))}</div></div><div class="sum"><div>${cell(mqTraspTxt(q))}</div><div class="tt"><span>TOTALE:</span><span>${eur(mqTot(q,v))}</span></div><div class="pl">${q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA'}</div></div></div>
+  <div class="bt"><div class="col">${T.noColori?'':`<img src="${A.colori.url}">`}<div class="vr">${cell(mqVLabel(v))}</div></div><div class="sum"><div>${cell(mqTraspTxt(q))}</div><div class="tt"><span>TOTALE:</span><span>${eur(mqTot(q,v))}</span></div><div class="pl">${q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA'}${esc(typeof mqDiscDoc==='function'?mqDiscDoc(q):'')}</div></div></div>
   <div class="no">${mqNotesHtml(q)}</div></div>`;
 }
 const MQ_CSS=`.pg{width:1123px;min-height:794px;box-sizing:border-box;padding:26px 30px;background:#fff;color:#111;font:11px Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:7px}
@@ -5231,7 +5231,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
     /* sotto la tabella: versione e totali, poi NOTE a sinistra e colori a destra */
     put(R,1,mqVLabel(v),9);mg(R,1,R,nc+1);put(R,cM,mqTraspTxt(q),8);mg(R,cM,R,NC-1);R++;
     put(R,cM,'TOTALE:',9);mg(R,cM,R,cQ);put(R,cP,null,7,`SUM(${colL(cT)}${first+1}:${colL(cT)}${last+1})`);mg(R,cP,R,NC-1);R++;
-    put(R,cM,q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA',9);mg(R,cM,R,NC-1);R++;
+    put(R,cM,(q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA')+(typeof mqDiscDoc==='function'?mqDiscDoc(q):''),9);mg(R,cM,R,NC-1);R++;
     {const L=mqAllNotes(q),cw=330,ch=Math.round(cw*A.colori.h/A.colori.w);
       heights[R]=Math.min(409,Math.max(T.noColori?0:ch*0.75+8,20+L.reduce((t,n)=>t+n.s*1.35+3,0)));
       put(R,0,{rich:[{t:'NOTE:',b:1,sz:11,color:'111111',font:'Arial'},...L.map(n=>({t:'\n'+n.t,b:n.b?1:0,sz:n.s,color:String(n.c||'#111111').replace('#','').toUpperCase(),font:n.f}))]},10);for(let c=1;c<=nc+1;c++)put(R,c,'',10);mg(R,0,R,nc+1);
@@ -6800,6 +6800,93 @@ Object.assign(ACT,{
   meTxtReset:async()=>{const q=Q();if(!q)return;delete q.meText;delete q.meSt;await save('quotes',q,true);render()}
 });
 
+/* ---------- import condizioni cliente da conferme d'ordine (Monticelli, TOPP…): kind 'merge3' ---------- */
+LINK_F.splice(2,0,{k:'extra',label:'Sconto extra % (condizionato)',ph:'es. 2'},{k:'extraType',label:'Sconto extra: quando si applica',ph:'es. Ritiro merce, pagamento anticipato'});
+LINK_F.push({k:'conf',label:"Dati ricavati dalle conferme d'ordine",type:'textarea',full:true});
+{const _lc=linkCard;linkCard=function(c,L){let h=_lc(c,L);if(!h)return h;
+  if(L.extra)h=h.replace('<span class="chip">Sconto base',`<span class="chip">Sconto extra <b>${esc(L.extra)}%</b>${L.extraType?' · '+esc(L.extraType):''}</span><span class="chip">Sconto base`);
+  if(L.conf)h=h.replace(/(<div><button class="btn sm pri" data-act="plOpen")/,`<details class="muted" style="font-size:12.5px"><summary>📄 Dati dalle conferme d'ordine</summary><div style="white-space:pre-line;margin-top:4px">${esc(L.conf)}</div></details>$1`);
+  return h}}
+const cxAd=a=>mzN(String(a||'').replace(/^\s*(via|viale|v\.le|piazza|p\.za|contrada|c\.da|localita'?|loc\.?|strada|s\.s\.|zona ind\w*\.?)\s+/i,'')).slice(0,12);
+const cxVat=v=>{const s=mzVat(v);return /^\d{11}$|^[a-z]{6}\d\d[a-z]\d\d[a-z]\d{3}[a-z]$/.test(s)?s:''};
+function cxPlan(j){
+  const co=byId('companies',j.company.id)||S.companies.find(c=>mzCo(c.name)===mzCo(j.company.name))||null;
+  const cls=S.clients;
+  return (j.clients||[]).map(o=>{
+    let c=null,how='';
+    if(co)c=cls.find(x=>(x.links||[]).some(l=>l.companyId===co.id&&String(l.code||'')===String(o.link.code))),how=c?'codice cliente':'';
+    const v=cxVat(o.vat);if(!c&&v){c=cls.find(x=>cxVat(x.vat)===v);how=c?'P.IVA':''}
+    const vok=x=>!(v&&cxVat(x.vat)&&cxVat(x.vat)!==v);
+    if(!c){c=cls.find(x=>vok(x)&&o.names.some(n=>mzN(n)===mzN(x.name)));how=c?'ragione sociale':''}
+    if(!c){c=cls.find(x=>vok(x)&&o.names.some(n=>clKey(n)&&clKey(n)===clKey(x.name)));how=c?'nome simile':''}
+    let cand=[];
+    if(!c){const ks=o.names.map(clKey).filter(k=>k.length>=4);
+      cand=cls.filter(x=>{const k=clKey(x.name);return k.length>=4&&ks.some(q=>k.includes(q)||q.includes(k))}).slice(0,4);
+      if(!cand.length){const w=o.names.map(n=>(String(n).toLowerCase().match(/[a-zà-ù]{5,}/)||[''])[0]).filter(Boolean);
+        cand=cls.filter(x=>w.some(t=>String(x.name).toLowerCase().includes(t))).slice(0,4)}}
+    const diff=c?['address','city','vat'].filter(k=>o[k]&&c[k]&&mzN(o[k])!==mzN(c[k])&&!(k==='vat'&&cxVat(o.vat)===cxVat(c.vat))):[];
+    return {o,c,how,cand,diff,act:c?c.id:'new'}});
+}
+function cxRow(p,i){const o=p.o,opts=[...(p.c?[[p.c.id,'✔ '+p.c.name+' ('+p.how+')']]:[]),...p.cand.map(x=>[x.id,'? '+x.name+(x.city?' · '+x.city:'')]),['new','+ Crea nuova scheda'],['skip','✕ Salta']];
+  return `<tr data-cxr="${i}" class="${p.c?(p.how==='nome simile'?'cxs':''):'cxn'}"><td><b>${esc(o.name)}</b><div class="muted">cod. ${esc(o.link.code)} · ${esc([o.city,o.vat].filter(Boolean).join(' · '))}${o.verify?' · <span style="color:var(--warn)">da verificare</span>':''}</div></td>
+   <td><select data-cxa="${i}" style="max-width:280px">${opts.map(([v,t])=>`<option value="${esc(v)}" ${p.act===v?'selected':''}>${esc(t)}</option>`).join('')}</select>${p.diff.length?`<div class="muted" style="font-size:11.5px">nella tua scheda ${p.diff.map(k=>({address:'indirizzo',city:'città',vat:'P.IVA'})[k]).join(', ')} divers${p.diff.length>1?'i':'o'}: restano i tuoi, quelli della conferma vanno nelle note</div>`:''}</td>
+   <td class="muted" style="font-size:11.5px">${[o.link.discount?'sconto '+esc(o.link.discount):'',o.link.obs?esc(o.link.obs):'',o.link.extra?'extra '+esc(o.link.extra)+'%':'',o.rows.length?o.rows.length+' prezzi':'',o.sites.length?o.sites.length+' dest.':''].filter(Boolean).join(' · ')}</td></tr>`}
+function cxPreview(j,m){
+  const P=cxPlan(j),co=byId('companies',j.company.id)||S.companies.find(c=>mzCo(c.name)===mzCo(j.company.name));window._cxP=P;
+  const n=k=>P.filter(k).length;
+  const draw=()=>{const f=ui.cxF||'all';
+    m.innerHTML=`<b>${esc(j.title)}</b><br>Azienda: <b>${esc(co?co.name:j.company.name)}</b>${co?'':' <span style="color:var(--bad)">(non trovata: verrà creata)</span>'}<br>
+    ${P.length} clienti: <b>${n(p=>p.c&&p.how!=='nome simile')}</b> trovati, <b style="color:var(--warn)">${n(p=>p.how==='nome simile')}</b> trovati per nome simile, <b style="color:var(--bad)">${n(p=>!p.c)}</b> non trovati${(j.skipped||[]).length?` · ${j.skipped.length} senza dati nel file: ${esc(j.skipped.map(s=>s.split(' – ')[0]).join(', '))}`:''}
+    <div style="display:flex;gap:6px;margin:6px 0;flex-wrap:wrap">${[['all','Tutti'],['chk','Da controllare'],['new','Non trovati']].map(([k,t])=>`<button class="btn sm ${f===k?'pri':''}" data-cxf="${k}">${t}</button>`).join('')}</div>
+    <div style="max-height:46vh;overflow:auto"><table class="tbl" style="width:100%;font-size:12.5px"><tbody>${P.map((p,i)=>(f==='all'||(f==='new'&&!p.c)||(f==='chk'&&(!p.c||p.how==='nome simile'||p.o.verify||p.diff.length)))?cxRow(p,i):'').join('')}</tbody></table></div>
+    <p class="muted" style="font-size:12px;margin:6px 0">Dei clienti trovati completo solo i campi vuoti (indirizzo, P.IVA, PEC/SDI): non sovrascrivo i tuoi dati. Per ${esc(co?co.name:j.company.name)} salvo Cod. cliente, sconto, sconto extra, pagamento, banca, le destinazioni merce come Sedi/Magazzini (se non ci sono già), i prezzi netti nel listino personalizzato e tutte le note delle conferme.</p>
+    <button class="btn pri" id="cxGo">Importa (${n(p=>p.act!=='skip')} clienti)</button>`;
+    m.querySelectorAll('[data-cxf]').forEach(b=>b.onclick=()=>{ui.cxF=b.dataset.cxf;draw()});
+    m.querySelectorAll('[data-cxa]').forEach(s=>s.onchange=()=>{P[+s.dataset.cxa].act=s.value;$('#cxGo').textContent='Importa ('+n(p=>p.act!=='skip')+' clienti)'});
+    $('#cxGo').onclick=async()=>{const b=$('#cxGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}b.textContent='Importo…';
+      try{const r=await cxApply(j,P);closeModal();toast(r.upd+' clienti aggiornati, '+r.nw+' nuovi · '+r.sites+' sedi · '+r.rows+' prezzi')}catch(e){m.textContent='Importazione non riuscita: '+(e.message||e)}}};
+  draw()}
+async function cxApply(j,P){
+  let co=byId('companies',j.company.id)||S.companies.find(c=>mzCo(c.name)===mzCo(j.company.name));
+  if(!co){co={id:uid(),name:j.company.name,contacts:[]};await save('companies',co,true)}
+  const r={upd:0,nw:0,sites:0,rows:0};let k=0;
+  for(const p of P){if(p.act==='skip')continue;const o=p.o,old=p.act==='new'?null:byId('clients',p.act);
+    const c=old?{...old,contacts:(old.contacts||[]).map(x=>({...x})),links:(old.links||[]).map(l=>({...l})),sites:(old.sites||[]).map(s=>({...s}))}:{id:uid(),name:o.name,status:'Attivo',contacts:[],links:[],sites:[],sectorIds:[]};
+    ['address','zip','city','prov','vat','pec'].forEach(f=>{if(o[f]&&!String(c[f]||'').trim())c[f]=o[f]});
+    let L=c.links.find(l=>l.companyId===co.id);if(!L){L={companyId:co.id,customs:[],notes:''};c.links.push(L)}
+    Object.entries(o.link).forEach(([f,v])=>{if(v!==''&&v!=null)L[f]=v});
+    const dif=old?['address','zip','city','prov','vat'].filter(f=>o[f]&&old[f]&&mzN(o[f])!==mzN(old[f])):[];
+    L.conf=o.notes+(dif.length?'\nAnagrafica nella conferma: '+[o.address,[o.zip,o.city,o.prov?'('+o.prov+')':''].filter(Boolean).join(' '),o.vat?'P.IVA '+o.vat:''].filter(Boolean).join(', '):'')+(old&&old.name!==o.name&&mzN(old.name)!==mzN(o.name)?'\nRagione sociale nella conferma: '+o.name:'');
+    for(const s of o.sites||[]){const cs=mzN(s.city),ad=cxAd(s.address),near=(a,b)=>a&&b&&(a===b||a.includes(b)||b.includes(a));
+      const dup=(c.sites||[]).some(x=>near(mzN(x.city),cs)&&(!ad||!cxAd(x.address)||near(cxAd(x.address),ad)||(c.sites||[]).filter(y=>near(mzN(y.city),cs)).length===1))
+        ||(near(mzN(c.city),cs)&&ad&&near(cxAd(c.address),ad));
+      if(dup)continue;c.sites.push({id:uid(),name:s.name,address:s.address,zip:s.zip,city:s.city,prov:s.prov,notes:s.notes});r.sites++}
+    for(const x of o.contacts||[]){if(x.email&&[...c.contacts].some(y=>String(y.email||'').toLowerCase()===x.email.toLowerCase()||String(y.emailPers||'').toLowerCase()===x.email.toLowerCase()))continue;c.contacts.push({...x,emailPers:'',phone:'',mobile:'',notes:''})}
+    await save('clients',c,true);old?r.upd++:r.nw++;
+    if((o.rows||[]).length){const pl=ensurePl(c.id,co.id),codes=new Set(o.rows.map(x=>nrm(x.code)));
+      await save('plists',{...pl,rows:[...(pl.rows||[]).filter(x=>!codes.has(nrm(x.code))),...o.rows.map(x=>({...x}))]},true);r.rows+=o.rows.length}
+    if(++k%20===0)odStatus('Importo clienti: '+k+'/'+P.length)}
+  render();return r}
+document.head.insertAdjacentHTML('beforeend','<style>tr.cxn td:first-child{border-left:3px solid var(--bad)}tr.cxs td:first-child{border-left:3px solid var(--warn)}</style>');
+
+/* ---------- doppio sconto: sconto complessivo % (indicatore e, a scelta, sul documento) ---------- */
+const eqNum=(a,b)=>{const x=num(a),y=num(b);if(!x&&!y)return 0;return (1-(1-x/100)*(1-y/100))*100};
+const eqFmt=v=>(Math.round(v*100)/100).toLocaleString('it-IT',{maximumFractionDigits:2})+'%';
+function eqTxt(l){if(!l||(!num(l.sc1)&&!num(l.sc2)))return '';return num(l.sc2)&&num(l.sc1)?eqFmt(eqNum(l.sc1,l.sc2)):eqFmt(num(l.sc1)||num(l.sc2))}
+const discEq=s=>{const p=String(s||'').split(/[+\/]/).map(num).filter(x=>x>0);if(!p.length)return '';const v=(1-p.reduce((f,d)=>f*(1-d/100),1))*100;return eqFmt(v)};
+const discLbl=s=>{s=String(s||'').trim();if(!s)return '';return /[+\/]/.test(s)?discEq(s)+' ('+s+')':s.replace('.',',')+'%'};
+{const _pq=patchQuote;patchQuote=function(q){_pq(q);(q.lines||[]).forEach((l,i)=>{const e=$('#eq_'+i);if(e)e.textContent=num(l.sc1)&&num(l.sc2)?'('+eqTxt(l)+')':''})}}
+/* preventivi Antamatic (moduli): indicatore accanto allo sconto e scelta di riportarlo sul documento */
+{const _ed=mqEditor;mqEditor=function(q){let h=_ed(q);if(q.priceMode!=='netto')return h;
+  return h.replace(/(<input data-mqs="disc"[^>]*>)<\/label>/,`$1<span class="muted" id="mqDiscEq">${/[+\/]/.test(q.disc||'')?'(= '+discEq(q.disc)+')':''}</span></label><label class="muted" style="display:flex;gap:4px;align-items:center" title="Scrive lo sconto sul preventivo / ordine che stampi o mandi in azienda"><input type="checkbox" data-mqshowdisc ${q.showDisc?'checked':''}> sconto sul documento</label>`)}}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.mqs==='disc'){const s=$('#mqDiscEq');if(s)s.textContent=/[+\/]/.test(t.value)?'(= '+discEq(t.value)+')':''}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.mqshowdisc==null)return;const q=MQ();if(!q)return;q.showDisc=t.checked;save('mquotes',q,true)});
+const mqDiscDoc=q=>q.priceMode==='netto'&&q.showDisc&&String(q.disc||'').trim()?' – SCONTO '+discLbl(q.disc).toUpperCase():'';
+/* condizioni cliente: sconti trovati nelle conferme tra parentesi */
+LINK_F.splice(2,0,{k:'confDisc',label:'Sconti applicati nelle conferme (tra parentesi)',ph:'es. 49,4% (45+8), 50%'});
+{const _lc=linkCard;linkCard=function(c,L){let h=_lc(c,L);if(!h||!L.confDisc)return h;
+  return h.replace(/(<span class="chip">Sconto base <b>[^<]*<\/b>)/,`$1 <span class="muted">(conferme: ${esc(L.confDisc)})</span>`)}}
+
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
 ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
@@ -6884,11 +6971,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 01/12/2026 · 55'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 01/12/2026 · 57'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 55</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 57</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -6897,6 +6984,7 @@ Object.assign(ACT,{
       let j;try{j=JSON.parse(await f.text())}catch(err){m.textContent='File non leggibile';return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='acc'){accImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='sites'){siteImportPreview(j,m);return}
+      if(j&&j.app==='portafoglio-agente'&&j.kind==='merge3'){cxPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge2'){
         const P=mergePlan2(j);
         m.innerHTML=`<b>${esc(j.title||f.name)}</b><br>Aziende: <b>${P.coNew}</b> nuove, <b>${P.coUpd}</b> già presenti<br>Clienti: <b>${P.clNew}</b> nuovi, <b>${P.clUpd}</b> già presenti · ${P.cts} contatti${(j.colleagues||[]).length?'<br>Colleghi agenti: <b>'+j.colleagues.length+'</b>':''}<br>Per chi è già presente completo solo i campi vuoti e aggiungo i contatti mancanti: niente viene cancellato o sovrascritto.<div class="acts" style="margin-top:8px"><button class="btn pri" id="mzGo">Aggiungi i dati</button></div>`;
