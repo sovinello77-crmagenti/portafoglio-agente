@@ -6752,7 +6752,7 @@ function mqNkRows(q){const E=q.kitEd||{},R=mqKitRaw(q);if(!R.length)return '';
     return h.replace('<div style="','<div title="Nota automatica del codice '+esc(r.code)+'" style="border-left:3px solid var(--accent);padding-left:6px;')}).join('')}
 const _mqEditorNk=mqEditor;
 mqEditor=function(q){return _mqEditorNk(q).replace('<div id="mqNl">',mqNkRows(q)+'<div id="mqNl">')};
-function mqNkSet(t){const q=MQ();if(!q||!t.dataset||!t.dataset.nk)return;const code=t.dataset.code,r=mqKitRaw(q).find(x=>x.code===code);if(!r)return;
+function mqNkSet(t){const q=MQ();if(!q||!t.dataset||!t.dataset.nk)return;const code=t.dataset.code,r=[...mqKitRaw(q),...mqAutoRaw(q)].find(x=>x.code===code);if(!r)return;
   q.kitEd=q.kitEd||{};const o=q.kitEd[code]=q.kitEd[code]||{},k=t.dataset.nk;o[k]=k==='b'?t.checked:k==='s'?(num(t.value)||11):t.value;mqNlPrev(q);mqSave()}
 document.addEventListener('input',e=>mqNkSet(e.target));document.addEventListener('change',e=>mqNkSet(e.target));
 Object.assign(ACT,{
@@ -6761,6 +6761,17 @@ Object.assign(ACT,{
 });
 {const _all=ACT.mqNlAll;ACT.mqNlAll=d=>{const q=MQ(),f=$('#mqAllF').value,sz=num($('#mqAllS').value)||11,c=$('#mqAllC').value;
   const p=d.k==='fs'?{f,s:sz}:{c};q.nlA={...(q.nlA||MQ_NS),...p};Object.values(q.kitEd||{}).forEach(o=>Object.assign(o,p));_all(d)}}
+/* righe automatiche (colore scelto, sovrapprezzo leva telescopica): modificabili o da togliere */
+const _mqAutoNotesEd=mqAutoNotes;
+const mqAutoRaw=q=>_mqAutoNotesEd(q).map(n=>({...n,code:/^Colore scelto/i.test(n.t)?'auto:colore':/leva telescopica/i.test(n.t)?'auto:leva':'auto:'+n.t}));
+mqAutoNotes=function(q){const E=q.kitEd||{};return mqAutoRaw(q).map(n=>E[n.code]?{...n,...E[n.code]}:n).filter(n=>!n.hide)};
+const _mqNkRowsA=mqNkRows;
+mqNkRows=function(q){const k=_mqNkRowsA(q),R=mqAutoRaw(q);if(!R.length)return k;const E=q.kitEd||{};
+  const rows=R.map(r=>{const o=E[r.code]||{},n={...r,...o};let h=mqNlRow(n,0).replace(/data-nl="/g,'data-nk="').replace(/data-i="0"/g,`data-code="${esc(r.code)}"`)
+    .replace(/<button class="x" data-act="mqNlDel"[^>]*>×<\/button>/,`${E[r.code]&&!o.hide&&Object.keys(o).some(x=>x!=='hide')?`<button class="btn sm" data-act="mqNkReset" data-code="${esc(r.code)}" title="Torna al testo automatico">↺</button>`:''}<button class="${o.hide?'btn sm':'x'}" data-act="mqNkHide" data-code="${esc(r.code)}" title="${o.hide?'Rimetti nel preventivo':'Togli dal preventivo'}">${o.hide?'Rimetti':'×'}</button>`);
+    if(o.hide)h=h.replace('<div style="display:flex;','<div style="opacity:.5;display:flex;');
+    return h.replace('<div style="','<div title="Riga automatica" style="border-left:3px solid var(--accent);padding-left:6px;')}).join('');
+  return (k||`<div class="muted" style="font-size:12px;margin:4px 0">Note automatiche (si aggiornano da sole; se le modifichi resta il tuo testo):</div>`)+rows};
 
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
@@ -6846,11 +6857,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 30/11/2026 · 52'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 01/12/2026 · 53'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 30/11/2026 · 52</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 53</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
