@@ -7065,6 +7065,22 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(
   const sec=`<section class="sec"><header><h3>Preventivi e ordini <span class="muted">(${R.length})</span></h3></header>${R.length?`<div class="list">${R.map(r=>r.h).join('')}</div>`:'<p class="muted">Nessun preventivo o ordine per questo cliente.</p>'}`;
   return h.slice(0,a)+sec+h.slice(b)}}
 {const _mo=ACT.mqOpen;ACT.mqOpen=d=>{const q=byId('mquotes',d.id);if(q&&ui.view!=='preventivi'&&ui.view!=='ordini'){ui.view=q.kind==='ordine'?'ordini':'preventivi';ui.sel=null}_mo(d)}}
+/* ---------- scheda cliente (nuovo / modifica): assegna anche i settori ---------- */
+{const _of=openForm;openForm=function(title,fields,vals,onSave,note){
+  if(fields!==CLIENT_F)return _of(title,fields,vals,onSave,note);
+  const cur=new Set((vals&&vals.sectorIds)||[]);
+  const wrapped=async o=>{const box=document.getElementById('cfSecs');if(box){const ids=[...box.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);
+      for(const n of String(($('#cfSecNew')||{}).value||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean)){let s=S.sectors.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!s){s={id:uid(),name:n};await save('sectors',s,true)}if(!ids.includes(s.id))ids.push(s.id)}
+      o.sectorIds=ids}
+    return onSave(o)};
+  _of(title,fields,vals,wrapped,note);
+  const L=S.sectors.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')),g=document.querySelector('#theForm .grid');if(!g)return;
+  g.insertAdjacentHTML('afterend',`<div class="fld" style="margin-top:8px"><span>Settori</span><div id="cfSecs" class="secs" style="display:flex;flex-wrap:wrap;gap:4px 14px;max-height:180px;overflow:auto;padding:4px 0">${L.map(s=>`<label class="chk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="${s.id}" ${cur.has(s.id)?'checked':''}> ${esc(s.name)}</label>`).join('')||'<span class="muted">Nessun settore ancora creato.</span>'}</div>
+    <input id="cfSecNew" placeholder="Aggiungi nuovi settori (separati da virgola), es. serramentista, fabbro" style="margin-top:4px"></div>`)}}
+{const _sdS=sedeDecorate;sedeDecorate=function(){_sdS();if(ui.view!=='clienti'||ui.qid||ui.pl||!ui.sel)return;const c=byId('clients',ui.sel),a=document.querySelector('#app .dhead .acts');
+  if(!c||!a||a.querySelector('[data-act="editSectors"]'))return;const n=(c.sectorIds||[]).map(secName).filter(Boolean);
+  const html=`<button class="btn" data-act="editSectors" data-id="${c.id}" title="Assegna i settori">Settori: ${n.length?esc(n.slice(0,2).join(', '))+(n.length>2?' +'+(n.length-2):''):'nessuno'} ▾</button>`;
+  const k=a.querySelector('[data-act="kindOpen"]');k?k.insertAdjacentHTML('afterend',html):a.insertAdjacentHTML('beforeend',html)}}
 
 /* =====================================================================
    FATTURE PROVVIGIONI: proforme, riepilogo maturato / netto, Enasarco e FIRR
@@ -7340,11 +7356,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 01/12/2026 · 64'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 02/12/2026 · 65'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 01/12/2026 · 64</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 02/12/2026 · 65</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
