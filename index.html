@@ -1066,12 +1066,12 @@ function lineCond(q,code,qty){
   const it=S.items.find(i=>i.companyId===q.companyId&&nrm(i.code)===k)||null,r=plRow(cid,q.companyId,code,qq);
   if(r)return {itemId:it?it.id:'',pl:!it,code:it?it.code:r.code,name:it?it.name:r.desc,list:num(r.price),sc1:r.sc1,sc2:r.sc2,om:r.gift,warn:false,note:'Listino personalizzato · scaglione da '+fmtQty(num(r.qty||1))+' pz'+(r._approx?' · codice simile: '+r.code:'')};
   const f=plFind(cid,q.companyId,code),min=f?num(f.rows[0].qty):0;
-  if(f&&!it)return {itemId:'',pl:true,code:f.rows[0].code,name:f.rows[0].desc,list:num(f.rows[0].price),sc1:'',sc2:'',om:'',warn:true,note:'Quantità sotto il minimo del listino personalizzato (da '+mifmtQty(n)+' pz): nessuno sconto applicato'};
+  if(f&&!it)return {itemId:'',pl:true,code:f.rows[0].code,name:f.rows[0].desc,list:num(f.rows[0].price),sc1:'',sc2:'',om:'',warn:true,note:'Quantità sotto il minimo del listino personalizzato (da '+fmtQty(min)+' pz): nessuno sconto applicato'};
   if(it){
     const cl=byId('clients',cid),L=cl&&(cl.links||[]).find(l=>l.companyId===q.companyId),c=L&&(L.customs||[]).find(x=>x.itemId===it.id);
     if(c&&c.type==='netto')return {itemId:it.id,pl:false,code:it.code,name:it.name,list:num(c.value),sc1:'',sc2:'',om:'',warn:false,note:'Netto personalizzato'};
     const d=splitDisc(c?c.value:q.discount);
-    if(f)return {itemId:it.id,pl:false,code:it.code,name:it.name,list:it.price||0,sc1:d.sc1,sc2:d.sc2,om:'',warn:true,note:'Quantità sotto il minimo del listino personalizzato (da '+mifmtQty(n)+' pz): applicato '+(c?'lo sconto personalizzato':q.discount?'lo sconto base':'il listino generale')};
+    if(f)return {itemId:it.id,pl:false,code:it.code,name:it.name,list:it.price||0,sc1:d.sc1,sc2:d.sc2,om:'',warn:true,note:'Quantità sotto il minimo del listino personalizzato (da '+fmtQty(min)+' pz): applicato '+(c?'lo sconto personalizzato':q.discount?'lo sconto base':'il listino generale')};
     const diag=P&&P.rows.length?' · codice assente nel listino personalizzato':(cid&&q.companyId?' · nessun listino personalizzato per questo cliente':(!cid?' · cliente non in anagrafica: nessun listino personalizzato':''));
     return {itemId:it.id,pl:false,code:it.code,name:it.name,list:it.price||0,sc1:d.sc1,sc2:d.sc2,om:'',warn:false,note:(c?'Sconto personalizzato':(q.discount?'Sconto base':'Listino generale'))+diag};
   }
@@ -1539,16 +1539,16 @@ const MK_MODE={mano:'A mano',spedito:'Spedito',mail:'Via mail'};
 ui.mk='campioni';
 const mkRecs=t=>S.marketing.filter(r=>r.type===MK_T[t].type).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.id).localeCompare(String(a.id)));
 function marketingView(){
-  const t=ui.mk,list=mkRecs(t);
+  const t=ui.mk,mq=(typeof gNz==='function'?gNz:x=>String(x||'').toLowerCase())(ui.mkQ),list=mkRecs(t).filter(r=>!mq||(typeof gNz==='function'?gNz:x=>String(x||'').toLowerCase())([r.clientName,r.clientRef,r.companyName,r.contactName,r.itemText,r.text,r.notes].join(' ')).includes(mq));
   const tabs=Object.keys(MK_T).map(k=>`<button class="btn ${k===t?'pri':''}" data-act="mkTab" data-v="${k}">${MK_T[k].label} <span class="muted" style="${k===t?'color:inherit;opacity:.8':''}">(${mkRecs(k).length})</span></button>`).join('');
   const th=t==='campioni'?'<th>Articolo</th>':t==='cataloghi'?'<th>Testo</th>':'<th>Comunicazione</th>';
   const rows=list.map(r=>{
     const mid=t==='campioni'?((r.itemList&&r.itemList.length?r.itemList:(r.itemText?[r.itemText]:[])).map(esc).join('<br>')):t==='cataloghi'?`<div style="max-width:420px;white-space:pre-line;text-align:left">${esc(r.text||'')}</div>`:`<div style="max-width:420px;white-space:pre-line;text-align:left">${esc(r.text||'')}</div>`;
     const rc=(r.recipients||[]).length;
-    return `<tr><td>${fdate(r.date)}</td><td><b>${esc(r.clientName||'')}</b></td><td>${esc(r.companyName||'')}${r.contactName?`<div class="muted" style="font-size:12px">Ref.: ${esc(r.contactName)}</div>`:''}</td><td>${mid}</td><td>${esc(MK_MODE[r.mode]||'')}</td>${t!=='campioni'?`<td>${rc?`<button class="btn sm" data-act="mkRecips" data-id="${r.id}">${rc} contatti</button>`:'—'}</td>`:''}<td style="max-width:240px;white-space:pre-line">${esc(r.notes||'')}</td><td style="white-space:nowrap"><button class="btn sm" data-act="mkEdit" data-id="${r.id}">Modifica</button> <button class="x" data-act="mkDel" data-id="${r.id}" aria-label="Elimina">×</button></td></tr>`}).join('');
-  return `<div class="acts" style="margin-bottom:12px;flex-wrap:wrap">${tabs}</div>
+    return `<tr><td>${fdate(r.date)}</td><td><b>${esc(r.clientName||'')}</b>${r.clientRef?`<div class="muted" style="font-size:12px">Ref.: ${esc(r.clientRef)}</div>`:''}</td><td>${esc(r.companyName||'')}${r.contactName?`<div class="muted" style="font-size:12px">Ref.: ${esc(r.contactName)}</div>`:''}</td><td>${mid}</td><td>${esc(MK_MODE[r.mode]||'')}</td>${t!=='campioni'?`<td>${rc?`<button class="btn sm" data-act="mkRecips" data-id="${r.id}">${rc} contatti</button>`:'—'}</td>`:''}<td style="max-width:240px;white-space:pre-line">${esc(r.notes||'')}</td><td style="white-space:nowrap"><button class="btn sm" data-act="mkEdit" data-id="${r.id}">Modifica</button> <button class="x" data-act="mkDel" data-id="${r.id}" aria-label="Elimina">×</button></td></tr>`}).join('');
+  return `<div class="acts" style="margin-bottom:12px;flex-wrap:wrap">${tabs}<input type="search" id="mkSrch" value="${esc(ui.mkQ||'')}" placeholder="🔍 Cerca cliente, referente, articolo…" autocomplete="off" style="min-width:220px;flex:0 1 280px;padding:5px 10px"></div>
   ${list.length?`<div class="tw"><table class="mkt"><thead><tr><th>Data</th><th>Cliente</th><th>Azienda</th>${th}<th>Modalità</th>${t!=='campioni'?'<th>Destinatari</th>':''}<th>Note</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
-  :`<div class="empty"><span>Nessun elemento in «${MK_T[t].label}». Premi «+ ${MK_T[t].new}» in alto a destra per registrarne uno.</span></div>`}
+  :(ui.mkQ?`<div class="empty"><span>Nessun risultato per «${esc(ui.mkQ)}» in «${MK_T[t].label}».</span></div>`:'')||`<div class="empty"><span>Nessun elemento in «${MK_T[t].label}». Premi «+ ${MK_T[t].new}» in alto a destra per registrarne uno.</span></div>`}
   <style>.mkt th,.mkt td{text-align:center;vertical-align:middle}.mkt td:last-child{text-align:right}</style>`;
 }
 /* ---- form ---- */
@@ -1580,7 +1580,7 @@ function mkForm(t,id){
   <div class="grid">
    <label class="fld full"><span>Cliente (scegli dalla lista oppure scrivi a mano)</span><select id="mk_clsel"><option value="">▾ Scegli un cliente memorizzato…</option>${cls.map(c=>`<option value="${c.id}" ${r.clientId===c.id?'selected':''}>${esc(c.name)}${c.city?' — '+esc(c.city):''}</option>`).join('')}</select><input id="mk_client" value="${esc(r.clientName||'')}" placeholder="…oppure scrivi un nome" style="margin-top:6px" autocomplete="off"></label>
    <label class="fld full"><span>Azienda</span><select id="mk_cosel"><option value="">▾ Scegli un'azienda…</option>${cos.map(c=>`<option value="${c.id}" ${r.companyId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><input id="mk_company" value="${esc(r.companyName||'')}" placeholder="…oppure scrivi un nome" style="margin-top:6px" autocomplete="off"></label>
-   <div class="fld full"><span>Referenti dell'azienda (puoi sceglierne più di uno)</span><div id="mk_ctbox" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px"></div>
+   <div class="fld full"><span>Referenti dell'azienda mandante (puoi sceglierne più di uno)</span><div id="mk_ctbox" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px"></div>
     <div class="acts" style="margin-top:6px;gap:6px"><input id="mk_ctmanual" placeholder="Scrivi un referente a mano (nome)" style="flex:1;min-width:160px" autocomplete="off"><button type="button" class="btn sm" data-act="mkAddManual">Aggiungi</button></div>
     <button type="button" class="btn sm" data-act="mkNewCt" style="margin-top:6px;align-self:flex-start">+ Salva un nuovo contatto nell'azienda</button><div id="mk_ctnew" style="display:none;margin-top:8px" class="grid"><label class="fld"><span>Nome e cognome</span><input id="mk_ctn" autocomplete="off"></label><label class="fld"><span>Ruolo</span><input id="mk_ctr" autocomplete="off"></label><label class="fld"><span>Email</span><input id="mk_cte" type="email" autocomplete="off"></label><label class="fld"><span>Telefono</span><input id="mk_ctt" type="tel" autocomplete="off"></label><div class="acts full"><button type="button" class="btn sm pri" data-act="mkSaveCt">Salva contatto</button><button type="button" class="btn sm ghost" data-act="mkNewCt">Annulla</button></div></div></div>
    ${isC?`<div class="fld full"><span>Articoli (puoi aggiungerne più di uno)</span><div id="mk_itbox" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"></div><div class="acts" style="gap:6px"><input id="mk_item" list="mk_items" placeholder="Scrivi o scegli un articolo" autocomplete="off" style="flex:1;min-width:160px"><datalist id="mk_items">${mkItemOpts(r.companyId,r.companyName)}</datalist><button type="button" class="btn sm" data-act="mkAddItem">Aggiungi</button></div><button type="button" class="btn sm" data-act="mkPickItem" style="margin-top:6px;align-self:flex-start">Sfoglia il listino e seleziona più articoli…</button></div>`:''}
@@ -3451,7 +3451,7 @@ function vCard(v){
   const cl=v.clientId&&byId('clients',v.clientId);
   return `<div class="card" style="gap:4px"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>${esc(v.time||'Tutto il giorno')}${v.end?'–'+esc(v.end):''}</b><span class="chip" style="${vCol(v.status)}">${esc(v.status||'Programmata')}</span><span class="muted">${esc(v.type||'Visita')}</span></div>
   <div><b>${esc(vTitle(v))}</b></div>
-  <div class="muted">${[cl?`<a href="#" data-act="gotoClient" data-id="${cl.id}">${esc(cl.name)}</a>`:(v.clientName?esc(v.clientName)+(v.cphone?' ('+esc(v.cphone)+')':'')+' <span class="pill warn">non in anagrafica</span> <button class="btn sm" data-act="calSaveCli" data-id="'+v.id+'">Salva in anagrafica</button>':''),esc(vCo(v)),esc(v.place||'')].filter(Boolean).join(' · ')}</div>
+  <div class="muted">${[cl?`<a href="#" data-act="gotoClient" data-id="${cl.id}">${esc(cl.name)}</a>`:(v.clientName?esc(v.clientName)+(v.cphone?' ('+esc(v.cphone)+')':'')+' <span class="pill warn">non in anagrafica</span> <button class="btn sm" data-act="calSaveCli" data-id="'+v.id+'">Salva in anagrafica</button>':''),v.ref?'👤 '+esc(v.ref):'',esc(vCo(v)),esc(v.place||'')].filter(Boolean).join(' · ')}</div>
   ${v.notes?`<div style="white-space:pre-wrap">${esc(v.notes)}</div>`:''}${v.next?`<div><b>Da fare:</b> ${esc(v.next)}</div>`:''}
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button class="btn" data-act="calEdit" data-id="${v.id}">Modifica / note</button>${v.status!=='Fatta'?`<button class="btn" data-act="calDone" data-id="${v.id}">✔ Segna fatta</button>`:''}<button class="btn ghost" data-act="calIcs" data-id="${v.id}">Aggiungi a Outlook</button></div></div>`;
 }
@@ -3500,7 +3500,7 @@ function calForm(v){
   <label class="fld"><span>Dalle</span><input id="cv_time" type="time" value="${esc(v.time||'')}"></label>
   <label class="fld"><span>Alle</span><input id="cv_end" type="time" value="${esc(v.end||'')}"></label>
   <label class="fld full" style="grid-column:1/-1"><span>Cliente</span><input id="cv_client" list="cv_cl" value="${esc(cname)}" placeholder="Scrivi per cercare il cliente"><datalist id="cv_cl">${S.clients.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
-  <div id="cv_new" style="grid-column:1/-1;display:${cname&&!cl?'grid':'none'};grid-template-columns:1fr 1fr;gap:8px;background:var(--warn-soft,#fff6e0);border-radius:8px;padding:8px"><span style="grid-column:1/-1;font-size:13px">Non è in anagrafica: va bene lo stesso, la visita resta con questo nome e puoi registrarlo anche dopo.</span><label class="fld"><span>Telefono</span><input id="cv_cph" value="${esc(v.cphone||'')}"></label><label class="fld"><span>Email</span><input id="cv_cem" value="${esc(v.cemail||'')}"></label><label style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" id="cv_save"> Salva subito in anagrafica clienti (come Potenziale)</label></div><div class="fld full" style="grid-column:1/-1"><span>Aziende rappresentate (facoltativo, anche più di una)</span><div id="cv_cos" style="display:flex;flex-wrap:wrap;gap:4px 16px;max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px">${(()=>{const sel=v.companyIds&&v.companyIds.length?v.companyIds:(v.companyId?[v.companyId]:[]);return S.companies.filter(c=>!c.inactive||sel.includes(c.id)).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>`<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-cvco value="${c.id}" ${sel.includes(c.id)?'checked':''}> ${esc(c.name)}</label>`).join('')})()}</div></div>
+  <div id="cv_new" style="grid-column:1/-1;display:${cname&&!cl?'grid':'none'};grid-template-columns:1fr 1fr;gap:8px;background:var(--warn-soft,#fff6e0);border-radius:8px;padding:8px"><span style="grid-column:1/-1;font-size:13px">Non è in anagrafica: va bene lo stesso, la visita resta con questo nome e puoi registrarlo anche dopo.</span><label class="fld"><span>Telefono</span><input id="cv_cph" value="${esc(v.cphone||'')}"></label><label class="fld"><span>Email</span><input id="cv_cem" value="${esc(v.cemail||'')}"></label><label style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" id="cv_save"> Salva subito in anagrafica clienti (come Potenziale)</label></div><div class="fld full" style="grid-column:1/-1"><span>Aziende rappresentate (facoltativo, anche più di una)</span><div id="cv_cos" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px">${(()=>{const sel=v.companyIds&&v.companyIds.length?v.companyIds:(v.companyId?[v.companyId]:[]);return S.companies.filter(c=>(!c.inactive&&!coNotRep(c))||sel.includes(c.id)).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>`<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-cvco value="${c.id}" ${sel.includes(c.id)?'checked':''}> ${esc(c.name)}</label>`).join('')})()}</div></div>
   <label class="fld full" style="grid-column:1/-1"><span>Oggetto (facoltativo)</span><input id="cv_title" value="${esc(v.title||'')}" placeholder="es. Presentazione novità guarnizioni"></label>
   <label class="fld full" style="grid-column:1/-1"><span>Luogo</span><input id="cv_place" value="${esc(v.place||'')}"></label>
   <label class="fld full" style="grid-column:1/-1"><span>Note <button type="button" class="btn" id="cv_mic" data-act="calMic" style="margin-left:8px">🎤 Detta le note</button></span><textarea id="cv_notes" rows="7" placeholder="Cosa vi siete detti, richieste del cliente, prezzi discussi…">${esc(v.notes||'')}</textarea></label>
@@ -3511,7 +3511,7 @@ document.addEventListener('submit',async e=>{
   if(e.target.id!=='calForm')return;e.preventDefault();calMicStop();
   const id=e.target.dataset.vid,old=id&&byId('visits',id)||{},nm=$('#cv_client').value.trim(),cl0=nm&&S.clients.find(c=>nrm(c.name)===nrm(nm)),cph=($('#cv_cph')||{}).value||'',cem=($('#cv_cem')||{}).value||'',cl=cl0||(nm&&$('#cv_save')&&$('#cv_save').checked?await calNewClient(nm,cph,cem):null),cos=[...document.querySelectorAll('[data-cvco]')].filter(x=>x.checked).map(x=>x.value);
   if(cl&&!cl0)await calLinkVisits(nm,cl);
-  const v={...old,cphone:cl?'':cph,cemail:cl?'':cem,companyIds:cos,id:id||uid(),type:$('#cv_type').value,status:$('#cv_status').value,date:$('#cv_date').value,time:$('#cv_time').value,end:$('#cv_end').value,clientId:cl?cl.id:'',clientName:cl?'':nm,companyId:cos[0]||'',title:$('#cv_title').value.trim(),place:$('#cv_place').value.trim(),notes:$('#cv_notes').value.trim(),next:$('#cv_next').value.trim()};
+  const v={...old,cphone:cl?'':cph,cemail:cl?'':cem,companyIds:cos,id:id||uid(),type:$('#cv_type').value,status:$('#cv_status').value,date:$('#cv_date').value,time:$('#cv_time').value,end:$('#cv_end').value,clientId:cl?cl.id:'',clientName:cl?'':nm,companyId:cos[0]||'',title:$('#cv_title').value.trim(),place:$('#cv_place').value.trim(),notes:$('#cv_notes').value.trim(),next:$('#cv_next').value.trim(),ref:$('#cv_ref')?$('#cv_ref').value.trim():(old.ref||'')};
   if(!v.place&&cl)v.place=[cl.address,cl.city].filter(Boolean).join(', ');
   v.uid=v.uid||v.id+'@portafoglio';if(!v.date){toast('Inserisci la data');return}
   await save('visits',v,true);closeModal();CAL.sel=v.date;CAL.y=+v.date.slice(0,4);CAL.m=+v.date.slice(5,7)-1;if(ui.view!=='calendario')ui.view='calendario';render();toast('Visita salvata');
@@ -5780,17 +5780,19 @@ function gList(){
 }
 /* ---------- tabella programmato / consegne ---------- */
 function gGrid(g,mode){
-  const cols=g.cols||[],cons=mode==='cons',onlyTodo=cons&&ui.gTodo;
-  const colH=cols.map((c,j)=>cons?`<th style="min-width:86px">${esc(c.n)}</th>`:`<th style="min-width:84px" data-gcolth="${j}"><div data-gdrag="${j}" title="Trascina per spostare la colonna" style="cursor:grab;touch-action:none;user-select:none;font-size:15px;line-height:1;color:var(--muted);padding:0 0 2px">⠿ ⠿</div><textarea data-gcol="${j}" rows="2" style="width:84px;font-weight:bold;font-size:11px;text-align:center;resize:none;padding:2px;line-height:1.2">${esc(c.n)}</textarea><div style="display:flex;justify-content:center;gap:2px;margin-top:2px"><button class="x" data-act="gColMv" data-j="${j}" data-d="-1" title="Sposta a sinistra" ${j?'':'disabled'}>‹</button><button class="x" data-act="gColDel" data-j="${j}" title="Elimina colonna">×</button><button class="x" data-act="gColMv" data-j="${j}" data-d="1" title="Sposta a destra" ${j<cols.length-1?'':'disabled'}>›</button></div></th>`).join('');
+  const cols=g.cols||[],cons=mode==='cons',onlyTodo=cons&&ui.gTodo,gq=gNz(ui.gQ);let nVis=0;
+  const colH=cols.map((c,j)=>cons?`<th class="gch">${esc(c.n)}</th>`:`<th class="gch" data-gcolth="${j}"><div data-gdrag="${j}" title="Trascina per spostare la colonna" style="cursor:grab;touch-action:none;user-select:none;font-size:15px;line-height:1;color:var(--muted);padding:0 0 2px">⠿ ⠿</div><textarea data-gcol="${j}" rows="3" style="width:64px;font-weight:bold;font-size:11px;text-align:center;resize:none;padding:2px;line-height:1.2">${esc(c.n)}</textarea><div style="display:flex;justify-content:center;gap:2px;margin-top:2px"><button class="x" data-act="gColMv" data-j="${j}" data-d="-1" title="Sposta a sinistra" ${j?'':'disabled'}>‹</button><button class="x" data-act="gColDel" data-j="${j}" title="Elimina colonna">×</button><button class="x" data-act="gColMv" data-j="${j}" data-d="1" title="Sposta a destra" ${j<cols.length-1?'':'disabled'}>›</button></div></th>`).join('');
   const secs=(g.secs||[]).map((s,si)=>{
+    let last='';
     const rows=(s.rows||[]).map((r,ri)=>{
-      const q=gRowTot(g,r,'q'),d=gRowTot(g,r,'d');if(onlyTodo&&!(q>d))return '';
+      if(r.c)last=r.c;if(gq&&!gNz([last,r.nt,r.dn,s.n].join(' ')).includes(gq))return '';
+      const q=gRowTot(g,r,'q'),d=gRowTot(g,r,'d');if(onlyTodo&&!(q>d))return '';nVis++;
       const cells=cols.map(c=>{const qv=gN((r.q||{})[c.id]),dv=gN((r.d||{})[c.id]);
-        if(!cons)return `<td style="text-align:center"><input data-gq="${si}|${ri}|${c.id}" value="${qv||''}" inputmode="decimal" style="width:48px;text-align:center"></td>`;
+        if(!cons)return `<td style="text-align:center"><input data-gq="${si}|${ri}|${c.id}" value="${qv||''}" inputmode="decimal" style="width:40px;text-align:center;padding:4px 2px"></td>`;
         const bg=!qv&&!dv?'':dv>=qv?'background:var(--ok-soft)':dv>0?'background:var(--warn-soft)':'background:var(--bad-soft)';
-        return `<td style="text-align:center;${bg}">${qv||dv?`<div style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="0" style="width:44px;text-align:center;font-size:16px;font-weight:bold;padding:4px 2px"><span style="font-size:16px;font-weight:bold;color:var(--ink)">/${qv}</span></div>`:''}</td>`}).join('');
+        return `<td style="text-align:center;${bg}">${qv||dv?`<div style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="0" style="width:32px;text-align:center;font-size:14px;font-weight:bold;padding:3px 1px"><span style="font-size:13px;font-weight:bold;color:var(--ink)">/${qv}</span></div>`:''}</td>`}).join('');
       if(!cons)return `<tr><td><input data-gr="${si}|${ri}|c" list="gCliDL" value="${esc(r.c||'')}" placeholder="(stesso cliente)" style="width:160px;font-weight:${r.c?'bold':'normal'}"></td>${cells}<td style="text-align:center"><b>${gFmt(q)}</b></td><td><input data-gr="${si}|${ri}|nt" value="${esc(r.nt||'')}" style="width:150px"></td><td style="white-space:nowrap"><button class="x" data-act="gRowAdd" data-s="${si}" data-r="${ri}" title="Aggiungi riga sotto">+</button><button class="x" data-act="gRowDel" data-s="${si}" data-r="${ri}" title="Elimina riga">×</button></td></tr>`;
-      return `<tr><td><b>${esc(r.c||'')}</b>${r.nt?`<div class="muted" style="font-size:12px">${esc(r.nt)}</div>`:''}</td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b>/${gFmt(q)||0}</td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:130px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:130px"></td><td>${q>d?`<button class="btn sm" data-act="gAllDone" data-s="${si}" data-r="${ri}" title="Segna tutto consegnato oggi">✓ tutto</button>`:(q?'<span style="color:var(--ok)">✓</span>':'')}</td></tr>`;
+      return `<tr><td style="max-width:190px;white-space:normal"><b>${esc(r.c||(gq&&last?last:''))}</b>${r.nt?`<div class="muted" style="font-size:12px">${esc(r.nt)}</div>`:''}</td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b>/${gFmt(q)||0}</td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:118px;font-size:13px;padding:3px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:110px;font-size:13px;padding:3px"></td><td>${q>d?`<button class="btn sm" data-act="gAllDone" data-s="${si}" data-r="${ri}" title="Segna tutto consegnato oggi">✓ tutto</button>`:(q?'<span style="color:var(--ok)">✓</span>':'')}</td></tr>`;
     }).join('');
     const R=s.rows||[],tq=cols.map(c=>gColTot(R,c.id,'q')),td=cols.map(c=>gColTot(R,c.id,'d'));
     const foot=cons?`<tr class="tt"><td>Programmato</td>${tq.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(tq.reduce((a,b)=>a+b,0))}</td><td colspan="3"></td></tr>
@@ -5798,15 +5800,16 @@ function gGrid(g,mode){
       <tr class="tt" style="color:var(--bad)"><td>Da consegnare</td>${tq.map((v,j)=>`<td style="text-align:center">${gFmt(Math.max(0,v-td[j]))}</td>`).join('')}<td style="text-align:center">${gFmt(Math.max(0,tq.reduce((a,b)=>a+b,0)-td.reduce((a,b)=>a+b,0)))}</td><td colspan="3"></td></tr>`
       :`<tr class="tt"><td>TOTALE</td>${tq.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(tq.reduce((a,b)=>a+b,0))}</td><td colspan="2"></td></tr>`;
     const head=cons?`<h3 style="margin:0">${esc(s.n)}</h3>`:`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input data-gsec="${si}" value="${esc(s.n)}" style="font-weight:bold;font-size:15px;min-width:260px"><button class="btn sm" data-act="gRowAdd" data-s="${si}" data-r="${R.length-1}">+ Riga</button><button class="btn sm" data-act="gSecMv" data-s="${si}" data-d="-1" ${si?'':'disabled'}>↑</button><button class="btn sm" data-act="gSecMv" data-s="${si}" data-d="1" ${si<g.secs.length-1?'':'disabled'}>↓</button><button class="btn sm" data-act="gSecDel" data-s="${si}" style="color:var(--bad)">Elimina sezione</button></div>`;
+    if(gq&&!rows)return '';
     return `<section class="sec"><header>${head}</header><div class="gwrap"><table class="tbl gft"><thead><tr><th style="text-align:left">Cliente</th>${colH}<th>${cons?'Consegnati':'Tot.'}</th>${cons?'<th>Data consegna</th><th>Note</th><th></th>':'<th>Note</th><th></th>'}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length+5}" class="muted">${onlyTodo?'Tutto consegnato in questa sezione.':'Nessuna riga.'}</td></tr>`}${foot}</tbody></table></div></section>`;
   }).join('');
-  return secs+(cons?'':`<datalist id="gCliDL">${gActiveCli().map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist>`)+(cons?'':`<div class="acts" style="margin:8px 0 16px"><button class="btn" data-act="gSecAdd">+ Nuova sezione</button><button class="btn" data-act="gColAdd">+ Nuova colonna (tipo di regalo)</button></div>`);
+  return (gq&&!nVis?`<div class="empty"><span>Nessun cliente trovato per «${esc(ui.gQ)}».</span></div>`:'')+secs+(cons?'':`<datalist id="gCliDL">${gActiveCli().map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist>`)+(cons?'':`<div class="acts" style="margin:8px 0 16px"><button class="btn" data-act="gSecAdd">+ Nuova sezione</button><button class="btn" data-act="gColAdd">+ Nuova colonna (tipo di regalo)</button></div>`);
 }
 /* riepilogo per sezione e totale generale */
 function gSummary(g){
   const cols=g.cols||[],line=(lab,R,k,st)=>`<tr ${st||''}><td>${lab}</td>${cols.map(c=>`<td style="text-align:center">${gFmt(gColTot(R,c.id,k))}</td>`).join('')}<td style="text-align:center"><b>${gFmt(cols.reduce((t,c)=>t+gColTot(R,c.id,k),0))}</b></td></tr>`;
   const all=gAllRows(g),miss=cols.map(c=>Math.max(0,gColTot(all,c.id,'q')-gColTot(all,c.id,'d')));
-  return `<section class="sec"><header><h3>Riepilogo</h3></header><div class="gwrap"><table class="tbl gft"><thead><tr><th style="text-align:left">Sezione</th>${cols.map(c=>`<th>${esc(c.n)}</th>`).join('')}<th>Totale</th></tr></thead><tbody>
+  return `<section class="sec"><header><h3>Riepilogo</h3></header><div class="gwrap"><table class="tbl gft"><thead><tr><th style="text-align:left">Sezione</th>${cols.map(c=>`<th class="gch">${esc(c.n)}</th>`).join('')}<th>Totale</th></tr></thead><tbody>
   ${(g.secs||[]).map(s=>line(esc(s.n),s.rows||[],'q')).join('')}
   <tr class="tt"><td>TOTALE PROGRAMMATO</td>${cols.map(c=>`<td style="text-align:center">${gFmt(gColTot(all,c.id,'q'))}</td>`).join('')}<td style="text-align:center">${gFmt(gTot(g,'q'))}</td></tr>
   <tr class="tt"><td>TOTALE CONSEGNATO</td>${cols.map(c=>`<td style="text-align:center">${gFmt(gColTot(all,c.id,'d'))}</td>`).join('')}<td style="text-align:center">${gFmt(gTot(g,'d'))}</td></tr>
@@ -5840,9 +5843,9 @@ function gView(g){
   return `<div class="detail"><button class="btn sm" data-act="gBack" style="margin-bottom:8px;width:auto;display:inline-flex;align-self:flex-start">← Tutte le campagne regali</button>
   <div class="dhead"><div class="t"><input data-gname value="${esc(g.name)}" style="font-size:22px;font-weight:bold;min-width:280px" aria-label="Nome campagna"></div><div class="acts"><button class="btn" data-act="gExport" data-w="pdf">Esporta PDF</button><button class="btn" data-act="gExport" data-w="xlsx">Esporta Excel</button><button class="btn" data-act="gDup">Copia per nuovo anno</button><button class="btn" data-act="gDel" style="color:var(--bad)">Elimina</button></div></div>
   <div class="stats" style="margin-bottom:10px"><div class="stat"><b>${gFmt(p)||0}</b><span>Programmati</span></div><div class="stat"><b>${gFmt(c)||0}</b><span>Consegnati</span></div><div class="stat"><b style="color:${p-c>0?'var(--bad)':'inherit'}">${gFmt(Math.max(0,p-c))||0}</b><span>Da consegnare</span></div><div class="stat"><b>${eur(sp.imp)}</b><span>Spesa + IVA (${eur(sp.iva)} ivato)</span></div></div>
-  <div class="acts" style="margin-bottom:10px;flex-wrap:wrap">${tabs}${ui.gtab==='gen'?'<span style="flex:1"></span><button class="btn sm pri" data-act="gColAdd">+ Colonna</button><button class="btn sm" data-act="gSecAdd">+ Sezione</button><span class="muted" style="font-size:12px;align-self:center">Colonne: trascina ⠿ per spostarle, × per toglierle</span>':''}${ui.gtab==='cons'?`<label style="margin-left:10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gtodo ${ui.gTodo?'checked':''}> Solo da consegnare</label>`:''}</div>
+  <div class="acts" style="margin-bottom:10px;flex-wrap:wrap">${tabs}${ui.gtab==='gen'||ui.gtab==='cons'?`<input type="search" id="gSrch" value="${esc(ui.gQ||'')}" placeholder="🔍 Cerca cliente…" autocomplete="off" style="min-width:220px;flex:0 1 260px;padding:5px 10px">`:''}${ui.gtab==='gen'?'<span style="flex:1"></span><button class="btn sm pri" data-act="gColAdd">+ Colonna</button><button class="btn sm" data-act="gSecAdd">+ Sezione</button><span class="muted" style="font-size:12px;align-self:center">Colonne: trascina ⠿ per spostarle, × per toglierle</span>':''}${ui.gtab==='cons'?`<label style="margin-left:10px;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gtodo ${ui.gTodo?'checked':''}> Solo da consegnare</label>`:''}</div>
   ${ui.gtab==='forn'?gSups(g):ui.gtab==='mat'?gMats(g):gGrid(g,ui.gtab)+gSummary(g)}
-  <style>.gft th{font-size:12px;vertical-align:bottom}.gwrap{overflow:auto;max-height:calc(100vh - 150px)}.gft thead th{position:sticky;top:0;z-index:3;background:var(--surface,#fff);box-shadow:0 1px 0 var(--line)}.gft td:first-child,.gft th:first-child{position:sticky;left:0;z-index:2;background:var(--surface,#fff)}.gft thead th:first-child{z-index:4}.gft tr.tt td:first-child{background:var(--bg)}.gft td{padding:3px 4px}.gft tr.tt td{font-weight:bold;background:var(--bg)}.gft .x[disabled]{opacity:.25}</style></div>`;
+  <style>.gft th{font-size:12px;vertical-align:bottom}.gwrap{overflow:auto;max-height:calc(100vh - 150px)}.gft thead th{position:sticky;top:0;z-index:3;background:var(--surface,#fff);box-shadow:0 1px 0 var(--line)}.gft td:first-child,.gft th:first-child{position:sticky;left:0;z-index:2;background:var(--surface,#fff)}.gft thead th:first-child{z-index:4}.gft tr.tt td:first-child{background:var(--bg)}.gft td{padding:3px 4px}.gft tr.tt td{font-weight:bold;background:var(--bg)}.gft .x[disabled]{opacity:.25}.gft th.gch{width:1px;min-width:48px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;line-height:1.15;text-align:center;padding:4px 3px}.gft th.gch textarea{white-space:normal}</style></div>`;
 }
 /* ---------- modifica ---------- */
 const gPos=s=>s.split('|');
@@ -5869,7 +5872,7 @@ document.addEventListener('change',async e=>{const t=e.target,g=GF();if(!g||ui.v
 });
 Object.assign(ACT,{
   gTab:d=>{ui.gtab=d.t;render()},
-  gOpen:d=>{ui.gf=d.id;ui.gtab='gen';render();$('#app').scrollTop=0},
+  gOpen:d=>{ui.gf=d.id;ui.gtab='gen';ui.gQ='';render();$('#app').scrollTop=0},
   gBack:()=>{ui.gf=null;render()},
   gNew:()=>openForm('Nuova campagna regali',[{k:'name',label:'Nome (es. NATALE 2027)',full:true},{k:'cols',label:'Tipi di regalo (uno per riga, potrai aggiungerne o toglierne)',type:'textarea',rows:4,full:true}],{name:'NATALE '+new Date().getFullYear()},async o=>{const g=gNew(o.name||'Regali',String(o.cols||'').split(/\n/).map(x=>x.trim()).filter(Boolean).length?String(o.cols).split(/\n/).map(x=>x.trim()).filter(Boolean):null);await save('gifts',g,true);ui.gf=g.id;ui.gtab='gen';render()}),
   gCopy:()=>{const L=S.gifts.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -5904,7 +5907,7 @@ async function gCopyFrom(src,name,withQty){
 const _mkView=marketingView;marketingView=function(){
   if(ui.mk!=='regali'){return _mkView().replace(/(data-v="regali">Regali <span[^>]*>)\(\d+\)/,'$1('+S.gifts.length+')')}
   const t=ui.mk;ui.mk='campioni';let h;try{h=_mkView()}finally{ui.mk=t}
-  const tabs=(h.match(/^<div class="acts"[^]*?<\/div>/)||[''])[0].replace(/class="btn pri" data-act="mkTab" data-v="campioni"/,'class="btn" data-act="mkTab" data-v="campioni"').replace(/class="btn " data-act="mkTab" data-v="regali"/,'class="btn pri" data-act="mkTab" data-v="regali"').replace(/(data-v="regali">Regali <span[^>]*>)\(\d+\)/,'$1('+S.gifts.length+')');
+  const tabs=(h.match(/^<div class="acts"[^]*?<\/div>/)||[''])[0].replace(/class="btn pri" data-act="mkTab" data-v="campioni"/,'class="btn" data-act="mkTab" data-v="campioni"').replace(/class="btn " data-act="mkTab" data-v="regali"/,'class="btn pri" data-act="mkTab" data-v="regali"').replace(/(data-v="regali">Regali <span[^>]*>)\(\d+\)/,'$1('+S.gifts.length+')').replace(/<input type="search" id="mkSrch"[^>]*>/,'');
   const g=GF();return tabs+(g?gView(g):gList());
 };
 const _mkNewR=ACT.mkNew;ACT.mkNew=d=>ui.mk==='regali'?ACT.gNew():_mkNewR(d);
@@ -6047,6 +6050,13 @@ async function gPdfFile(g,o){
   const end=()=>{if(!drag)return;const {from,to}=drag;drag=null;const g=GF();if(g&&from!==to&&to>=0){const [c]=g.cols.splice(from,1);g.cols.splice(to,0,c);save('gifts',g,true);toast('Colonna «'+c.n+'» spostata')}render()};
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
 })();
+
+/* ricerca cliente nei riepiloghi regali */
+const gNz=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const gSrchGo=debounce(()=>{const a=$('#gSrch'),p=a?a.selectionStart:0;render();const b=$('#gSrch');if(b){b.focus();try{b.setSelectionRange(p,p)}catch(_){}}},250);
+document.addEventListener('input',e=>{if(e.target.id==='gSrch'){ui.gQ=e.target.value;gSrchGo()}});
+const mkSrchGo=debounce(()=>{const a=$('#mkSrch'),p=a?a.selectionStart:0;render();const b=$('#mkSrch');if(b){b.focus();try{b.setSelectionRange(p,p)}catch(_){}}},250);
+document.addEventListener('input',e=>{if(e.target.id==='mkSrch'){ui.mkQ=e.target.value;mkSrchGo()}});
 
 /* ---------- Calendario: cliente non in anagrafica (salvabile dopo) e più aziende per visita ---------- */
 async function calNewClient(nm,ph,em){const c={id:uid(),name:nm,phone:ph||'',email:em||'',status:'Potenziale',contacts:[],links:[],notes:'Aggiunto dal calendario il '+fdate(today())};await save('clients',c,true);return c}
@@ -7272,6 +7282,178 @@ function pvImportPreview(j,m){const st=new Set(j.labels||[]);const lk=j.labels.m
     const w=$('#app'),st=w.scrollTop;w.innerHTML=pvView();w.scrollTop=st;nav&&nav.querySelectorAll('[aria-current]').forEach(b=>{if(b.dataset.act!=='navProvv')b.removeAttribute('aria-current')})}}}
 {const _no=navOrder;navOrder=function(){_no();const nav=$('#nav'),s=nav&&nav.querySelector('[data-act="navProvv"]'),m=nav&&nav.querySelector('[data-act="navModuli"]');if(s&&m&&m.nextElementSibling!==s)m.insertAdjacentElement('afterend',s)}}
 
+/* =====================================================================
+   CESTINO: tutto quello che elimini finisce qui e si può ripristinare
+   ===================================================================== */
+COLS.push('trash');S.trash=[];
+TITLES.cestino='Cestino';
+const TR_SKIP=new Set(['trash','undo','pvdata','settings']);
+const TR_DAYS=90;
+const TR_LBL={clients:'Cliente',companies:'Azienda',items:'Articolo',quotes:'Preventivo / ordine',mquotes:'Preventivo / ordine da modello',plists:'Listino personalizzato',sectors:'Settore',marketing:'Marketing',
+  colleagues:'Collega agente',svcenters:'Centro assistenza',cdocs:'Concorrenza',cforms:'Modulo cliente',gifts:'Regali',pvinv:'Proforma provvigioni',ideas:'Idea',events:'Appuntamento',versions:'Versione listino',sales:'Venduto'};
+let trSkip=0;
+function trName(col,d){if(!d)return '';if(col==='quotes')return (d.kind==='ordine'?'Ordine ':'Preventivo ')+(d.number||'')+' · '+(d.clientName||((byId('clients',d.clientId)||{}).name)||'');
+  if(col==='mquotes')return (d.kind==='ordine'?'Ordine ':'Preventivo ')+(d.number||'')+' · '+((byId('clients',d.clientId)||{}).name||'');
+  if(col==='plists')return 'Listino di '+((byId('clients',d.clientId)||{}).name||'cliente')+' · '+((byId('companies',d.companyId)||{}).name||'');
+  if(col==='pvinv')return 'Proforma N. '+(d.num||'')+' · '+((byId('companies',d.coId)||{}).name||'');
+  if(col==='items')return [d.code,d.name].filter(Boolean).join(' · ');
+  if(col==='sales')return [d.doc,d.clientName,d.code].filter(Boolean).join(' · ');
+  return d.name||d.title||d.number||d.code||d.subject||d.text||'(senza nome)'}
+{const _rm=remove;remove=async function(col,id,quiet){
+  if(!trSkip&&!TR_SKIP.has(col)&&S[col]){const d=S[col].find(x=>x.id===id);
+    if(d){const t={id:uid(),col,doc:JSON.parse(JSON.stringify(d)),name:trName(col,d),at:Date.now()};await save('trash',t,true)}}
+  return _rm(col,id,quiet)}}
+/* unione di schede come sedi: non è una cancellazione (c'è già «Annulla unione») */
+{const _sa=sedeAssign;sedeAssign=async function(...a){trSkip++;try{return await _sa(...a)}finally{trSkip--}}}
+async function trPurge(){const lim=Date.now()-TR_DAYS*864e5;for(const t of S.trash.filter(t=>t.at<lim))await (async()=>{trSkip++;try{await remove('trash',t.id,true)}finally{trSkip--}})()}
+let trPurged=false;
+ui.trF='';ui.trQ='';
+function trView(){const L=S.trash.slice().sort((a,b)=>b.at-a.at),cols=[...new Set(L.map(t=>t.col))];
+  const F=L.filter(t=>(!ui.trF||t.col===ui.trF)&&(!ui.trQ||mzN(t.name).includes(mzN(ui.trQ))));
+  const dt=ms=>{const d=new Date(ms);return d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+  return `<div class="detail"><section class="sec"><header><h3>🗑 Cestino <span class="muted">(${L.length})</span></h3>${L.length?'<button class="btn sm" data-act="trEmpty">Svuota cestino</button>':''}</header>
+  <p class="muted" style="margin-top:0">Qui finisce tutto quello che elimini: clienti, aziende, preventivi, ordini, listini, proforme, appuntamenti… Puoi <b>ripristinarlo</b> com'era. Dopo ${TR_DAYS} giorni gli elementi vengono tolti dal cestino da soli.</p>
+  ${L.length?`<div class="acts" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><input type="search" data-trq="1" placeholder="Cerca nel cestino…" value="${esc(ui.trQ)}" style="max-width:260px"><button class="btn sm ${!ui.trF?'pri':''}" data-act="trF" data-c="">Tutto</button>${cols.map(c=>`<button class="btn sm ${ui.trF===c?'pri':''}" data-act="trF" data-c="${c}">${esc(TR_LBL[c]||c)} (${L.filter(t=>t.col===c).length})</button>`).join('')}</div>
+  <div class="list">${F.map(t=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--surface)"><div style="min-width:0"><b>${esc(t.name)}</b><div class="muted" style="font-size:12.5px">${esc(TR_LBL[t.col]||t.col)} · eliminato il ${dt(t.at)} · resta fino al ${new Date(t.at+TR_DAYS*864e5).toLocaleDateString('it-IT')}</div></div>
+    <div style="display:flex;gap:6px;flex:none"><button class="btn sm pri" data-act="trRestore" data-id="${t.id}">↩ Ripristina</button><button class="btn sm" data-act="trDel" data-id="${t.id}" title="Elimina per sempre">Elimina per sempre</button></div></div>`).join('')||'<p class="muted">Nessun elemento con questo filtro.</p>'}</div>`:'<p>Il cestino è vuoto.</p>'}</section></div>`}
+async function trKill(id){trSkip++;try{await remove('trash',id,true)}finally{trSkip--}}
+Object.assign(ACT,{
+  navTrash:()=>{setView('cestino')},trF:d=>{ui.trF=d.c;render()},
+  trRestore:async d=>{const t=byId('trash',d.id);if(!t)return;const doc={...t.doc};if(!S[t.col]){S[t.col]=[];if(!COLS.includes(t.col))COLS.push(t.col)}
+    const oldId=doc.id;if(byId(t.col,doc.id))doc.id=uid();await save(t.col,doc,true);await trKill(t.id);let n=0;
+    if(t.col==='clients'||t.col==='companies'){const f=t.col==='clients'?'clientId':'companyId';for(const x of S.trash.filter(x=>x.col==='plists'&&x.doc[f]===oldId)){const P={...x.doc,[f]:doc.id};if(!getPl(P.clientId,P.companyId)){await save('plists',P,true);n++}await trKill(x.id)}}
+    render();toast('«'+t.name+'» ripristinato'+(n?' con '+n+(n>1?' listini personalizzati':' listino personalizzato'):''))},
+  trDel:d=>{const t=byId('trash',d.id);if(!t)return;confirmBox('Eliminare <b>'+esc(t.name)+'</b> per sempre? Non si potrà più recuperare.',async()=>{await trKill(t.id);render()},'Elimina per sempre')},
+  trEmpty:()=>confirmBox('Svuotare il cestino? I '+S.trash.length+' elementi verranno eliminati per sempre.',async()=>{for(const t of S.trash.slice())await trKill(t.id);render();toast('Cestino svuotato')},'Svuota')
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.trq!=null){ui.trQ=t.value;const a=$('#app'),p=t.selectionStart;a.innerHTML=trView();const n=a.querySelector('[data-trq]');n.focus();try{n.setSelectionRange(p,p)}catch(x){}}});
+{const _sd=svDecorate;svDecorate=function(){_sd();if(!trPurged&&S.clients.length){trPurged=true;trPurge()}
+  const nav=$('#nav');if(nav&&!nav.querySelector('[data-act="navTrash"]'))nav.insertAdjacentHTML('beforeend',`<button data-act="navTrash" ${ui.view==='cestino'?'aria-current="page"':''}><span>🗑 Cestino</span><span class="n">${S.trash.length||''}</span></button>`);
+  else if(nav){const n=nav.querySelector('[data-act="navTrash"] .n');if(n)n.textContent=S.trash.length||''}
+  if(ui.view==='cestino'){$('#title').textContent='Cestino';const sb=$('#searchBox');if(sb)sb.innerHTML='';const ta=$('#topAct');if(ta)ta.innerHTML='';const w=$('#app'),st=w.scrollTop;w.innerHTML=trView();w.scrollTop=st;
+    nav&&nav.querySelectorAll('[aria-current]').forEach(b=>{if(b.dataset.act!=='navTrash')b.removeAttribute('aria-current')})}}}
+{const _no=navOrder;navOrder=function(){_no();const nav=$('#nav'),t=nav&&nav.querySelector('[data-act="navTrash"]');if(!t)return;const od=nav.querySelector('[data-act="odMenu"]');if(od&&od.parentElement===nav){if(t.nextElementSibling!==od)nav.insertBefore(t,od)}else if(nav.lastElementChild!==t)nav.appendChild(t)}}
+{const _as=altSave;altSave=async function(...a){trSkip++;try{return await _as(...a)}finally{trSkip--}}}
+if(typeof undoBatch==='function'){const _ub=undoBatch;undoBatch=async function(...a){trSkip++;try{return await _ub(...a)}finally{trSkip--}}}
+
+/* =====================================================================
+   Preventivi / ordini senza listino: righe a mano e scelta dal listino personalizzato
+   + listino personalizzato leggibile
+   ===================================================================== */
+/* codice non trovato: invece dell'errore crea la riga a mano da completare */
+nlCommit=async function(){
+  const q=Q();if(!q)return false;const c=$('#nlCode'),code=(c&&c.value||'').trim();if(!code)return false;
+  ensureCompany(q);
+  const f0=plFind(clientIdOf(q),q.companyId,code),q0=f0?Math.max(1,num(f0.rows[0].qty)):1,qv=num(($('#nlQty')||{}).value)||q0,cond=lineCond(q,code,qv);
+  let l;
+  if(cond){l={id:uid(),qty:qv};applyCond(l,cond)}
+  else{const P=getPl(clientIdOf(q),q.companyId),m=P&&P.rows.find(r=>mzN(r.desc)&&mzN(r.desc).includes(mzN(code)));
+    if(m){l={id:uid(),qty:qv};applyCond(l,lineCond(q,m.code,qv)||{code:m.code,name:m.desc,list:num(m.price),sc1:m.sc1,sc2:m.sc2,om:m.gift,pl:true})}
+    else{l={id:uid(),itemId:'',code:/\s/.test(code)?'':code,name:/\s/.test(code)?code:'',qty:qv,list:0,sc1:'',sc2:'',om:'',net:0,edited:true,note:'Articolo non a listino: completa descrizione, prezzo e sconti'};toast('Riga a mano: completa descrizione, prezzo e sconti')}}
+  q.lines.push(l);await save('quotes',q,true);render();
+  const n=$('#nlCode');if(n)n.focus();return true};
+/* scegli dal listino personalizzato */
+function qplModal(){const q=Q();if(!q)return;ensureCompany(q);const cid=clientIdOf(q),P=getPl(cid,q.companyId),co=byId('companies',q.companyId),cl=byId('clients',cid);
+  if(!P||!(P.rows||[]).length){toast(cl&&co?'Nessun listino personalizzato per '+cl.name+' con '+co.name:'Scegli prima cliente e azienda');return}
+  const R=P.rows.map((r,i)=>({r,i})).filter(x=>String(x.r.code||x.r.desc||'').trim());
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(1000px,calc(100% - 24px))"><header><h3>Listino personalizzato · ${esc(cl.name)} · ${esc(co.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <div class="acts" style="gap:6px;margin-bottom:8px"><input type="search" id="qplQ" placeholder="Cerca codice o descrizione…" style="max-width:300px"><button class="btn sm" id="qplAll">Seleziona tutti i visibili</button><span class="muted" id="qplN">0 scelti</span></div>
+  <div style="max-height:60vh;overflow:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr><th></th><th>Articolo</th><th>Descrizione</th><th class="num">Da q.tà</th><th class="num">Prezzo</th><th class="num">Sconti</th><th class="num">Netto</th><th class="num">Q.tà</th></tr></thead><tbody>
+  ${R.map(({r,i})=>`<tr data-qplr="${i}" data-s="${esc((r.code+' '+r.desc).toLowerCase())}"><td><input type="checkbox" data-qplc="${i}"></td><td class="mono" style="white-space:nowrap"><b>${esc(r.code||'')}</b></td><td style="min-width:260px">${esc(r.desc||'')}${r.note?`<div class="muted" style="font-size:11.5px">${esc(r.note)}</div>`:''}</td>
+    <td class="num">${esc(fmtQty(num(r.qty)||1))}</td><td class="num">${r.price!==''&&r.price!=null?eurp(num(r.price)):'<i class=muted>da inserire</i>'}</td><td class="num">${[r.sc1,r.sc2].filter(x=>x!==''&&x!=null).join('+')||''}${num(r.gift)?' · om. '+r.gift+'%':''}</td><td class="num"><b>${r.price!==''&&r.price!=null?fmtNet(r):''}</b></td>
+    <td class="num"><input type="number" step="any" min="0" data-qplq="${i}" value="${esc(String(Math.max(1,num(r.qty)||1)))}" style="width:80px;text-align:right"></td></tr>`).join('')}</tbody></table></div>
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="qplGo">Aggiungi al ${isOrd(q)?'l\'ordine':'preventivo'}</button></footer></div>`;
+  const cnt=()=>{$('#qplN').textContent=document.querySelectorAll('#modal [data-qplc]:checked').length+' scelti'};
+  document.querySelectorAll('#modal [data-qplc]').forEach(x=>x.onchange=cnt);
+  $('#qplQ').oninput=e=>{const v=e.target.value.toLowerCase().trim();document.querySelectorAll('#modal [data-qplr]').forEach(tr=>tr.style.display=!v||tr.dataset.s.includes(v)?'':'none')};
+  $('#qplAll').onclick=()=>{document.querySelectorAll('#modal [data-qplr]').forEach(tr=>{if(tr.style.display!=='none')tr.querySelector('[data-qplc]').checked=true});cnt()};
+  $('#qplGo').onclick=async()=>{const ids=[...document.querySelectorAll('#modal [data-qplc]:checked')].map(x=>+x.dataset.qplc);if(!ids.length)return toast('Spunta almeno un articolo');
+    for(const i of ids){const r=P.rows[i],qty=num(($('#modal [data-qplq="'+i+'"]')||{}).value)||1,c=String(r.code||'').trim()?lineCond(q,r.code,qty):null,l={id:uid(),qty};
+      if(c)applyCond(l,c);else applyCond(l,{itemId:'',pl:true,code:r.code||'',name:r.desc||'',list:num(r.price),sc1:r.sc1,sc2:r.sc2,om:r.gift,note:'Listino personalizzato'});
+      if((r.price===''||r.price==null)){l.edited=true;l.note='Prezzo da inserire (listino personalizzato: solo sconto '+[r.sc1,r.sc2].filter(x=>x!==''&&x!=null).join('+')+')'}
+      q.lines.push(l)}
+    await save('quotes',q,true);closeModal();render();toast(ids.length+(ids.length>1?' articoli aggiunti':' articolo aggiunto'))}}
+ACT.qplOpen=()=>qplModal();
+{const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);const cid=clientIdOf(q),P=cid&&q.companyId?getPl(cid,q.companyId):null,n=P?(P.rows||[]).length:0,nIt=S.items.filter(i=>i.companyId===q.companyId).length;
+  const btn=`<button class="btn sm${n&&!nIt?' pri':''}" data-act="qplOpen" ${n?'':'disabled title="Nessun listino personalizzato per questo cliente con questa azienda"'}>📋 Dal listino personalizzato${n?' ('+n+')':''}</button>`;
+  h=h.replace('<button class="btn sm" data-act="addFree">+ Riga libera</button>',btn+'<button class="btn sm" data-act="addFree" title="Scrivi a mano articolo, descrizione, prezzo e sconti">+ Riga a mano</button>');
+  if(q.companyId&&!nIt)h=h.replace('<section class="sec"><header><h3>Articoli</h3>',`<section class="sec"><header><h3>Articoli</h3>`).replace(/(<section class="sec"><header><h3>Articoli<\/h3>[\s\S]*?<\/header>)/,`$1<p class="muted" style="margin:0 0 8px;font-size:12.5px">Il listino prezzi di quest'azienda non è caricato: scrivi codice e quantità nell'ultima riga (se non è a listino diventa una riga da completare a mano)${n?', oppure scegli dal <b>listino personalizzato</b> del cliente':''}, o usa <b>+ Riga a mano</b>.</p>`);
+  return h}}
+/* ---------- listino personalizzato leggibile ---------- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.plt td:first-child input{min-width:128px}
+.plt textarea.pld{width:100%;min-width:250px;resize:vertical;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;line-height:1.35;background:var(--surface);color:var(--ink);display:block}
+.plt td input.s{width:58px}.plt td input.q{width:72px;min-width:72px}.plt td input.p{width:92px}
+.plt td{vertical-align:top}.plt td.net{padding-top:12px}
+.plt .pln{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.3}</style>`);
+{const _pv=plistView;plistView=function(){let h=_pv();if(!ui.pl)return h;const P=getPl(ui.pl.clientId,ui.pl.companyId),rows=(P&&P.rows)||[];
+  return h.replace(/<input\s+data-in="plc" data-i="(\d+)" data-f="desc" value="([^"]*)">/g,(m,i,v)=>{const r=rows[+i]||{},len=String(r.desc||'').length;
+    return `<textarea class="pld" data-in="plc" data-i="${i}" data-f="desc" rows="${Math.max(1,Math.min(4,Math.ceil(len/28)))}">${v}</textarea>${r.note?`<div class="pln">${esc(r.note)}</div>`:''}`})}}
+const pldFit=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('pld'))pldFit(e.target)});
+{const _sd=svDecorate;svDecorate=function(){_sd();if(ui.pl)document.querySelectorAll('textarea.pld').forEach(pldFit)}}
+
+/* ---- Marketing: referente del cliente (chi ha ricevuto i campioni) ---- */
+function mkClCts(){const r=MKF.rec;const c=r&&r.clientId&&byId('clients',r.clientId);if(!c)return [];
+  const L=typeof sqCts==='function'?sqCts(c,''):(c.contacts||[]).filter(k=>k.name).map(k=>({name:k.name,role:k.role||'',email:k.email||'',where:''}));
+  (c.sites||[]).forEach(s=>{if(s.ref&&!L.some(x=>mzN(x.name)===mzN(s.ref)))L.push({name:s.ref,role:'Referente della sede',email:s.email||'',where:s.name})});
+  return L}
+function mkCrBox(){const r=MKF.rec,L=mkClCts(),sel=new Set(r.clientRefs||[]);
+  const names=new Set(L.map(x=>x.name)),extra=(r.clientRefs||[]).filter(n=>!names.has(n));
+  const row=(n,lab,ck)=>`<label class="chk" style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-mkcr="${esc(n)}" ${ck?'checked':''}> <span>${lab}</span></label>`;
+  const h=L.map(x=>row(x.name,`<b>${esc(x.name)}</b>${x.role?' ('+esc(x.role)+')':''}${x.where&&x.where!=='sede principale'?' <span class="muted">📍 '+esc(x.where)+'</span>':''}${x.email?' <span class="muted">'+esc(x.email)+'</span>':''}`,sel.has(x.name))).join('')+extra.map(n=>row(n,esc(n)+' <span class="muted">(scritto a mano)</span>',true)).join('');
+  return h||`<p class="muted" style="margin:0">${r.clientId?'Questo cliente non ha ancora contatti: scrivi il nome qui sotto.':'Scegli un cliente dall\'archivio per vedere i suoi contatti, oppure scrivi il nome qui sotto.'}</p>`}
+function mkCrRefresh(){const b=$('#mk_crbox');if(b)b.innerHTML=mkCrBox()}
+const _mkFormR=mkForm;mkForm=function(t,id){
+  _mkFormR(t,id);const r=MKF.rec;if(!r)return;
+  if(!r.clientRefs)r.clientRefs=r.clientRef?String(r.clientRef).split(/\s*,\s*/).filter(Boolean):[];
+  const cl=$('#mk_clsel');const lab=cl&&cl.closest('label');if(!lab)return;
+  const d=document.createElement('div');d.className='fld full';d.id='mk_crwrap';
+  d.innerHTML=`<span>Referente del cliente${t==='campioni'?' (a chi hai lasciato i campioni)':''}</span><div id="mk_crbox" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px"></div>
+   <div class="acts" style="margin-top:6px;gap:6px"><input id="mk_crman" placeholder="Scrivi il nome a mano" style="flex:1;min-width:160px" autocomplete="off"><button type="button" class="btn sm" data-act="mkCrAdd">Aggiungi</button><button type="button" class="btn sm" data-act="mkCrSave" title="Aggiunge il nome e lo salva tra i contatti del cliente">Aggiungi e salva nel cliente</button></div>`;
+  lab.after(d);mkCrRefresh();
+  // il nome scritto e non ancora aggiunto viene salvato comunque
+  $('#mkForm').addEventListener('submit',()=>{const i=$('#mk_crman'),n=i&&i.value.trim();const R=MKF.rec;R.clientRefs=R.clientRefs||[];if(n&&!R.clientRefs.includes(n))R.clientRefs.push(n);R.clientRef=R.clientRefs.join(', ')},true);
+};
+document.addEventListener('change',e=>{const t=e.target;if(!$('#mkForm')||!MKF.rec)return;
+  if(t.dataset&&t.dataset.mkcr!=null){const n=t.dataset.mkcr,R=MKF.rec;R.clientRefs=R.clientRefs||[];
+    if(t.checked){if(!R.clientRefs.includes(n))R.clientRefs.push(n)}else R.clientRefs=R.clientRefs.filter(x=>x!==n);return}
+  if(t.id==='mk_clsel'){const c=byId('clients',t.value);MKF.rec.clientId=c?c.id:'';MKF.rec.clientRefs=[];mkCrRefresh()}
+  else if(t.id==='mk_client'){const v=t.value.trim().toLowerCase(),c=S.clients.find(x=>x.name.trim().toLowerCase()===v);const nid=c?c.id:'';if(nid!==MKF.rec.clientId){MKF.rec.clientId=nid;MKF.rec.clientRefs=[];mkCrRefresh()}}
+});
+Object.assign(ACT,{
+  mkCrAdd:()=>{const i=$('#mk_crman'),n=i.value.trim();if(!n)return;const R=MKF.rec;R.clientRefs=R.clientRefs||[];if(!R.clientRefs.includes(n))R.clientRefs.push(n);i.value='';mkCrRefresh()},
+  mkCrSave:async()=>{const i=$('#mk_crman'),n=i.value.trim();if(!n){toast('Scrivi prima il nome');return}
+    const R=MKF.rec,c=R.clientId&&byId('clients',R.clientId);if(!c){toast('Scegli prima il cliente dall\'archivio');return}
+    c.contacts=c.contacts||[];if(!c.contacts.some(k=>mzN(k.name||'')===mzN(n))){c.contacts.push({name:n,role:'',email:'',emailPers:'',phone:'',mobile:'',notes:'Aggiunto da Marketing',acc:[]});await save('clients',c,true);toast('Contatto salvato in '+c.name)}
+    R.clientRefs=R.clientRefs||[];if(!R.clientRefs.includes(n))R.clientRefs.push(n);i.value='';mkCrRefresh()}
+});
+
+/* ---- Visite: con chi ho parlato (referente del cliente) ---- */
+function cvRefOpts(){const i=$('#cv_client'),dl=$('#cv_refdl');if(!i||!dl)return;const c=S.clients.find(x=>nrm(x.name)===nrm(i.value.trim()));
+  const L=c?sqCts(c,''):[];(c&&c.sites||[]).forEach(s=>{if(s.ref&&!L.some(x=>mzN(x.name)===mzN(s.ref)))L.push({name:s.ref,role:'Referente della sede',where:s.name})});
+  dl.innerHTML=L.map(x=>`<option value="${esc(x.name)}">${esc([x.role,x.where&&x.where!=='sede principale'?'📍 '+x.where:''].filter(Boolean).join(' · '))}</option>`).join('');
+  const h=$('#cv_refh');if(h)h.textContent=c?(L.length?L.length+' contatti di '+c.name+': scrivi o scegli dalla lista (più nomi separati da virgola)':'Il cliente non ha contatti salvati: scrivi il nome a mano'):'Scegli prima il cliente per vedere i suoi contatti'}
+const _calFormR=calForm;calForm=function(v){_calFormR(v);
+  const i=$('#cv_client'),lab=i&&i.closest('label');if(!lab)return;
+  const d=document.createElement('div');d.className='fld full';d.style.gridColumn='1/-1';
+  d.innerHTML=`<span>Con chi hai parlato (referente)</span><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="cv_ref" list="cv_refdl" value="${esc((v&&v.ref)||'')}" placeholder="Nome del referente" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="btn sm" data-act="cvRefSave" title="Salva il nome tra i contatti del cliente">+ Salva nel cliente</button></div><datalist id="cv_refdl"></datalist><small class="muted" id="cv_refh"></small>`;
+  lab.after(d);cvRefOpts()};
+document.addEventListener('change',e=>{if(e.target.id==='cv_client')cvRefOpts()});
+Object.assign(ACT,{cvRefSave:async()=>{const c=S.clients.find(x=>nrm(x.name)===nrm(($('#cv_client')||{}).value||''));if(!c){toast('Scegli prima un cliente in anagrafica');return}
+  const ns=String($('#cv_ref').value||'').split(/\s*,\s*/).filter(Boolean);if(!ns.length){toast('Scrivi prima il nome');return}
+  c.contacts=c.contacts||[];let n=0;ns.forEach(m=>{if(!c.contacts.some(k=>mzN(k.name||'')===mzN(m))){c.contacts.push({name:m,role:'',email:'',emailPers:'',phone:'',mobile:'',notes:'Aggiunto da Visite',acc:[]});n++}});
+  if(n){await save('clients',c,true);toast(n+' contatto salvato in '+c.name)}else toast('Già presente tra i contatti di '+c.name);cvRefOpts()}});
+/* ---- aziende non rappresentate (es. Ceramiche Valmarina, Illuminotecnica): escluse dalla scelta nelle visite ---- */
+const coNotRep=c=>!!c&&(c.notRep===true||(c.notRep==null&&/valmarina|illuminotecnic/i.test(c.name||'')));
+ACT.coNotRep=async d=>{const c=byId('companies',d.id),to=!coNotRep(c);await save('companies',{...c,notRep:to},true);render();toast(c.name+(to?': non è più tra le aziende rappresentate':': di nuovo tra le aziende rappresentate'))};
+{const _sd=svDecorate;svDecorate=function(){_sd();
+  if(ui.view!=='aziende'||!ui.sel)return;const c=byId('companies',ui.sel),a=document.querySelector('#app .dhead .acts');if(!c||!a)return;
+  if(!a.querySelector('[data-act="coNotRep"]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-act="coNotRep" data-id="${c.id}" title="Le aziende non rappresentate non compaiono nella scelta delle visite">${coNotRep(c)?'Segna come rappresentata':'Non è un\'azienda rappresentata'}</button>`);
+  const t=document.querySelector('#app .dhead .t');if(coNotRep(c)&&t&&!t.querySelector('.conr'))t.insertAdjacentHTML('beforeend','<span class="pill warn conr">Non rappresentata</span>')}}
+/* la cella con le spunte dentro la finestra visita: elenco su due colonne */
+document.head.insertAdjacentHTML('beforeend','<style>#cv_cos label{display:flex!important;justify-content:flex-start!important;align-items:center;text-align:left;min-width:0;gap:8px!important}#cv_cos label input{width:auto!important;flex:0 0 auto;margin:0}@media(max-width:380px){#cv_cos{grid-template-columns:1fr!important}}</style>');
+
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
 ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
@@ -7356,11 +7538,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 02/12/2026 · 65'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 02/12/2026 · 70'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 02/12/2026 · 65</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 02/12/2026 · 70</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
