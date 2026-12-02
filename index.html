@@ -5302,7 +5302,7 @@ ACT.mqGo=async d=>{const q=MQ(),m=$('#mqOutMsg'),w=d.w;
     if(w==='wa'||w==='share'||w==='shareX'){const p=mqPhone(q);window.open((p?'https://wa.me/'+p:'https://wa.me/')+'?text='+encodeURIComponent(mqMsg(q)),'_blank');say('File scaricato: allegalo nella chat di WhatsApp ('+f.name+').')}
     else if(w==='mail'){const cl=mqClient(q)||{},c=(cl.contacts||[]).find(x=>x.name===q.h.contact)||{};location.href='mailto:'+encodeURIComponent(c.email||q.h.email||'')+'?subject='+encodeURIComponent((q.kind==='ordine'?'Ordine ':'Preventivo ')+q.number+' – Antamatic '+MQT[q.tpl].name.toLowerCase())+'&body='+encodeURIComponent(mqMsg(q));say('File scaricato: allegalo alla mail ('+f.name+').')}
     else say('Scaricato: '+f.name);
-  }catch(e){console.error(e);say('Non riesco a creare il file: '+(e.message||e))}
+  }catch(e){if(e&&e.code==='declined'){say('Salvataggio annullato.');return}console.error(e);say('Non riesco a creare il file: '+(e.message||e))}
 };
 
 
@@ -7613,6 +7613,89 @@ Object.assign(ACT,{pivaCheck:()=>pivaOnline(),pivaSearch:()=>pivaSearch(),
     (lab||i).after(d);i.addEventListener('input',pivaPaint);pivaPaint()}
   return r}}
 
+/* ---------- documenti: nome file (cliente + data), scelta cartella, Outlook, anteprima ---------- */
+const dnDate=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()};
+const dnClean=s=>String(s||'').replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,60);
+function docName(ord,client,extra,ext){return [ord?'Ordine':'Preventivo',dnClean(client)||'senza cliente',dnDate()].join(' - ')+(extra?' - '+dnClean(extra):'')+'.'+ext}
+const qCliName=q=>{const c=q&&q.clientId&&byId('clients',q.clientId);return (c&&c.name)||q.clientName||''};
+const isMob=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+
+/* nomi dei PDF / Excel */
+qPdfFile=async function(){const q=Q();toast('Preparo il PDF…');const b=await qPdfBytes(q);return new File([b],docName(isOrd(q),qCliName(q),'','pdf'),{type:'application/pdf'})};
+const mqVerTxt=v=>v==='senza'?'senza radio':v==='radio'?'predisposto radio':'';
+{const _p=mqPdfFile,_x=mqXlsxFile;
+  const nm=(q,ver,ext)=>docName(q.kind==='ordine',(mqClient(q)||{}).name||(q.h&&q.h.client)||'',['Antamatic '+((MQT[q.tpl]||{}).name||'').toLowerCase(),mqVerTxt(ver)].filter(Boolean).join(' '),ext);
+  mqPdfFile=async function(q,ver){const f=await _p(q,ver);return new File([f],nm(q,ver,'pdf'),{type:'application/pdf'})};
+  mqXlsxFile=async function(q,ver){const f=await _x(q,ver);return new File([f],nm(q,ver,'xlsx'),{type:f.type})}}
+
+/* salvataggio: sul computer chiede dove salvare (Chrome / Edge); altrove scarica nella cartella Download */
+const DL_PICK=/\.(pdf|xlsx|xls|csv)$/i;
+const dlMime=n=>/\.pdf$/i.test(n)?'application/pdf':/\.xlsx$/i.test(n)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.csv$/i.test(n)?'text/csv':'application/octet-stream';
+async function dlPick(name,blob){const ext=(name.match(/\.(\w+)$/)||[])[1]||'';
+  const h=await window.showSaveFilePicker({suggestedName:name,id:'pa-documenti',startIn:'documents',types:ext?[{description:ext.toUpperCase(),accept:{[dlMime(name)]:['.'+ext]}}]:undefined});
+  const w=await h.createWritable();await w.write(blob);await w.close();toast('Salvato: '+h.name);return true}
+/* se il browser non permette più la finestra (troppo tempo dal clic), chiedo un clic in più */
+function dlAsk(name,blob){return new Promise((res,rej)=>{let b=$('#dlAsk');if(b)b.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div id="dlAsk" style="position:fixed;z-index:9999;left:50%;bottom:24px;transform:translateX(-50%);background:#12262c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 4px 18px #0005;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94vw"><span>📄 <b>${esc(name)}</b> è pronto</span><button class="btn pri" id="dlAskGo">Scegli la cartella e salva</button><button class="btn ghost" id="dlAskNo" style="color:#fff">Annulla</button></div>`);
+  $('#dlAskGo').onclick=async()=>{try{await dlPick(name,blob);$('#dlAsk').remove();res()}catch(e){$('#dlAsk').remove();if(e&&e.name==='AbortError'){const er=new Error('Salvataggio annullato');er.code='declined';rej(er)}else rej(e)}};
+  $('#dlAskNo').onclick=()=>{$('#dlAsk').remove();const er=new Error('Salvataggio annullato');er.code='declined';rej(er)}})}
+{const _s=DL.save;DL.save=async function(o){
+  if(window.showSaveFilePicker&&!isMob()&&DL_PICK.test(o.filename||'')&&window.isSecureContext&&top===self){
+    const blob=o.data instanceof Blob?o.data:new Blob([o.data],{type:dlMime(o.filename)});
+    try{return await dlPick(o.filename,blob)}
+    catch(e){if(e&&e.name==='AbortError'){const er=new Error('Salvataggio annullato');er.code='declined';throw er}
+      if(e&&(e.name==='SecurityError'||e.name==='NotAllowedError'))return dlAsk(o.filename,blob)}}
+  return _s(o)}}
+
+/* ---------- Outlook ---------- */
+function emlB64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/(.{76})/g,'$1\r\n')}
+const emlH=s=>/^[\x20-\x7e]*$/.test(s)?s:'=?UTF-8?B?'+emlB64(new TextEncoder().encode(s)).replace(/\r\n/g,'')+'?=';
+async function emlFile({to,subj,body,file}){const bd='----=_PortafoglioAgente_'+Date.now(),bytes=new Uint8Array(await file.arrayBuffer()),fn=emlH(file.name);
+  const L=['To: '+(to||[]).join(', '),'Subject: '+emlH(subj||''),'X-Unsent: 1','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','',
+    '--'+bd,'Content-Type: text/plain; charset="utf-8"','Content-Transfer-Encoding: base64','',emlB64(new TextEncoder().encode(String(body||'').replace(/\r?\n/g,'\r\n'))),'',
+    '--'+bd,'Content-Type: '+(file.type||'application/octet-stream')+'; name="'+fn+'"','Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+fn+'"','',emlB64(bytes),'','--'+bd+'--',''];
+  return new File([L.join('\r\n')],file.name.replace(/\.\w+$/,'')+'.eml',{type:'message/rfc822'})}
+/* sul telefono / tablet: condivisione con il file allegato → scegli Outlook; sul computer: messaggio .eml che si apre in Outlook già pronto */
+async function outlookSend({to,subj,body,file}){to=[...new Set((to||[]).filter(Boolean))];
+  if(isMob()){
+    if(to[0])try{await navigator.clipboard.writeText(to.join(', '))}catch(e){}
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){toast(to[0]?'Scegli Outlook. L\'indirizzo '+to[0]+' è copiato: incollalo in «A»':'Scegli Outlook dall\'elenco');await navigator.share({files:[file],title:subj,text:body});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'abort'}
+    location.href='ms-outlook://compose?to='+encodeURIComponent(to.join(','))+'&subject='+encodeURIComponent(subj||'')+'&body='+encodeURIComponent(body||'');return 'nofile'}
+  const e=await emlFile({to,subj,body,file}),u=URL.createObjectURL(e),a=document.createElement('a');a.href=u;a.download=e.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  outlookHelp(e.name);return 'eml'}
+function outlookHelp(n){let b=$('#olHelp');if(b)b.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div id="olHelp" style="position:fixed;z-index:9999;right:16px;bottom:16px;width:min(380px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #0003;padding:12px 14px;font-size:14px"><b>📧 Messaggio per Outlook pronto</b><br>Apri il file scaricato <b>${esc(n)}</b> (in basso o nella cartella Download): si apre Outlook con destinatario, oggetto, testo e PDF già allegato. Controlla e premi <b>Invia</b>.<div class="muted" style="font-size:12px;margin-top:6px">Se il file si apre con un altro programma: tasto destro sul file → Apri con → Outlook → «Usa sempre».</div><div style="text-align:right;margin-top:6px"><button class="btn sm" onclick="this.closest('#olHelp').remove()">OK</button></div></div>`);
+  setTimeout(()=>{const x=$('#olHelp');if(x)x.remove()},45000)}
+
+/* preventivi e ordini classici: pulsante Outlook nella finestra «Invia / Condividi» e «Salva documento» = PDF */
+{const _sm=shModal;shModal=function(){_sm();const m=$('#modal');if(!m)return;const b=m.querySelector('[data-act="shPdfSend"]');
+  if(b&&!m.querySelector('[data-act="shOutlook"]'))b.insertAdjacentHTML('beforebegin',`<button class="btn pri" data-act="shOutlook" title="${isMob()?'Apre la condivisione: scegli Outlook, il PDF è già allegato':'Prepara il messaggio per Outlook con il PDF già allegato'}">📧 Outlook (PDF allegato)</button>`)}}
+Object.assign(ACT,{
+  shOutlook:async()=>{const to=[...(SH.sel||[]),...String(SH.extra||'').split(/[,;\s]+/).filter(x=>x.includes('@'))];
+    let f;try{f=await qPdfFile()}catch(e){toast(PDFERR);return}await outlookSend({to,subj:SH.subj,body:SH.msg,file:f})},
+  qSaveDoc:async()=>{try{const f=await qPdfFile();if(await qPdfSaveFile(f))toast('PDF salvato: '+f.name)}catch(e){if(!(e&&e.code==='declined'))toast(PDFERR)}}
+});
+{const _qp=quotePreview;quotePreview=function(q){return _qp(q).replace('data-act="qSaveDoc">Salva documento<','data-act="qSaveDoc">💾 Salva PDF<')}}
+
+/* preventivi da modello: Outlook + Anteprima */
+{const _mo=mqOutModal;mqOutModal=function(){_mo();const b=document.querySelector('#modal [data-act="mqGo"][data-w="share"]');
+  if(b&&!document.querySelector('#modal [data-w="outlook"]'))b.insertAdjacentHTML('beforebegin','<button class="btn pri" data-act="mqGo" data-w="outlook">📧 Outlook (PDF allegato)</button>');
+  const s=document.querySelector('#modal [data-act="mqGo"][data-w="pdf"]');if(s&&!document.querySelector('#modal [data-act="mqPrev"]'))s.insertAdjacentHTML('beforebegin','<button class="btn" data-act="mqPrev">👁 Anteprima</button>')}}
+{const _g=ACT.mqGo;ACT.mqGo=async d=>{if(d.w!=='outlook')return _g(d);const q=MQ(),m=$('#mqOutMsg'),say=t=>{if(m)m.textContent=t};
+  try{say('Preparo il PDF…');const r0=document.querySelector('[name=mqVer]:checked'),ver=r0?r0.value:(ui.mqVer||'both');ui.mqVer=ver;const f=await mqPdfFile(q,ver);
+    const cl=mqClient(q)||{},c=(cl.contacts||[]).find(x=>x.name===(q.h||{}).contact)||{},to=[c.email||(q.h||{}).email||cl.email||''].filter(Boolean);
+    const subj=(q.kind==='ordine'?'Ordine ':'Preventivo ')+q.number+' – Antamatic '+((MQT[q.tpl]||{}).name||'').toLowerCase();
+    const r=await outlookSend({to,subj,body:mqMsg(q),file:f});say(r==='eml'?'Apri il file .eml scaricato: si apre Outlook con il PDF allegato.':r==='shared'?'Inviato.':'')}catch(e){console.error(e);say('Non riesco a creare il file: '+(e.message||e))}}}
+async function mqPreview(){const q=MQ();if(!q)return;const ver=ui.mqVer||'both';
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(900px,calc(100% - 16px));max-height:94vh;overflow:auto;background:#e5e7eb"><header><h3>Anteprima ${q.kind==='ordine'?'ordine':'preventivo'} ${esc(q.number)}</h3><div class="acts"><button class="btn pri" data-act="mqOut">📄 PDF / Excel / Invia</button><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></div></header><div id="mqPv" style="display:flex;flex-direction:column;gap:12px;align-items:center"><p class="muted">Preparo le pagine…</p></div></div>`;
+  try{const A=await mqAssets(q),box=$('#mqPv');box.innerHTML='';
+    for(const k of MQ_PAGES(q,ver)){let u;if(k[0]==='Q'&&k.length===2){const p=await mqRenderPage(mqPageHtml(q,+k[1],A));u=URL.createObjectURL(new Blob([p.jpg],{type:'image/jpeg'}))}else{u=URL.createObjectURL(new Blob([await mqFetchBytes(MQ_DIR+k+'.jpg')],{type:'image/jpeg'}))}
+      if(!$('#mqPv'))return;box.insertAdjacentHTML('beforeend',`<img src="${u}" alt="" style="width:100%;max-width:820px;background:#fff;box-shadow:0 2px 12px #0003">`)}}
+  catch(e){const b=$('#mqPv');if(b)b.innerHTML='<p>Anteprima non disponibile: '+esc(e.message||String(e))+'</p>'}}
+ACT.mqPrev=()=>mqPreview();
+/* pulsante Anteprima nella testata del preventivo da modello */
+{const _me=mqEditor;mqEditor=function(q){return _me(q).replace('<button class="btn pri" data-act="mqOut">','<button class="btn" data-act="mqPrev">👁 Anteprima</button><button class="btn pri" data-act="mqOut">')}}
+
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
 ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
@@ -7697,11 +7780,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 02/12/2026 · 74'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 02/12/2026 · 75'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 02/12/2026 · 74</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 02/12/2026 · 75</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
