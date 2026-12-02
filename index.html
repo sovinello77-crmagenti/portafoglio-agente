@@ -7731,6 +7731,75 @@ ACT.sigPrev=async d=>{const co=byId('companies',d.id);const {html,imgs}=await ma
 {const _sd=svDecorate;svDecorate=function(){_sd();if(ui.view!=='aziende'||!ui.sel)return;const c=byId('companies',ui.sel),a=document.querySelector('#app .dhead .acts');
   if(c&&a&&!a.querySelector('[data-act="sigPrev"]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-act="sigPrev" data-id="${c.id}">✉ Firma email</button>`)}}
 
+/* ---------- P.IVA mancanti: lista di lavoro + import dei numeri trovati online ---------- */
+const vfN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(s\.?\s?r\.?\s?l\.?s?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?|s\.?\s?p\.?\s?a\.?|srls|di|e|&|c\.)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const vfGen=/@(gmail|googlemail|libero|hotmail|yahoo|alice|virgilio|tiscali|outlook|live|icloud|tin|email|msn|me|teletu|tim|vodafone|infinito|jumpy|interfree|supereva|iol|gmx|ymail|lycos|fastwebnet|katamail|inwind|aruba|pec|legalmail|postacert|arubapec|cert|poste|libero)\./i;
+function vfDom(c){if(c.web)return String(c.web).trim().replace(/^https?:\/*/i,'').replace(/^www\.https?:\/*/i,'').split('/')[0];
+  for(const e of String(c.email||'').split(/[;,\s]+/))if(e.includes('@')&&!vfGen.test(e)&&!/pec|legalmail/i.test(e))return 'www.'+e.split('@')[1].toLowerCase();return ''}
+const vfMiss=()=>S.clients.filter(c=>!String(c.vat||'').trim()&&c.status!=='Inattivo'&&!c.inactive&&!c.gone);
+const VF={q:'',lim:40,res:{}};
+function vfRow(c){const d=vfDom(c),r=VF.res[c.id]||{};
+  return `<div class="card" data-vfrow="${c.id}" style="padding:10px 12px;gap:6px">
+   <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:15px">${esc(c.name)}</b><span class="muted">${esc([c.address,[c.zip,c.city].filter(Boolean).join(' '),c.prov&&'('+c.prov+')'].filter(Boolean).join(', '))}</span></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+    <button class="btn sm" data-act="vfGoogle" data-id="${c.id}" title="Cerca la partita IVA su Google">🔎 Cerca P.IVA</button>
+    ${d?`<a class="btn sm" href="https://${esc(d.replace(/^www\./,'www.'))}" target="_blank" rel="noopener" title="Di solito la P.IVA è in fondo alla pagina">🌐 ${esc(d.replace(/^www\./,''))}</a>`:`<button class="btn sm" data-act="vfSite" data-id="${c.id}" title="Cerca il sito internet">🌐 Cerca sito</button>`}
+    <input data-vfvat="${c.id}" placeholder="Incolla la P.IVA" inputmode="numeric" autocomplete="off" value="${esc(r.vat||'')}" style="width:150px">
+    ${c.web?'':`<input data-vfweb="${c.id}" placeholder="Sito (facoltativo)" autocomplete="off" value="${esc(r.web||(d&&!c.web?d:''))}" style="width:190px">`}
+    <button class="btn sm pri" data-act="vfSave" data-id="${c.id}">✔ Verifica e salva</button>
+    <button class="btn sm ghost" data-act="vfOpen" data-id="${c.id}" title="Apri la scheda">Scheda</button></div>
+   <small data-vfmsg="${c.id}" style="color:${r.col||'inherit'}">${r.msg||''}</small></div>`}
+function vfDraw(){const box=$('#vfList');if(!box)return;const q=vfN(VF.q),all=vfMiss().sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  const L=all.filter(c=>!q||vfN([c.name,c.city,c.prov].join(' ')).includes(q));
+  $('#vfCnt').textContent=all.length;
+  box.innerHTML=L.slice(0,VF.lim).map(vfRow).join('')+(L.length>VF.lim?`<button class="btn" data-act="vfMore">Mostra altri (${L.length-VF.lim})</button>`:'')+(L.length?'':'<p class="muted">Nessun cliente da completare'+(q?' con questa ricerca':'')+'.</p>')}
+function vfModal(){VF.lim=40;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(900px,calc(100% - 16px));max-height:94vh;overflow:auto"><header><h3>🧾 Clienti senza P.IVA (<span id="vfCnt"></span>)</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <p class="muted" style="margin-top:0">Per ognuno: <b>🔎 Cerca P.IVA</b> (o apri il sito: la P.IVA di solito è in fondo alla pagina) → incolla il numero → <b>✔ Verifica e salva</b>. L'app controlla le cifre, lo verifica sul servizio europeo VIES quando risponde e salva anche il sito se manca. Il cliente sparisce dalla lista.</p>
+   <input type="search" id="vfQ" placeholder="🔍 Cerca cliente o città…" value="${esc(VF.q)}" autocomplete="off" style="width:100%;margin-bottom:8px">
+   <div id="vfList" style="display:flex;flex-direction:column;gap:8px"></div></div>`;vfDraw()}
+async function vfVies(cc,n){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);const r=await fetch(`https://ec.europa.eu/taxation_customs/vies/rest-api/ms/${cc}/vat/${n}`,{signal:ac.signal});clearTimeout(t);if(r.ok)return await r.json()}catch(e){}return null}
+const vfMsg=(id,msg,col)=>{VF.res[id]={...(VF.res[id]||{}),msg,col};const e=document.querySelector(`[data-vfmsg="${id}"]`);if(e){e.innerHTML=msg;e.style.color=col||''}};
+Object.assign(ACT,{
+  vfOpen:d=>{if(d&&d.id){closeModal();ui.view='clienti';ui.sel=d.id;render();return}vfModal()},
+  vfMore:()=>{VF.lim+=40;vfDraw()},
+  vfGoogle:d=>{const c=byId('clients',d.id);window.open('https://www.google.com/search?q='+encodeURIComponent(`${c.name} ${c.city||''} partita iva`),'_blank','noopener')},
+  vfSite:d=>{const c=byId('clients',d.id);window.open('https://www.google.com/search?q='+encodeURIComponent(`${c.name} ${c.city||''} sito`),'_blank','noopener')},
+  vfSave:async d=>{const c=byId('clients',d.id);if(!c)return;const vi=document.querySelector(`[data-vfvat="${d.id}"]`),wi=document.querySelector(`[data-vfweb="${d.id}"]`);
+    const raw=(vi&&vi.value||'').trim(),{cc,n}=pivaNorm(raw);if(!n){vfMsg(d.id,'Incolla prima la partita IVA','var(--warn)');return}
+    const ck=pivaCheck(raw);if(ck.st==='bad'){vfMsg(d.id,ck.msg,'var(--bad)');return}
+    vfMsg(d.id,'Verifico su VIES…','');const j=await vfVies(cc,n);let note='';
+    if(j&&j.isValid===false){vfMsg(d.id,`✗ VIES dice che la P.IVA ${esc(n)} non è attiva. Controllala; se sei sicuro premi di nuovo «Verifica e salva».`,'var(--bad)');
+      if(!(VF.res[d.id]&&VF.res[d.id].force===n)){VF.res[d.id].force=n;return}}
+    if(j&&j.isValid&&j.name&&j.name!=='---'){note=' · VIES: '+esc(j.name);const a=vfN(j.name),b=vfN(c.name);if(a&&b&&!a.split(' ').some(w=>w.length>2&&b.includes(w)))note+=' <b style="color:var(--warn)">(nome diverso: controlla)</b>'}
+    const web=(wi&&wi.value.trim())||'';const upd={...c,vat:(cc!=='IT'?cc:'')+n};if(web&&!c.web)upd.web=web.replace(/^https?:\/\//i,'');
+    await save('clients',upd,true);toast('Salvata la P.IVA di '+c.name);VF.res[d.id]={msg:'✓ Salvata'+note,col:'var(--ok)'};
+    const row=document.querySelector(`[data-vfrow="${d.id}"]`);if(row){row.style.opacity=.45;row.querySelector('[data-act="vfSave"]').disabled=true;row.querySelector(`[data-vfmsg="${d.id}"]`).innerHTML='✓ Salvata'+note;row.querySelector(`[data-vfmsg="${d.id}"]`).style.color='var(--ok)'}
+    const k=$('#vfCnt');if(k)k.textContent=vfMiss().length}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='vfQ'){VF.q=t.value;clearTimeout(VF.tm);VF.tm=setTimeout(()=>{vfDraw();const i=$('#vfQ');if(i)i.focus()},250);return}
+  if(t.dataset&&t.dataset.vfvat){const id=t.dataset.vfvat;VF.res[id]={...(VF.res[id]||{}),vat:t.value};const r=pivaCheck(t.value);vfMsg(id,r.msg,pivaCol[r.st])}
+  if(t.dataset&&t.dataset.vfweb){const id=t.dataset.vfweb;VF.res[id]={...(VF.res[id]||{}),web:t.value}}});
+/* pulsante nell'elenco Clienti */
+{const _sd=svDecorate;svDecorate=function(){_sd();if(ui.view!=='clienti')return;const a=$('#topAct');
+  if(a&&!a.querySelector('[data-act="vfOpen"]')){const n=vfMiss().length;if(n)a.insertAdjacentHTML('afterbegin',`<button class="btn" data-act="vfOpen" title="Completa le partite IVA mancanti">🧾 P.IVA mancanti (${n})</button>`)}}}
+
+/* ---------- import «vatfill»: P.IVA e siti trovati online, solo nei campi vuoti ---------- */
+function vfPlan(j){const byN=new Map();S.clients.forEach(c=>{const k=vfN(c.name);if(!byN.has(k))byN.set(k,[]);byN.get(k).push(c)});
+  return (j.rows||[]).map(r=>{let L=byN.get(vfN(r.name))||[];if(L.length>1){const f=L.filter(c=>vfN(c.city)===vfN(r.city));if(f.length)L=f}const c=L[0]||null;
+    const vatNew=c&&!String(c.vat||'').trim()&&r.vat,webNew=c&&!c.web&&r.web;return {r,c,vatNew,webNew,ok:!!(c&&(vatNew||webNew))&&r.sure!==false}})}
+function vfImportPreview(j,m){const P=vfPlan(j);window._vfP=P;
+  m.innerHTML=`<b>${esc(j.title||'P.IVA trovate online')}</b><br>${P.length} righe: <b>${P.filter(p=>p.c&&(p.vatNew||p.webNew)).length}</b> da completare, ${P.filter(p=>!p.c).length} clienti non trovati, ${P.filter(p=>p.c&&!p.vatNew&&!p.webNew).length} già compilati.
+   <div style="max-height:46vh;overflow:auto;margin:8px 0;border:1px solid var(--line);border-radius:8px"><table class="tbl" style="font-size:13px"><thead><tr><th></th><th>Cliente</th><th>P.IVA trovata</th><th>Sito</th><th>Fonte / note</th></tr></thead><tbody>
+   ${P.map((p,i)=>`<tr style="${p.c?'':'opacity:.5'}"><td>${p.c&&(p.vatNew||p.webNew)?`<input type="checkbox" data-vfi="${i}" ${p.ok?'checked':''}>`:''}</td><td><b>${esc(p.r.name)}</b><br><span class="muted">${esc(p.r.city||'')}</span>${p.c?'':' <span style="color:var(--bad)">non trovato</span>'}</td><td>${p.vatNew?esc(p.r.vat):p.c&&p.c.vat?'<span class="muted">già presente</span>':''}</td><td>${p.webNew?esc(p.r.web):''}</td><td class="muted" style="max-width:260px">${esc(p.r.src||'')}${p.r.sure===false?' <b style="color:var(--warn)">da controllare</b>':''}</td></tr>`).join('')}</tbody></table></div>
+   <div class="acts"><button class="btn pri" data-act="vfApply">Salva le righe spuntate</button></div><p class="muted" id="vfApMsg">Vengono riempiti solo P.IVA e sito vuoti: niente altro viene modificato.</p>`}
+ACT.vfApply=async()=>{const P=window._vfP||[];let n=0;
+  for(const [i,p] of P.entries()){const ck=document.querySelector(`[data-vfi="${i}"]`);if(!ck||!ck.checked||!p.c)continue;const c=byId('clients',p.c.id);if(!c)continue;const u={...c};
+    if(p.vatNew&&!String(c.vat||'').trim())u.vat=p.r.vat;if(p.webNew&&!c.web)u.web=p.r.web;await save('clients',u,true);n++}
+  const m=$('#vfApMsg');if(m)m.innerHTML=`<b style="color:var(--ok)">✓ Aggiornati ${n} clienti.</b>`;toast('Aggiornati '+n+' clienti');render()};
+/* elenco clienti: il nome non viene più schiacciato dall'etichetta «Manca: …» */
+document.head.insertAdjacentHTML('beforeend','<style>.row .r2>b{flex:1 1 50%;min-width:40%}.row .r2>span{min-width:0;flex:0 1 auto;max-width:58%;text-align:right}.row .pill.todo{white-space:normal!important;max-width:100%;font-size:11px;line-height:1.25;height:auto;display:inline-block}</style>');
+
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
 ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
@@ -7815,11 +7884,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 02/12/2026 · 76'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 03/12/2026 · 77'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 02/12/2026 · 76</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 03/12/2026 · 77</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -7830,6 +7899,7 @@ Object.assign(ACT,{
       if(j&&j.app==='portafoglio-agente'&&j.kind==='sites'){siteImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge3'){cxPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='provv'){pvImportPreview(j,m);return}
+      if(j&&j.app==='portafoglio-agente'&&j.kind==='vatfill'){vfImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge2'){
         const P=mergePlan2(j);
         m.innerHTML=`<b>${esc(j.title||f.name)}</b><br>Aziende: <b>${P.coNew}</b> nuove, <b>${P.coUpd}</b> già presenti<br>Clienti: <b>${P.clNew}</b> nuovi, <b>${P.clUpd}</b> già presenti · ${P.cts} contatti${(j.colleagues||[]).length?'<br>Colleghi agenti: <b>'+j.colleagues.length+'</b>':''}<br>Per chi è già presente completo solo i campi vuoti e aggiungo i contatti mancanti: niente viene cancellato o sovrascritto.<div class="acts" style="margin-top:8px"><button class="btn pri" id="mzGo">Aggiungi i dati</button></div>`;
