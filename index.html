@@ -4823,6 +4823,7 @@ const mqSN=q=>({text:q.shipNote==null?MQ_SN.shipNote:q.shipNote,color:q.snColor|
 const MQ_FONTS=['Arial','Calibri','Verdana','Tahoma','Times New Roman','Georgia','Courier New'];
 const mqTot=(q,v)=>mqSub(q,v);
 const mqModelTxt=r=>r.t!=='m'?'':MQTc().models?(MQTc().models[r.model]||'')+(MQTc().sliding?(mqBox(r)==='ip'?' – scatola esterna IP':' – scatola ad incasso'):'')+(r.mt2?' (2 motori)':''):'SERIE4'+(r.model==='predisp'?' predisp.':r.model==='motor'?' motoriz.':'')+(mqLT(r)?' + leva tel.':'');
+const mqRich=q=>q.h&&q.h.rich2!=null?q.h.rich2:(q.kind==='ordine'?'Ordine':'Offerta');
 const mqVersions=q=>q.kind==='ordine'?[q.version==='radio'?2:1]:[1,2];
 const mqVLabel=v=>MQTc().sliding?(v===2?'VERSIONE CON RICEVENTE RADIO - (i telecomandi sono a parte, vedi sotto)':'VERSIONE SENZA RICEVENTE RADIO'):v===2?'Versione PREDISPOSTO RADIO - (i telecomandi sono a parte, vedi sotto)':'VERSIONE SENZA PREDISPOSIZIONE RADIO';
 
@@ -4847,7 +4848,7 @@ function mqPickClient(tpl){
 
 /* ---------- editor ---------- */
 const mqClient=q=>byId('clients',q.clientId);
-function mqHeadVals(q){const c=mqClient(q)||{};return {az:c.name||q.clientName||'',addr:addr(c),vat:c.vat||'',phone:q.h.phone,email:q.h.email,contact:q.h.contact,date:fdate(q.date),rich:q.kind==='ordine'?'Ordine':q.h.rich,cant:q.h.cantiere}}
+function mqHeadVals(q){const c=mqClient(q)||{};return {az:c.name||q.clientName||'',addr:addr(c),vat:c.vat||'',phone:q.h.phone,email:q.h.email,contact:q.h.contact,date:fdate(q.date),rich:mqRich(q),cant:q.h.cantiere}}
 function mqRowHtml(q,r,i,n){
   const inp=(f,w,t)=>`<input data-mqf="${f}" data-i="${i}" value="${esc(r[f]==null?'':r[f])}" ${t==='n'?'inputmode="decimal"':''} style="width:${w}px">`;
   const vs=mqVersions(q),pr=v=>`<input class="p" data-mqf="${v===2?'p2':'p1'}" data-i="${i}" value="${fix5(v===2?r.p2:r.p1)}" inputmode="decimal" title="${(v===2?r.m2:r.m1)?'Prezzo modificato a mano':'Prezzo automatico dal listino'}" style="width:86px;${(v===2?r.m2:r.m1)?'background:var(--warn-soft)':''}">`;
@@ -4878,7 +4879,7 @@ function mqEditor(q){MQCUR=q.tpl;
    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><img src="${MQ_DIR}logo_antamatic.png" alt="Antamatic" style="height:44px;background:#fff;border-radius:6px;padding:3px">${typeof ME==='function'&&ME()&&logoSrc(ME())?`<img src="${esc(logoSrc(ME()))}" alt="Il mio logo" style="height:44px;background:#fff;border-radius:6px;padding:3px">`:''}${cl&&logoSrc(cl)?`<img src="${esc(logoSrc(cl))}" alt="Logo cliente" style="height:44px;background:#fff;border-radius:6px;padding:3px">`:`<span class="muted">${cl?'Il cliente non ha un logo: aggiungilo dalla sua scheda (Modifica → logo, anche incollandolo).':''}</span>`}</div>
    <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <label class="fld"><span>Azienda</span><input value="${esc(hv.az)}" ${cl?'readonly':''} data-mqh="clientName"></label>${f('phone','Telefono',q.h.phone)}<label class="fld"><span>Data</span><input type="date" data-mqd="date" value="${esc(q.date)}"></label>
-    <label class="fld"><span>Indirizzo</span><input value="${esc(hv.addr)}" readonly></label>${f('email','e-mail',q.h.email)}<label class="fld"><span>Richiesta</span>${ord?'<input value="Ordine" readonly>':`<select data-mqh="rich">${['Preventivo','Ordine'].map(x=>`<option ${q.h.rich===x?'selected':''}>${x}</option>`).join('')}</select>`}</label>
+    <label class="fld"><span>Indirizzo</span><input value="${esc(hv.addr)}" readonly></label>${f('email','e-mail',q.h.email)}<label class="fld"><span>Richiesta (scritta sul PDF)</span><input data-mqh="rich2" list="mqRichDL" value="${esc(mqRich(q))}" placeholder="es. Offerta"><datalist id="mqRichDL"><option>Offerta</option><option>Ordine</option><option>Conferma d'ordine</option><option>Preventivo</option><option>Offerta n. ${esc(q.number)}</option><option>Ordine n. ${esc(q.number)}</option></datalist></label>
     <label class="fld"><span>P.Iva</span><input value="${esc(hv.vat)}" readonly></label><label class="fld"><span>Persona di contatto</span><input data-mqh="contact" list="mqCts" value="${esc(q.h.contact||'')}" placeholder="Scegli o scrivi"><datalist id="mqCts">${contacts.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>${f('cantiere','Rif. Cantiere',q.h.cantiere)}
    </div>${T.opts.length?`<div class="grid" style="grid-template-columns:repeat(${T.opts.length},minmax(0,1fr))">${T.opts.map(([k,l,o])=>`<label class="fld"><span>${l}</span><select data-mqopt="${k}">${o.map(x=>`<option ${((q.opts||{})[k]||o[0])===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}</div>`:''}</section>
   <section class="sec"><header><h3>Righe</h3><div class="acts">
@@ -4982,6 +4983,7 @@ document.addEventListener('change',e=>{
   else if(t.dataset.mqs==='snFont'){q.snFont=t.value;mqSnPrev(q);mqSave()}
   else if(t.dataset.mqs&&t.tagName==='SELECT'){q[t.dataset.mqs]=t.value;if(t.dataset.mqs==='priceMode'){(q.rows||[]).forEach(r=>{if(r.t==='m'){r.m1=r.m2=false}});const cl=mqClient(q),L=cl&&(cl.links||[]).find(l=>l.companyId===q.companyId);if(t.value==='netto'&&!q.disc&&L)q.disc=L.discount||''}mqRecalc(q);save('mquotes',q,true);render()}
   else if(t.dataset.mqh==='rich'){q.h.rich=t.value;mqSave()}
+  else if(t.dataset.mqh==='rich2'){q.h.rich2=t.value;mqSave()}
 });
 const mqAccFind=code=>{code=String(code).trim();for(const a of ANT.acc){if(a.v){const x=a.v.find(v=>v[0]===code);if(x)return {g:a.g,code,img:a.img,price:x[2],desc:a.desc+' – '+x[1]}}else if(a.code===code)return a}return null};
 function mqAccPicker(){
@@ -5112,7 +5114,7 @@ async function mqAssets(q){
 /* ver: 'both' | 'senza' | 'radio' — quali versioni mettere nel file */
 const mqRil=q=>{const T=MQT[q.tpl];if(!T.sliding)return T.rilievo;const m=((q.opts||{}).mdis)||T.opts.find(o=>o[0]==='mdis')[2][0];
   return ['rilievo_scorrevoli_1',/scatole/i.test(m)?'rilievo_scorrevoli_2':'rilievo_scorrevoli_2_base',...(/parte/i.test(m)?['rilievo_mantovane']:[])]};
-const MQ_PAGES=(q,ver)=>{const R=mqRil(q),X=MQT[q.tpl].sliding&&((q.opts||{}).bacc!=='No')?['binari_accessori']:[];return q.kind==='ordine'?['Q'+mqVersions(q)[0],...R,...X]:
+const MQ_PAGES=(q,ver)=>mqWithImgs(q,MQ_PAGES0(q,ver)),MQ_PAGES0=(q,ver)=>{const R=mqRil(q),X=MQT[q.tpl].sliding&&((q.opts||{}).bacc!=='No')?['binari_accessori']:[];return q.kind==='ordine'?['Q'+mqVersions(q)[0],...R,...X]:
   ver==='senza'?['Q1',...R,...X]:ver==='radio'?['Q2',...R,'radiocomandi_1','radiocomandi_2',...X]:['Q1',...R,'Q2','radiocomandi_1','radiocomandi_2',...X]};
 const mqOptTxt=q=>{const T=MQT[q.tpl];return T.opts.filter(o=>!o[3]).map(([k,l,o])=>l+': '+((q.opts||{})[k]||o[0])).join('   ·   ')};
 
@@ -5126,11 +5128,11 @@ function mqPageHtml(q,v,A){
   const empty=Math.max(0,4-(q.rows||[]).length);const pad=Array.from({length:empty},()=>'<tr>'+'<td>&nbsp;</td>'.repeat(nc+7)+'</tr>').join('');
   const inf=(l,x)=>`<td class="lb">${l}</td><td class="vl">${cell(x)}</td>`;
   return `<div class="pg"><div class="hd"><div class="lgs"><img class="lg" src="${A.logo.url}">${A.me?`<img class="lg me" src="${A.me.url}">`:''}</div><div class="ti">${cell(T.title)}${q.kind==='ordine'?' · ORDINE':''}</div>${A.client?`<img class="lg r" src="${A.client.url}">`:'<span></span>'}</div>
-  <table class="inf"><tr>${inf('Azienda',hv.az)}${inf('Telefono',hv.phone)}${inf('Data',hv.date)}</tr><tr>${inf('Indirizzo',hv.addr)}${inf('e-mail',hv.email)}${inf('Richiesta',hv.rich+' n. '+q.number)}</tr><tr>${inf('P.Iva',hv.vat)}${inf('Persona di contatto',hv.contact)}${inf('Rif. Cantiere',hv.cant)}</tr></table>
+  <table class="inf"><tr>${inf('Azienda',hv.az)}${inf('Telefono',hv.phone)}${inf('Data',hv.date)}</tr><tr>${inf('Indirizzo',hv.addr)}${inf('e-mail',hv.email)}${inf('Richiesta',hv.rich)}</tr><tr>${inf('P.Iva',hv.vat)}${inf('Persona di contatto',hv.contact)}${inf('Rif. Cantiere',hv.cant)}</tr></table>
   <table class="rq"><thead><tr><th rowspan="2"></th><th rowspan="2">tipologia di apertura (${Object.keys(T.tips).join('-')})</th><th colspan="${nc}">dimensioni (mm)</th><th colspan="3">prodotto</th><th rowspan="2">Prezzo Unitario</th><th rowspan="2">TOTALE</th></tr>
   <tr>${T.cols.map(c=>`<th>${esc(c[2])}</th>`).join('')}<th>modello</th><th>codice</th><th>quantità</th></tr></thead><tbody>${rows}${pad}</tbody></table>
   ${T.opts.length?`<div class="op">${esc(mqOptTxt(q))}</div>`:''}
-  <div class="bt"><div class="col">${T.noColori?'':`<img src="${A.colori.url}">`}<div class="vr">${cell(mqVLabel(v))}</div></div><div class="sum"><div>${cell(mqTraspTxt(q))}</div><div class="tt"><span>TOTALE:</span><span>${eur(mqTot(q,v))}</span></div><div class="pl">${q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA'}${esc(typeof mqDiscDoc==='function'?mqDiscDoc(q):'')}</div></div></div>
+  <div class="bt"><div class="col">${T.noColori?'':`<img src="${A.colori.url}">`}<div class="vr">${cell(q.hideVer?'':mqVLabel(v))}</div></div><div class="sum"><div>${cell(mqTraspTxt(q))}</div><div class="tt"><span>TOTALE:</span><span>${eur(mqTot(q,v))}</span></div><div class="pl">${q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA'}${esc(typeof mqDiscDoc==='function'?mqDiscDoc(q):'')}</div></div></div>
   <div class="no">${mqNotesHtml(q)}</div></div>`;
 }
 const MQ_CSS=`.pg{width:1123px;min-height:794px;box-sizing:border-box;padding:26px 30px;background:#fff;color:#111;font:11px Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:7px}
@@ -5169,7 +5171,7 @@ async function mqPdfFile(q,ver){
   const A=await mqAssets(q),pages=[];
   for(const k of MQ_PAGES(q,ver)){
     if(k[0]==='Q'&&k.length===2)pages.push(await mqRenderPage(mqPageHtml(q,+k[1],A)));
-    else{const u=await mqFetchBytes(MQ_DIR+k+'.jpg'),[w,h]=await mqImgDims(URL.createObjectURL(new Blob([u],{type:'image/jpeg'})));pages.push({jpg:u,w,h,land:w>h})}
+    else{const u=await mqPicBytes(q,k),[w,h]=await mqImgDims(URL.createObjectURL(new Blob([u],{type:'image/jpeg'})));pages.push({jpg:u,w,h,land:w>h})}
   }
   return new File([mqPdf(pages)],mqFileName(q,ver)+'.pdf',{type:'application/pdf'});
 }
@@ -5215,7 +5217,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
   const mg=(r1,c1,r2,c2)=>merges.push(colL(c1)+(r1+1)+':'+colL(c2)+(r2+1));
   const PXW=1010;/* larghezza utile in pixel delle colonne A..P */
   const pic=(r,c,img,w,h,type)=>imgs.push({r,c,img,w,h,type});
-  const pagePic=async(name)=>{const u=await mqFetchBytes(MQ_DIR+name+'.jpg'),[w,h]=await mqImgDims(URL.createObjectURL(new Blob([u],{type:'image/jpeg'})));
+  const pagePic=async(name)=>{const u=await mqPicBytes(q,name),[w,h]=await mqImgDims(URL.createObjectURL(new Blob([u],{type:'image/jpeg'})));
     const land=w>h,W=land?900:Math.round(620*w/h),H=Math.round(W*h/w);pic(R,land?0:4,{u8:u},W,H,'jpeg');const nr=Math.ceil(H/20)+1;for(let i=0;i<nr;i++)heights[R+i]=15;R+=nr;breaks.push(R);};
   const nc=T.cols.length,NC=nc+7,cM=nc+2,cC=nc+3,cQ=nc+4,cP=nc+5,cT=nc+6;
   const quotePage=v=>{
@@ -5224,7 +5226,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
     if(A.me){let h=48,w=Math.round(h*A.me.w/A.me.h);if(w>170){w=170;h=Math.round(w*A.me.h/A.me.w)}pic(R,0,A.me,w,h,'png')}
     if(A.client){const h=48,w=Math.min(170,Math.round(h*A.client.w/A.client.h));pic(R,cP,A.client,w,Math.round(w*A.client.h/A.client.w),'png')}
     R+=1;
-    const info=[['Azienda',hv.az,'Telefono',hv.phone,'Data',hv.date],['Indirizzo',hv.addr,'e-mail',hv.email,'Richiesta',hv.rich+' n. '+q.number],['P.Iva',hv.vat,'Persona di contatto',hv.contact,'Rif. Cantiere',hv.cant]];
+    const info=[['Azienda',hv.az,'Telefono',hv.phone,'Data',hv.date],['Indirizzo',hv.addr,'e-mail',hv.email,'Richiesta',hv.rich],['P.Iva',hv.vat,'Persona di contatto',hv.contact,'Rif. Cantiere',hv.cant]];
     const span=(c1,c2,val,st)=>{put(R,c1,val,st);for(let c=c1+1;c<=c2;c++)put(R,c,'',st);if(c2>c1)mg(R,c1,R,c2)};
     for(const L of info){heights[R]=18;span(0,1,L[0],2);span(2,5,L[1],3);span(6,7,L[2],2);span(8,NC-5,L[3],3);span(NC-4,NC-4,L[4],2);span(NC-3,NC-1,L[5],3);R+=1}R++;
     const H=['','tipologia di apertura ('+Object.keys(T.tips).join('-')+')',...T.cols.map(c=>c[2]),'modello','codice','quantità','Prezzo Unitario','TOTALE'];
@@ -5237,7 +5239,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
     const last=R-1;R++;
     if(T.opts.length){heights[R]=20;span(0,NC-1,mqOptTxt(q),9);R+=2}
     /* sotto la tabella: versione e totali, poi NOTE a sinistra e colori a destra */
-    put(R,1,mqVLabel(v),9);mg(R,1,R,nc+1);put(R,cM,mqTraspTxt(q),8);mg(R,cM,R,NC-1);R++;
+    put(R,1,q.hideVer?'':mqVLabel(v),9);mg(R,1,R,nc+1);put(R,cM,mqTraspTxt(q),8);mg(R,cM,R,NC-1);R++;
     put(R,cM,'TOTALE:',9);mg(R,cM,R,cQ);put(R,cP,null,7,`SUM(${colL(cT)}${first+1}:${colL(cT)}${last+1})`);mg(R,cP,R,NC-1);R++;
     put(R,cM,(q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA')+(typeof mqDiscDoc==='function'?mqDiscDoc(q):''),9);mg(R,cM,R,NC-1);R++;
     {const L=mqAllNotes(q),cw=330,ch=Math.round(cw*A.colori.h/A.colori.w);
@@ -7694,7 +7696,7 @@ Object.assign(ACT,{
 async function mqPreview(){const q=MQ();if(!q)return;const ver=ui.mqVer||'both';
   $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(900px,calc(100% - 16px));max-height:94vh;overflow:auto;background:#e5e7eb"><header><h3>Anteprima ${q.kind==='ordine'?'ordine':'preventivo'} ${esc(q.number)}</h3><div class="acts"><button class="btn pri" data-act="mqOut">📄 PDF / Excel / Invia</button><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></div></header><div id="mqPv" style="display:flex;flex-direction:column;gap:12px;align-items:center"><p class="muted">Preparo le pagine…</p></div></div>`;
   try{const A=await mqAssets(q),box=$('#mqPv');box.innerHTML='';
-    for(const k of MQ_PAGES(q,ver)){let u;if(k[0]==='Q'&&k.length===2){const p=await mqRenderPage(mqPageHtml(q,+k[1],A));u=URL.createObjectURL(new Blob([p.jpg],{type:'image/jpeg'}))}else{u=URL.createObjectURL(new Blob([await mqFetchBytes(MQ_DIR+k+'.jpg')],{type:'image/jpeg'}))}
+    for(const k of MQ_PAGES(q,ver)){let u;if(k[0]==='Q'&&k.length===2){const p=await mqRenderPage(mqPageHtml(q,+k[1],A));u=URL.createObjectURL(new Blob([p.jpg],{type:'image/jpeg'}))}else{u=URL.createObjectURL(new Blob([await mqPicBytes(q,k)],{type:'image/jpeg'}))}
       if(!$('#mqPv'))return;box.insertAdjacentHTML('beforeend',`<img src="${u}" alt="" style="width:100%;max-width:820px;background:#fff;box-shadow:0 2px 12px #0003">`)}}
   catch(e){const b=$('#mqPv');if(b)b.innerHTML='<p>Anteprima non disponibile: '+esc(e.message||String(e))+'</p>'}}
 ACT.mqPrev=()=>mqPreview();
@@ -7800,6 +7802,78 @@ ACT.vfApply=async()=>{const P=window._vfP||[];let n=0;
 /* elenco clienti: il nome non viene più schiacciato dall'etichetta «Manca: …» */
 document.head.insertAdjacentHTML('beforeend','<style>.row .r2>b{flex:1 1 50%;min-width:40%}.row .r2>span{min-width:0;flex:0 1 auto;max-width:58%;text-align:right}.row .pill.todo{white-space:normal!important;max-width:100%;font-size:11px;line-height:1.25;height:auto;display:inline-block}</style>');
 
+/* ---------- preventivi / ordini da modello: immagini aggiunte al PDF (foto, file, cattura schermo) ---------- */
+const MQI_LAB=(q,k)=>k==='Q'?'Pagina dell\'ordine':k==='Q1'?(q.kind==='ordine'?'Pagina dell\'ordine':'Pagina preventivo SENZA radio'):k==='Q2'?(q.kind==='ordine'?'Pagina dell\'ordine':'Pagina preventivo PREDISPOSTO radio'):
+  k==='radiocomandi_1'?'Radiocomandi (1ª pagina)':k==='radiocomandi_2'?'Radiocomandi (2ª pagina)':k==='binari_accessori'?'Binari e accessori':
+  /^rilievo/.test(k)?'Rilievo: '+k.replace(/^rilievo_?/,'').replace(/_/g,' '):k.replace(/_/g,' ');
+/* pagine possibili come riferimento (tutte le versioni) */
+function mqiRefs(q){const all=q.kind==='ordine'?MQ_PAGES0(q,'both').map(k=>k[0]==='Q'&&k.length===2?'Q':k):MQ_PAGES0(q,'both');return [...new Set(all)]}
+function mqWithImgs(q,pages){const I=(q&&q.imgs)||[];if(!I.length)return pages;const out=pages.slice();
+  const isQ=x=>x[0]==='Q'&&x.length===2,at=k=>out.findIndex(x=>x===k||((k==='Q'||(q.kind==='ordine'&&isQ(k)))&&isQ(x)));
+  I.forEach(im=>{const key='IMG:'+im.id,p=im.pos||'end';
+    if(p==='start')out.unshift(key);
+    else if(p==='end')out.push(key);
+    else{const [w,ref]=[p.slice(0,1),p.slice(2)];let i=at(ref);
+      if(i<0){out.push(key);return}
+      if(w==='a'){while(out[i+1]&&out[i+1].startsWith('IMG:')&&I.find(x=>'IMG:'+x.id===out[i+1]&&x.pos===p))i++;out.splice(i+1,0,key)}else out.splice(i,0,key)}});
+  return out}
+/* pagina A4 con l'immagine (e il titolo, se c'è) */
+async function mqImgPage(q,id){const im=((q&&q.imgs)||[]).find(x=>x.id===id)||{id};const u=await blobLoad(id);if(!u)throw new Error('Immagine non trovata su OneDrive');
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Immagine non leggibile'));i.src=u});
+  const land=img.naturalWidth>img.naturalHeight*1.15,W=land?1754:1240,H=land?1240:1754,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);const M=70;let top=M;
+  if(im.cap){g.fillStyle='#111';g.font='bold 34px Arial, sans-serif';const words=String(im.cap).split(/\s+/);let line='',lines=[];for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width>W-2*M&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);
+    lines.slice(0,3).forEach((l,i)=>g.fillText(l,M,M+34+i*44));top=M+34+lines.slice(0,3).length*44+10}
+  const aw=W-2*M,ah=H-top-M,k=Math.min(aw/img.naturalWidth,ah/img.naturalHeight,3),iw=img.naturalWidth*k,ih=img.naturalHeight*k;
+  g.drawImage(img,(W-iw)/2,top+(ah-ih)/2,iw,ih);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));return {jpg:new Uint8Array(await b.arrayBuffer()),w:W,h:H,land}}
+async function mqPicBytes(q,k){if(String(k).startsWith('IMG:'))return (await mqImgPage(q,k.slice(4))).jpg;return mqFetchBytes(MQ_DIR+k+'.jpg')}
+
+/* sezione nell'editor */
+function mqImgSec(q){const I=q.imgs||[],refs=mqiRefs(q);
+  const opts=p=>[['start','All\'inizio del PDF'],...refs.flatMap(k=>[['b:'+k,'Prima di: '+MQI_LAB(q,k)],['a:'+k,'Dopo: '+MQI_LAB(q,k)]]),['end','Alla fine del PDF']].map(([v,t])=>`<option value="${esc(v)}" ${(p||'end')===v?'selected':''}>${esc(t)}</option>`).join('');
+  const vs=q.kind==='ordine'?`<label class="chk" style="display:flex;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px"><input type="checkbox" data-mqhv="1" ${q.hideVer?'':'checked'} style="width:auto;margin:0"> <span>Scrivi nel PDF la versione «<b>${esc(mqVLabel(mqVersions(q)[0]).replace(/ - \(.*$/,''))}</b>» (togli la spunta per non farla comparire)</span></label>`:'';
+  return `<section class="sec" id="mqImgSec"><header><h3>📷 Immagini da aggiungere al PDF (${I.length})</h3></header>${vs}
+   <div class="acts" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">
+    <label class="btn" style="cursor:pointer">📁 Carica immagine<input type="file" accept="image/*" multiple data-mqimg="file" hidden></label>
+    <label class="btn" style="cursor:pointer">📷 Scatta foto<input type="file" accept="image/*" capture="environment" data-mqimg="file" hidden></label>
+    ${navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&!isMob()?'<button class="btn" data-act="mqImgScreen" title="Scegli la finestra o lo schermo da catturare">🖥 Cattura schermo</button>':''}
+    <button class="btn" data-act="mqImgPaste" title="Incolla un'immagine copiata (es. Stamp, Win+Shift+S, screenshot del telefono)">📋 Incolla immagine</button></div>
+   <p class="muted" style="margin:0 0 8px">Ogni immagine diventa una pagina del PDF, nella posizione che scegli. Puoi anche premere <b>Ctrl+V</b> qui per incollare uno screenshot.</p>
+   ${I.length?`<div style="display:flex;flex-direction:column;gap:8px">${I.map((im,i)=>`<div class="card" style="display:flex;flex-direction:row;gap:10px;align-items:center;justify-content:flex-start;text-align:left;flex-wrap:wrap;padding:8px">
+     <img src="${blobSrc(im.id)}" alt="" style="width:110px;height:80px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px">
+     <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:4px"><input data-mqimc="${i}" value="${esc(im.cap||'')}" placeholder="Titolo sulla pagina (facoltativo)">
+      <select data-mqimp="${i}">${opts(im.pos)}</select></div>
+     <div style="display:flex;gap:4px"><button class="btn sm" data-act="mqImgMv" data-i="${i}" data-d="-1" ${i?'':'disabled'} title="Su">↑</button><button class="btn sm" data-act="mqImgMv" data-i="${i}" data-d="1" ${i<I.length-1?'':'disabled'} title="Giù">↓</button><button class="btn sm" data-act="mqImgDel" data-i="${i}" title="Togli">🗑</button></div></div>`).join('')}</div>`:''}
+  </section>`}
+async function mqImgAdd(files,cap){const q=MQ();if(!q)return;const L=[...files].filter(f=>f&&/^image\//.test(f.type||'image/'));if(!L.length){toast('Nessuna immagine');return}
+  toast('Carico '+L.length+' immagin'+(L.length>1?'i':'e')+'…');q.imgs=q.imgs||[];
+  for(const f of L){const b=await mqImgShrink(f);const {id}=await ASSETS.upload(b,{type:b.type});q.imgs.push({id,cap:cap||'',pos:'end',name:f.name||''})}
+  await save('mquotes',q,true);render();toast('Immagine aggiunta: scegli dove metterla nel PDF')}
+/* foto del telefono molto grandi: le riduco (max 2400 px) */
+async function mqImgShrink(f){try{const u=URL.createObjectURL(f),img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});const m=Math.max(img.naturalWidth,img.naturalHeight);
+  if(m<=2400&&f.size<1.5e6)return f;const k=2400/m,c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*Math.min(1,k));c.height=Math.round(img.naturalHeight*Math.min(1,k));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);return await new Promise(r=>c.toBlob(r,'image/jpeg',0.88))}catch(e){return f}}
+Object.assign(ACT,{
+  mqImgDel:d=>{const q=MQ();confirmBox('Togliere questa immagine dal PDF?',async()=>{q.imgs.splice(+d.i,1);await save('mquotes',q,true);render()})},
+  mqImgMv:async d=>{const q=MQ(),i=+d.i,j=i+(+d.d);if(j<0||j>=q.imgs.length)return;[q.imgs[i],q.imgs[j]]=[q.imgs[j],q.imgs[i]];await save('mquotes',q,true);render()},
+  mqImgPaste:async()=>{try{const it=await navigator.clipboard.read();const fs=[];for(const x of it){const t=x.types.find(t=>t.startsWith('image/'));if(t)fs.push(new File([await x.getType(t)],'appunti.png',{type:t}))}
+    if(fs.length)await mqImgAdd(fs);else toast('Negli appunti non c\'è un\'immagine: copia uno screenshot e riprova')}catch(e){toast('Premi Ctrl+V qui nella pagina per incollare l\'immagine')}},
+  mqImgScreen:async()=>{let st;try{st=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})}catch(e){return}
+    try{const v=document.createElement('video');v.srcObject=st;v.muted=true;await v.play();await new Promise(r=>setTimeout(r,350));
+      const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+      const b=await new Promise(r=>c.toBlob(r,'image/png'));await mqImgAdd([new File([b],'schermata.png',{type:'image/png'})])}finally{st.getTracks().forEach(t=>t.stop())}}
+});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;const q=MQ();if(!q)return;
+  if(t.dataset.mqimg==='file'){const f=[...t.files];t.value='';mqImgAdd(f);return}
+  if(t.dataset.mqimp!=null){q.imgs[+t.dataset.mqimp].pos=t.value;save('mquotes',q,true)}
+  if(t.dataset.mqhv!=null){q.hideVer=!t.checked;save('mquotes',q,true);render()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.mqimc!=null){const q=MQ();if(!q)return;q.imgs[+t.dataset.mqimc].cap=t.value;clearTimeout(t._tm);t._tm=setTimeout(()=>save('mquotes',q,true),500)}});
+document.addEventListener('paste',e=>{const q=MQ();if(!q||!$('#mqImgSec')||ui.view==='x')return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='file')return;
+  const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();mqImgAdd(fs)}});
+/* aggiungo la sezione e, negli ordini, la scelta della scritta della versione */
+{const _me=mqEditor;mqEditor=function(q){return _me(q)+mqImgSec(q)}}
+
 /* ---------- ricerca e vista (elenco / biglietti) dentro Contatti di riferimento e Sedi / Magazzini ---------- */
 ui.ctq=ui.ctq||{ct:'',site:''};
 ui.ctv=(()=>{try{return JSON.parse(localStorage.getItem('pa_ctv'))||{ct:'card',site:'card'}}catch(e){return {ct:'card',site:'card'}}})();
@@ -7884,11 +7958,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 03/12/2026 · 77'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 03/12/2026 · 78'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 03/12/2026 · 77</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 03/12/2026 · 78</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
