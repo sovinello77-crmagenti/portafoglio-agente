@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 82'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 83'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 82</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 83</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8350,6 +8350,90 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
     if(!a.querySelector('[data-act="webOpen"]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-act="webOpen" data-id="${c.id}" title="Cerca P.IVA, logo e dati mancanti da sito, Facebook o visura">🌐 Verifica online</button>`);
     const D=dupOf(c);if(D.length&&!a.querySelector('[data-act="dupOpen"]'))a.insertAdjacentHTML('afterbegin',`<button class="btn pri" data-act="dupOpen" data-id="${c.id}" data-o="${D[0].id}" title="C'è un'altra scheda con lo stesso nome">👥 Unisci con l'altra scheda (${D.length})</button>`)}}
   const t=$('#topAct');if(t&&!t.querySelector('[data-act="dupList"]')){const n=dupGroups().length;if(n)t.insertAdjacentHTML('afterbegin',`<button class="btn" data-act="dupList" title="Clienti con lo stesso nome">👥 Doppioni (${n})</button>`)}}}
+
+</script>
+<script>
+/* =====================================================================
+   ORDINI: righe «a preventivo» → all'azienda vanno 2 PDF (ordine + richiesta di preventivo)
+   ANNULLA: torna indietro sull'ultima modifica di preventivi e ordini
+   ===================================================================== */
+/* metà della quantità resta nell'ordine, il resto va nel preventivo; con 1 pezzo tutto nel preventivo */
+function qSplit(q){if(!q||!isOrd(q))return null;const F=(q.lines||[]).filter(l=>l.prev&&num(l.qty)>0);if(!F.length)return null;
+  const half=l=>Math.floor(num(l.qty)/2);
+  const ord={...q,lines:(q.lines||[]).map(l=>{if(!l.prev)return l;const n=half(l);return n>0?{...l,qty:n}:null}).filter(Boolean)};
+  const prev={...q,kind:'preventivo',number:(q.number||'')+'-P',lines:F.map(l=>({...l,qty:num(l.qty)-half(l),prev:false}))};
+  return {ord,prev}}
+async function qPdfFiles(){const q=Q(),sp=qSplit(q);if(!sp)return [await qPdfFile()];toast('Preparo i 2 PDF (ordine e preventivo)…');const out=[],cl=qCliName(q);
+  if(sp.ord.lines.length)out.push(new File([await qPdfBytes(sp.ord)],docName(true,cl,'','pdf'),{type:'application/pdf'}));
+  out.push(new File([await qPdfBytes(sp.prev)],docName(false,cl,'richiesta preventivo','pdf'),{type:'application/pdf'}));return out}
+/* spunta «Prev.» su ogni riga dell'ordine */
+{const _lr=lineRow;lineRow=function(q,l,i){let h=_lr(q,l,i);if(!isOrd(q))return h;
+  const n=num(l.qty),o=Math.floor(n/2),tip=l.prev?(o>0?`Ordine ${fmtQty(o)} · preventivo ${fmtQty(n-o)}`:'Tutto nel preventivo'):'Spunta per chiedere un preventivo su questa riga';
+  const ck=`<label title="${esc(tip)}" style="display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;color:${l.prev?'#1d5fbf':'var(--muted)'};cursor:pointer;margin-top:2px"><input type="checkbox" data-lprev="${i}" ${l.prev?'checked':''} style="width:16px;height:16px;margin:0">Prev.</label>`;
+  h=h.replace('<td style="width:56px">','<td style="width:56px;text-align:center">'+ck);
+  if(l.prev)h=h.replace(/^<tr>/,'<tr style="background:#eef4ff">');return h}}
+document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||t.dataset.lprev==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.lprev];if(!l)return;
+  l.prev=t.checked;await save('quotes',q,true);render();if(t.checked){const n=num(l.qty),o=Math.floor(n/2);toast(o>0?`All'azienda: ${fmtQty(o)} in ordine e ${fmtQty(n-o)} nella richiesta di preventivo`:'Riga da 1 pezzo: va tutta nella richiesta di preventivo')}});
+/* nel documento: avviso dei due allegati */
+{const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);const sp=qSplit(q);if(!sp)return h;
+  const n=q.lines.filter(l=>l.prev).length;
+  return h.replace(/(<section class="sec"><header><h3>Articoli<\/h3>[\s\S]*?<\/header>)/,`$1<p style="margin:0 0 8px;font-size:13px;color:#1d5fbf">📎 ${n} ${n>1?'righe':'riga'} «a preventivo»: all'azienda partono 2 PDF — l'<b>ordine</b>${sp.ord.lines.length?'':' (vuoto: non viene creato)'} e la <b>richiesta di preventivo</b> (n. ${esc(sp.prev.number)}).</p>`)}}
+/* allegati multipli: email per Outlook (.eml) */
+emlFile=async function({to,subj,body,file,files,html,imgs}){files=files||[file];const bd='----=_PortafoglioAgente_'+Date.now(),br=bd+'_rel';
+  const u8=t=>emlB64(new TextEncoder().encode(String(t||'').replace(/\r?\n/g,'\r\n')));
+  const part=html?['--'+bd,'Content-Type: multipart/related; boundary="'+br+'"','',
+      '--'+br,'Content-Type: text/html; charset="utf-8"','Content-Transfer-Encoding: base64','',u8(html),'',
+      ...(imgs||[]).flatMap(i=>['--'+br,'Content-Type: '+i.mime+'; name="'+i.cid+'.'+(i.mime.split('/')[1]||'png')+'"','Content-Transfer-Encoding: base64','Content-ID: <'+i.cid+'>','Content-Disposition: inline; filename="'+i.cid+'.'+(i.mime.split('/')[1]||'png')+'"','',emlB64(i.bytes),'']),
+      '--'+br+'--','']
+    :['--'+bd,'Content-Type: text/plain; charset="utf-8"','Content-Transfer-Encoding: base64','',u8(body),''];
+  const att=[];for(const f of files){const fn=emlH(f.name);att.push('--'+bd,'Content-Type: '+(f.type||'application/octet-stream')+'; name="'+fn+'"','Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+fn+'"','',emlB64(new Uint8Array(await f.arrayBuffer())),'')}
+  const L=['To: '+(to||[]).join(', '),'Subject: '+emlH(subj||''),'X-Unsent: 1','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','',...part,...att,'--'+bd+'--',''];
+  return new File([L.join('\r\n')],files[0].name.replace(/\.\w+$/,'')+'.eml',{type:'message/rfc822'})};
+outlookSend=async function({to,subj,body,file,files,coId}){files=files||[file];to=[...new Set((to||[]).filter(Boolean))];
+  if(isMob()){
+    if(to[0])try{await navigator.clipboard.writeText(to.join(', '))}catch(e){}
+    try{if(navigator.canShare&&navigator.canShare({files})){toast(to[0]?'Scegli Outlook. L\'indirizzo '+to[0]+' è copiato: incollalo in «A»':'Scegli Outlook dall\'elenco');await navigator.share({files,title:subj,text:body});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'abort'}
+    location.href='ms-outlook://compose?to='+encodeURIComponent(to.join(','))+'&subject='+encodeURIComponent(subj||'')+'&body='+encodeURIComponent(body||'');return 'nofile'}
+  const sig=await mailSigHtml(coId,body),e=await emlFile({to,subj,body,files,html:sig.html,imgs:sig.imgs}),u=URL.createObjectURL(e),a=document.createElement('a');a.href=u;a.download=e.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  outlookHelp(e.name);return 'eml'};
+const qSplitMsg=(msg,files)=>files.length>1&&!/richiesta di preventivo/i.test(msg)?String(msg||'').replace(/(\n\s*Cordiali saluti)/i,'\nIn allegato anche la richiesta di preventivo per gli articoli indicati.$1'):msg;
+Object.assign(ACT,{
+  shOutlook:async()=>{const to=[...(SH.sel||[]),...String(SH.extra||'').split(/[,;\s]+/).filter(x=>x.includes('@'))];
+    let F;try{F=await qPdfFiles()}catch(e){toast(PDFERR);return}await outlookSend({to,subj:SH.subj,body:qSplitMsg(SH.msg,F),files:F,coId:(Q()||{}).companyId})},
+  shPdfSend:async()=>{let F;try{F=await qPdfFiles()}catch(e){toast(PDFERR);return}
+    try{if(navigator.canShare&&navigator.canShare({files:F})){await navigator.share({files:F,title:SH.subj,text:qSplitMsg(SH.msg,F)});return}}catch(e){if(e&&e.name==='AbortError')return}
+    let ok=false;for(const f of F){if(await qPdfSaveFile(f))ok=true}
+    if(ok){const u=shEmailUrl();if(u){shOpen(u);toast('Condivisione file non disponibile: PDF salvati, allegali all\'email')}else toast((F.length>1?F.length+' PDF salvati':'PDF salvato')+': allegali al messaggio')}},
+  qSaveDoc:async()=>{try{const F=await qPdfFiles();let n=0;for(const f of F){if(await qPdfSaveFile(f))n++}if(n)toast(n>1?n+' PDF salvati (ordine e richiesta di preventivo)':'PDF salvato: '+F[0].name)}catch(e){if(!(e&&e.code==='declined'))toast(PDFERR)}}
+});
+
+/* ------------------------- ANNULLA ULTIMA MODIFICA ------------------------- */
+const UH={};let UH_SKIP=false;
+const uhJ=d=>JSON.stringify(d,(k,v)=>k==='_t'||k==='_ft'||k==='_f0'?undefined:v);
+const uhCur=()=>ui.qid&&byId('quotes',ui.qid)?['quotes',ui.qid]:(ui.mq&&byId('mquotes',ui.mq)?['mquotes',ui.mq]:null);
+function uhInit(col,id){const k=col+':'+id;if(!UH[k]){const d=byId(col,id);UH[k]={stack:[],last:d?uhJ(d):null,t:0}}return UH[k]}
+{const _sv=save;save=async function(col,doc,quiet){
+  if(!UH_SKIP&&(col==='quotes'||col==='mquotes')&&doc&&doc.id){const H=uhInit(col,doc.id),cur=uhJ(doc);
+    if(H.last&&H.last!==cur){const ae=document.activeElement,k=ae&&ae!==document.body&&/INPUT|TEXTAREA/.test(ae.tagName)&&ae.type!=='checkbox'?(ae.id||'')+JSON.stringify(ae.dataset||{}):'';
+      if(!(k&&k===H.k&&Date.now()-H.t<2500&&H.stack.length))H.stack.push(H.last);H.k=k;if(H.stack.length>50)H.stack.shift();H.t=Date.now()}
+    H.last=cur;setTimeout(uhBtn,0)}
+  return _sv(col,doc,quiet)}}
+async function uhUndo(){const c=uhCur();if(!c)return;const [col,id]=c,H=uhInit(col,id);if(!H.stack.length){toast('Niente da annullare');return}
+  const snap=JSON.parse(H.stack.pop()),d=byId(col,id);if(!d)return;
+  Object.keys(d).forEach(k=>{if(k!=='id'&&k!=='_t'&&k!=='_ft'&&k!=='_f0')delete d[k]});Object.assign(d,snap);
+  UH_SKIP=true;try{await save(col,d,true)}finally{UH_SKIP=false}H.last=uhJ(d);H.t=0;render();toast('Annullata l\'ultima modifica'+(H.stack.length?' · ne puoi annullare altre '+H.stack.length:''))}
+function uhBtn(){const c=uhCur();let f=$('#uhFab');if(!c){if(f)f.remove();return}const n=uhInit(c[0],c[1]).stack.length;
+  const b=document.querySelector('#app [data-act="uhUndo"]');if(b){b.disabled=!n;b.textContent='↶ Annulla'+(n?' ('+n+')':'')}
+  if(n&&!f){document.body.insertAdjacentHTML('beforeend','<button id="uhFab" class="btn pri" data-act="uhUndo" title="Annulla l\'ultima modifica" style="position:fixed;right:18px;bottom:18px;z-index:40;box-shadow:0 4px 14px #0004;border-radius:22px;padding:9px 16px"></button>');f=$('#uhFab')}
+  if(f){if(!n)f.remove();else f.textContent='↶ Annulla ultima modifica ('+n+')'}}
+window.addEventListener('hashchange',()=>setTimeout(uhBtn,0));
+ACT.uhUndo=()=>uhUndo();
+{const _sd=svDecorate;svDecorate=function(){_sd();const c=uhCur();if(!c)return;uhInit(c[0],c[1]);
+  if(!document.querySelector('[data-act="uhUndo"]')){const a=document.querySelector('#app .dhead .acts')||document.querySelector('#app .acts');
+    if(a)a.insertAdjacentHTML('afterbegin','<button class="btn" data-act="uhUndo" title="Annulla l\'ultima modifica (anche Ctrl+Z fuori dalle caselle)">↶ Annulla</button>')}
+  uhBtn()}}
+{const _r=render;render=function(){_r();if(!uhCur()){const f=$('#uhFab');if(f)f.remove()}}}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||$('#modal .sheet'))return;if(uhCur()){e.preventDefault();uhUndo()}}});
 
 </script>
 <script>init();</script>
