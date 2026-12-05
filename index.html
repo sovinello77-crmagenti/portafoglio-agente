@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 86'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 88'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 86</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 88</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -7982,6 +7982,7 @@ Object.assign(ACT,{
       if(j&&j.app==='portafoglio-agente'&&j.kind==='provv'){pvImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='vatfill'){vfImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='catalog'){catImportPreview(j,m);return}
+      if(j&&j.app==='portafoglio-agente'&&j.kind==='catoffer'){catOfferPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge2'){
         const P=mergePlan2(j);
         m.innerHTML=`<b>${esc(j.title||f.name)}</b><br>Aziende: <b>${P.coNew}</b> nuove, <b>${P.coUpd}</b> già presenti<br>Clienti: <b>${P.clNew}</b> nuovi, <b>${P.clUpd}</b> già presenti · ${P.cts} contatti${(j.colleagues||[]).length?'<br>Colleghi agenti: <b>'+j.colleagues.length+'</b>':''}<br>Per chi è già presente completo solo i campi vuoti e aggiungo i contatti mancanti: niente viene cancellato o sovrascritto.<div class="acts" style="margin-top:8px"><button class="btn pri" id="mzGo">Aggiungi i dati</button></div>`;
@@ -8443,13 +8444,25 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&
 <script>
 /* ---------- Nota per singolo articolo + anteprima/stampa con ordine e richiesta di preventivo ---------- */
 {const _lr=lineRow;lineRow=function(q,l,i){const h=_lr(q,l,i);
-  const box=`<input data-lnote="${i}" value="${esc(l.anote||'')}" placeholder="✎ Nota articolo (stampata)" title="Nota per questo articolo: compare sotto la descrizione in anteprima, stampa e PDF" autocomplete="off" style="margin-top:4px;width:100%;min-width:160px;font-size:12.5px;padding:5px 8px;${l.anote?'border-color:#1d5fbf;color:#1d5fbf;font-style:italic':''}">`;
-  return h.replace(/<\/td>(\s*<td class="num">)/,box+'</td>$1')}}
+  const box=`<input data-lnote="${i}" value="${esc(l.anote||'')}" placeholder="✎ Nota articolo (stampata)" title="Nota per questo articolo: compare sotto la descrizione in anteprima, stampa e PDF" autocomplete="off" style="margin-top:4px;width:100%;min-width:160px;font-size:12.5px;padding:5px 8px;${l.anote?'border-color:#1d5fbf;':''}${l.nf&&Object.keys(l.nf).some(k=>l.nf[k])?lnCss(l,true):l.anote?'color:#1d5fbf;font-style:italic':''}">`;
+  const op=ui.lnfOpen===i,f=l.nf||{},bt=(k,t,st)=>`<button class="btn sm${f[k]?' pri':''}" data-act="lnfB" data-i="${i}" data-k="${k}" title="${t}" style="min-width:28px;padding:3px 7px;${st}">${k==='b'?'G':k==='i'?'C':'S'}</button>`;
+  const bar=`<div style="display:flex;gap:4px;align-items:center;margin-top:3px;flex-wrap:wrap"><button class="btn sm${op?' pri':''}" data-act="lnfTog" data-i="${i}" title="Formato della nota: carattere, dimensione, colore, grassetto, corsivo, sottolineato" style="padding:2px 8px;font-size:12px">Aa formato</button>${l.nf&&Object.keys(l.nf).some(k=>l.nf[k])?'<span class="muted" style="font-size:11px">personalizzato</span>':''}</div>`+(op?`<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff)">
+   <select data-lnf="font" data-lni="${i}" aria-label="Tipo di carattere" style="font-size:12px;padding:3px;max-width:150px">${NF_FONTS.map(o=>`<option value="${esc(o[0])}" ${o[0]===(f.font||'')?'selected':''}>${esc(o[1])}</option>`).join('')}</select>
+   <select data-lnf="size" data-lni="${i}" aria-label="Dimensione" style="font-size:12px;padding:3px">${[['','Dimensione']].concat(NF_SIZES.map(s=>[String(s),s+' pt'])).map(o=>`<option value="${o[0]}" ${o[0]===String(f.size||'')?'selected':''}>${o[1]}</option>`).join('')}</select>
+   <input type="color" data-lnf="color" data-lni="${i}" value="${esc(f.color||'#444444')}" title="Colore" style="width:34px;height:28px;padding:0">
+   ${bt('b','Grassetto','font-weight:700')}${bt('i','Corsivo','font-style:italic')}${bt('u','Sottolineato','text-decoration:underline')}
+   <button class="btn sm ghost" data-act="lnfReset" data-i="${i}" style="padding:3px 7px;font-size:12px">Ripristina</button></div>`:'');
+  return h.replace(/<\/td>(\s*<td class="num">)/,box+bar+'</td>$1')}}
+const lnCss=(l,px)=>{const f=l&&l.nf;if(!f||!Object.keys(f).some(k=>f[k]))return 'font-size:.9em;font-style:italic;color:#444';
+  return [nfCss({...f,i:f.i},px),f.u?'text-decoration:underline':''].filter(Boolean).join(';')};
+const lnfSave=async(i,fn)=>{const q=Q();if(!q||!q.lines[i])return;const l=q.lines[i];l.nf={...(l.nf||{})};fn(l.nf);await save('quotes',q,true);render()};
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.lnf==null)return;lnfSave(+t.dataset.lni,f=>{f[t.dataset.lnf]=t.value})});
+Object.assign(ACT,{lnfTog:d=>{ui.lnfOpen=ui.lnfOpen===+d.i?null:+d.i;render()},lnfB:d=>lnfSave(+d.i,f=>{f[d.k]=!f[d.k]}),lnfReset:d=>lnfSave(+d.i,f=>{for(const k in f)delete f[k]})});
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.lnote==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.lnote];if(!l)return;
-  l.anote=t.value;t.style.borderColor=t.value?'#1d5fbf':'';t.style.color=t.value?'#1d5fbf':'';t.style.fontStyle=t.value?'italic':'';saveQ()});
+  l.anote=t.value;t.style.borderColor=t.value?'#1d5fbf':'';if(!(l.nf&&Object.keys(l.nf).some(k=>l.nf[k]))){t.style.color=t.value?'#1d5fbf':'';t.style.fontStyle=t.value?'italic':''}saveQ()});
 {const _pt=paperTable;paperTable=function(q){const N=[];
-  const q2={...q,lines:(q.lines||[]).map(l=>{const n=String(l.anote||'').trim();if(!n)return l;N.push(n);return {...l,name:(l.name||'')+'\u0001'+(N.length-1)+'\u0001'}})};
-  return _pt(q2).replace(/\u0001(\d+)\u0001/g,(m,k)=>`<div style="font-size:.9em;font-style:italic;color:#444;margin-top:1mm;white-space:pre-line">Nota: ${esc(N[+k])}</div>`)}}
+  const q2={...q,lines:(q.lines||[]).map(l=>{const n=String(l.anote||'').trim();if(!n)return l;N.push([n,l]);return {...l,name:(l.name||'')+'\u0001'+(N.length-1)+'\u0001'}})};
+  return _pt(q2).replace(/\u0001(\d+)\u0001/g,(m,k)=>`<div style="margin-top:1mm;white-space:pre-line;${lnCss(N[+k][1],false)}">Nota: ${esc(N[+k][0])}</div>`)}}
 /* tutte le pagine del documento: se ci sono righe «Prev.» / «1/2 Prev.» → ordine + richiesta di preventivo */
 function qPaperAll(q,logos){const sp=qSplit(q);if(!sp)return paperBody(q,logos);
   return (sp.ord.lines.length?paperBody(sp.ord,logos):'')+`<div style="break-before:page;page-break-before:always"></div>`+paperBody(sp.prev,logos)}
@@ -8459,6 +8472,35 @@ function qPaperAll(q,logos){const sp=qSplit(q);if(!sp)return paperBody(q,logos);
   const both=(sp.ord.lines.length?lab('📄 Pagina 1 · Ordine n. '+esc(q.number)+' (righe intere e metà delle righe «1/2 Prev.»)','#0b5c6b')+paperBody(sp.ord,L):lab('Nessuna riga resta nell\'ordine: parte solo la richiesta di preventivo','#b45309'))
     +lab('📄 Pagina '+(sp.ord.lines.length?2:1)+' · Richiesta di preventivo n. '+esc(sp.prev.number)+' (righe «Prev.» e «1/2 Prev.»)','#1d5fbf')+paperBody(sp.prev,L);
   return h.replace(one,both).replace('<h2>Anteprima su carta intestata</h2>','<h2>Anteprima su carta intestata</h2><div class="muted" style="font-size:13px">All\'azienda partono 2 documenti: ordine e richiesta di preventivo.</div>')}}
+
+</script>
+<script>
+/* ---------- Catalogo: tutti i filtri sempre visibili + dischi a prezzo netto (offerte) ---------- */
+COLS.push('catoffers');S.catoffers=[];
+const KT_ALL=[['Ø','Ø codolo / diametro disco'],['d','d diametro 2° taglio'],['D','D taglio / diametro'],['L','L lunghezza / spessore'],['L1','L1 tagliente 1'],['L2','L2 tagliente 2'],['R','R lunghezza riduzione'],['Z','Z denti / taglienti'],['B','B foro disco'],['S','S spessore dente / sagomatura'],['s','s corpo'],['FT','FT'],['P','P pianetto']];
+const ctOffs=C=>S.catoffers.filter(o=>o.catalogId===C.id||o.companyId===C.companyId);
+const ctOffOk=o=>!o.valid||o.valid>=new Date().toISOString().slice(0,10);
+function ctOff(C,code){for(const o of ctOffs(C)){const r=(o.rows||[]).find(x=>x.code===code);if(r)return {o,r}}return null}
+{const _f=ktFilter;ktFilter=function(C){const L=_f(C);return CT.off?L.filter(it=>ctOff(C,it.code)):L}}
+{const _d=ctDrawF;ctDrawF=function(){_d();const box=$('#ctF');if(!box)return;const C=byId('catalogs',CT.cid);
+  const g=box.firstElementChild;if(!g)return;[...g.querySelectorAll('[data-ctv]')].forEach(i=>i.closest('label').remove());
+  const anchor=[...g.children].find(x=>x.querySelector&&x.querySelector('[data-ctf="q"]'));
+  anchor.insertAdjacentHTML('beforebegin',KT_ALL.map(([k,l])=>`<label class="fld"><span>${esc(l)}</span><input data-ctv="${k}" value="${esc(CT.f[k]||'')}" placeholder="${k==='S'?'es. 3,2 o 90°':'es. 8 o 6-10'}" autocomplete="off"></label>`).join(''));
+  const O=C?ctOffs(C):[];if(O.length)anchor.insertAdjacentHTML('afterend',`<label class="fld" style="justify-content:flex-end"><span>&nbsp;</span><span style="display:inline-flex;gap:6px;align-items:center;font-weight:600;color:#b45309"><input type="checkbox" data-ctoff ${CT.off?'checked':''} style="width:18px;height:18px"> ⭐ Solo dischi a prezzo netto</span></label>`)}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.ctoff==null)return;CT.off=t.checked;ctDraw()});
+{const _r=ACT.ctReset;ACT.ctReset=()=>{CT.off=false;_r()}}
+{const _d=ctDraw;ctDraw=function(){_d();const C=byId('catalogs',CT.cid),box=$('#ctR');if(!C||!box)return;const O=ctOffs(C);if(!O.length)return;
+  box.querySelectorAll('td.mono b').forEach(b=>{const x=ctOff(C,b.textContent.trim());if(!x)return;const ok=ctOffOk(x.o),tr=b.closest('tr');
+    tr.style.background=ok?'#fff6db':'#f4f4f4';const pc=tr.lastElementChild;
+    pc.insertAdjacentHTML('beforeend',`<div style="font-size:12px;font-weight:700;color:${ok?'#b45309':'#888'};white-space:nowrap" title="${esc(x.o.title+' – '+(x.o.validTxt||''))+(ok?'':' (SCADUTA)')}">⭐ netto ${eurp(x.r.net)}${ok?'':' · scaduta'}</div>`)});
+  const n=ktFilter(C).filter(it=>ctOff(C,it.code)).length;
+  if(n||CT.off)box.insertAdjacentHTML('afterbegin',O.map(o=>`<div style="margin:0 0 8px;padding:7px 10px;border-radius:8px;font-size:13px;background:${ctOffOk(o)?'#fff6db':'#f1f1f1'};border:1px solid ${ctOffOk(o)?'#f0c36d':'#ccc'}">⭐ <b>${esc(o.title)}</b> — ${esc(o.validTxt||'')}${ctOffOk(o)?'':' · <b style="color:var(--bad)">scaduta: chiedi a DEFO se è rinnovata</b>'}. Righe evidenziate: dischi con prezzo netto in offerta (${(o.rows||[]).length}).</div>`).join(''))}}
+function catOfferPreview(j,m){const C=S.catalogs.find(c=>c.id===j.catalogId)||S.catalogs.find(c=>c.companyId===j.company.id);
+  if(!C){m.innerHTML='<b style="color:var(--bad)">Carica prima il catalogo DEFO, poi questa offerta.</b>';return}
+  const miss=j.rows.filter(r=>!C.items.some(i=>i.code===r.code));
+  m.innerHTML=`<b>${esc(j.title)}</b> per <b>${esc(C.title)}</b><br>${j.rows.length} dischi a prezzo netto (${esc(j.validTxt||'')})${miss.length?'<br><span style="color:var(--bad)">Non trovati a catalogo: '+esc(miss.map(r=>r.code).join(', '))+'</span>':''}<div class="acts" style="margin-top:8px"><button class="btn pri" id="coImpGo">Carica l'offerta</button></div>`;
+  $('#coImpGo').onclick=async()=>{await save('catoffers',{id:j.id,catalogId:C.id,companyId:C.companyId,title:j.title,valid:j.valid,validTxt:j.validTxt,rows:j.rows},true);
+    m.innerHTML=`<b style="color:var(--ok)">✓ Offerta caricata: i ${j.rows.length} dischi sono evidenziati con ⭐ nel catalogo.</b>`;render()}}
 
 </script>
 <script>init();</script>
