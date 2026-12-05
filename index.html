@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 83'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 84'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 83</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 84</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8061,7 +8061,7 @@ init=async function(){
 COLS.push('catalogs');S.catalogs=[];
 const CT={cat:'',fam:'',tipo:'',serie:'',f:{},q:'',sel:{},coat:false,cid:null,lim:120};
 /* campi di ricerca (e ordine delle colonne) per tipo di prodotto */
-const KT_F={fresa:[['Ø','Ø codolo'],['D','D taglio'],['L','L lunghezza fresa'],['L1','L1 tagliente 1'],['L2','L2 tagliente 2'],['R','R lunghezza riduzione'],['Z','Z denti / taglienti']],
+const KT_F={fresa:[['Ø','Ø codolo'],['d','d diametro 2° taglio'],['D','D taglio'],['L','L lunghezza fresa'],['L1','L1 tagliente 1'],['L2','L2 tagliente 2'],['R','R lunghezza riduzione'],['Z','Z denti / taglienti']],
   pann:[['Ø','Ø foro o codolo'],['D','D diametro'],['L','L spessore o lunghezza'],['P','P pianetto'],['S','S sagomatura']],
   lama:[['Ø','Ø diametro'],['B','B foro disco'],['Z','Z n. denti'],['S','S spessore dente'],['s','s corpo'],['FT','FT']]};
 const ktKindCat=cat=>/^Lam/.test(cat||'')?'lama':/pannelli/i.test(cat||'')?'pann':'fresa';
@@ -8088,7 +8088,8 @@ function ctModal(cid,forQuote){const C=byId('catalogs',cid);if(!C)return;CT.cid=
     ${forQuote?`<label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="ctCoat" ${CT.coat?'checked':''} style="width:auto"> Con ricopertura TiCN/Exxtral (+20%, min. 5 pz) sugli articoli con *</label><span style="flex:1"></span><button class="btn" data-act="ctReq">📐 Misura a richiesta</button><button class="btn pri" data-act="ctAdd" id="ctAddB">Aggiungi i selezionati</button>`:`<span style="flex:1"></span><button class="btn" data-act="ctReq">📐 Misura a richiesta / frese circolari</button><button class="btn pri" data-act="closeModal">Chiudi</button>`}</footer></div>`;
   ctDrawF();ctDraw()}
 function ctDrawF(){const C=byId('catalogs',CT.cid),I=C.items;const base=I.filter(it=>(!CT.cat||it.cat===CT.cat));
-  const FL=KT_F[ktKindCat(CT.cat)];
+  const SB=base.filter(i=>(!CT.fam||i.fam===CT.fam)&&(!CT.tipo||i.tipo===CT.tipo)&&(!CT.serie||i.serie===CT.serie)),hasD=SB.some(i=>i.v&&i.v.d!=null);if(!hasD)delete CT.f.d;
+  const FL=KT_F[ktKindCat(CT.cat)].filter(([k])=>k!=='d'||hasD);
   $('#ctF').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
    <label class="fld"><span>Prodotto</span><select data-ctf="cat">${ctOpts(ctUniq(I.map(i=>i.cat)).map(x=>[x,x]),CT.cat,'Tutti')}</select></label>
    <label class="fld" style="grid-column:span 2"><span>Famiglia (uso)</span><select data-ctf="fam">${ctOpts(ctUniq(base.map(i=>i.fam)).map(k=>[k,C.fams[k]||k]),CT.fam,'Tutte le famiglie')}</select></label>
@@ -8153,7 +8154,7 @@ function ctReqDraw(){const C=byId('catalogs',CT.cid),b=$('#ctRqB');if(!b)return;
      <label class="fld" style="grid-column:1/-1"><span>Note (profilo, foro, ecc.)</span><input id="rqN" placeholder="es. foro 32, sagomata secondo disegno"></label>
      <div id="rqFo" style="grid-column:1/-1;font-size:15px"></div></div></div>`;ctFrc();return}
   const p=s.split(' | '),cat=p[0],kind=/^Lam/.test(cat)?'lama':/pannelli/i.test(cat)?'pann':'fresa',fig=p[4],ex=C.items.filter(i=>i.cat===cat&&i.serie===p[2]&&i.tipo===p[1]);
-  const keys=ktCols(kind).filter(k=>ex.some(i=>i.v[k]!=null)||KT_F[kind].some(x=>x[0]===k&&k!=='R'));const LB=Object.fromEntries(KT_F[kind]);
+  const keys=ktCols(kind).filter(k=>ex.some(i=>i.v[k]!=null)||KT_F[kind].some(x=>x[0]===k&&k!=='R'&&k!=='d'));const LB=Object.fromEntries(KT_F[kind]);
   b.innerHTML=`<p class="muted" style="margin:4px 0">${esc(C.fams[p[3]]||'')}</p><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
    ${fig&&C.figs[fig]?`<img src="${C.figs[fig]}" alt="Schema misure" style="max-width:380px;width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px">`:''}
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;flex:1;min-width:240px">
@@ -8357,27 +8358,30 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
    ORDINI: righe «a preventivo» → all'azienda vanno 2 PDF (ordine + richiesta di preventivo)
    ANNULLA: torna indietro sull'ultima modifica di preventivi e ordini
    ===================================================================== */
-/* metà della quantità resta nell'ordine, il resto va nel preventivo; con 1 pezzo tutto nel preventivo */
-function qSplit(q){if(!q||!isOrd(q))return null;const F=(q.lines||[]).filter(l=>l.prev&&num(l.qty)>0);if(!F.length)return null;
-  const half=l=>Math.floor(num(l.qty)/2);
-  const ord={...q,lines:(q.lines||[]).map(l=>{if(!l.prev)return l;const n=half(l);return n>0?{...l,qty:n}:null}).filter(Boolean)};
-  const prev={...q,kind:'preventivo',number:(q.number||'')+'-P',lines:F.map(l=>({...l,qty:num(l.qty)-half(l),prev:false}))};
+/* «Prev.» = tutta la quantità nel preventivo · «1/2 Prev.» = metà nell'ordine e metà nel preventivo (1 pezzo: tutto nel preventivo) */
+const qPM=l=>l.prev?'all':l.prevh?'half':'';
+function qSplit(q){if(!q||!isOrd(q))return null;const F=(q.lines||[]).filter(l=>qPM(l)&&num(l.qty)>0);if(!F.length)return null;
+  const half=l=>qPM(l)==='half'?Math.floor(num(l.qty)/2):0;
+  const ord={...q,lines:(q.lines||[]).map(l=>{if(!qPM(l))return l;const n=half(l);return n>0?{...l,qty:n,prev:false,prevh:false}:null}).filter(Boolean)};
+  const prev={...q,kind:'preventivo',number:(q.number||'')+'-P',lines:F.map(l=>({...l,qty:num(l.qty)-half(l),prev:false,prevh:false}))};
   return {ord,prev}}
 async function qPdfFiles(){const q=Q(),sp=qSplit(q);if(!sp)return [await qPdfFile()];toast('Preparo i 2 PDF (ordine e preventivo)…');const out=[],cl=qCliName(q);
   if(sp.ord.lines.length)out.push(new File([await qPdfBytes(sp.ord)],docName(true,cl,'','pdf'),{type:'application/pdf'}));
   out.push(new File([await qPdfBytes(sp.prev)],docName(false,cl,'richiesta preventivo','pdf'),{type:'application/pdf'}));return out}
-/* spunta «Prev.» su ogni riga dell'ordine */
-{const _lr=lineRow;lineRow=function(q,l,i){let h=_lr(q,l,i);if(!isOrd(q))return h;
-  const n=num(l.qty),o=Math.floor(n/2),tip=l.prev?(o>0?`Ordine ${fmtQty(o)} · preventivo ${fmtQty(n-o)}`:'Tutto nel preventivo'):'Spunta per chiedere un preventivo su questa riga';
-  const ck=`<label title="${esc(tip)}" style="display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;color:${l.prev?'#1d5fbf':'var(--muted)'};cursor:pointer;margin-top:2px"><input type="checkbox" data-lprev="${i}" ${l.prev?'checked':''} style="width:16px;height:16px;margin:0">Prev.</label>`;
-  h=h.replace('<td style="width:56px">','<td style="width:56px;text-align:center">'+ck);
-  if(l.prev)h=h.replace(/^<tr>/,'<tr style="background:#eef4ff">');return h}}
-document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||t.dataset.lprev==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.lprev];if(!l)return;
-  l.prev=t.checked;await save('quotes',q,true);render();if(t.checked){const n=num(l.qty),o=Math.floor(n/2);toast(o>0?`All'azienda: ${fmtQty(o)} in ordine e ${fmtQty(n-o)} nella richiesta di preventivo`:'Riga da 1 pezzo: va tutta nella richiesta di preventivo')}});
+const qPMtip=l=>{const n=num(l.qty),o=Math.floor(n/2);return qPM(l)==='all'?`Tutti i ${fmtQty(n)} pezzi nella richiesta di preventivo`:qPM(l)==='half'?(o>0?`Ordine ${fmtQty(o)} · preventivo ${fmtQty(n-o)}`:'1 pezzo: va tutto nel preventivo'):''};
+/* due spunte su ogni riga dell'ordine */
+{const _lr=lineRow;lineRow=function(q,l,i){let h=_lr(q,l,i);if(!isOrd(q))return h;const m=qPM(l);
+  const ck=(mode,lab,tit)=>`<label title="${esc(m===mode?qPMtip(l):tit)}" style="display:flex;align-items:center;gap:3px;font-size:10.5px;white-space:nowrap;color:${m===mode?'#1d5fbf':'var(--muted)'};font-weight:${m===mode?'700':'400'};cursor:pointer"><input type="checkbox" data-lpm="${mode}" data-lpi="${i}" ${m===mode?'checked':''} style="width:15px;height:15px;margin:0">${lab}</label>`;
+  const box=`<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start;margin-top:2px">${ck('all','Prev.','Tutta la quantità nella richiesta di preventivo')}${ck('half','1/2 Prev.','Metà quantità nell\'ordine e metà nel preventivo')}</div>`;
+  h=h.replace('<td style="width:56px">','<td style="width:72px">'+box);
+  if(m)h=h.replace(/^<tr>/,'<tr style="background:#eef4ff">');return h}}
+document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||t.dataset.lpm==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.lpi];if(!l)return;
+  const all=t.dataset.lpm==='all';l.prev=all&&t.checked;l.prevh=!all&&t.checked;await save('quotes',q,true);render();if(t.checked)toast('All\'azienda: '+qPMtip(l))});
 /* nel documento: avviso dei due allegati */
 {const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);const sp=qSplit(q);if(!sp)return h;
-  const n=q.lines.filter(l=>l.prev).length;
-  return h.replace(/(<section class="sec"><header><h3>Articoli<\/h3>[\s\S]*?<\/header>)/,`$1<p style="margin:0 0 8px;font-size:13px;color:#1d5fbf">📎 ${n} ${n>1?'righe':'riga'} «a preventivo»: all'azienda partono 2 PDF — l'<b>ordine</b>${sp.ord.lines.length?'':' (vuoto: non viene creato)'} e la <b>richiesta di preventivo</b> (n. ${esc(sp.prev.number)}).</p>`)}}
+  const a=q.lines.filter(l=>qPM(l)==='all').length,b=q.lines.filter(l=>qPM(l)==='half').length;
+  const det=[a?`${a} ${a>1?'righe':'riga'} intere («Prev.»)`:'',b?`${b} ${b>1?'righe':'riga'} a metà («1/2 Prev.»)`:''].filter(Boolean).join(' e ');
+  return h.replace(/(<section class="sec"><header><h3>Articoli<\/h3>[\s\S]*?<\/header>)/,`$1<p style="margin:0 0 8px;font-size:13px;color:#1d5fbf">📎 ${det} a preventivo: all'azienda partono 2 PDF — l'<b>ordine</b>${sp.ord.lines.length?'':' (vuoto: non viene creato)'} e la <b>richiesta di preventivo</b> (n. ${esc(sp.prev.number)}).</p>`)}}
 /* allegati multipli: email per Outlook (.eml) */
 emlFile=async function({to,subj,body,file,files,html,imgs}){files=files||[file];const bd='----=_PortafoglioAgente_'+Date.now(),br=bd+'_rel';
   const u8=t=>emlB64(new TextEncoder().encode(String(t||'').replace(/\r?\n/g,'\r\n')));
@@ -8429,7 +8433,7 @@ function uhBtn(){const c=uhCur();let f=$('#uhFab');if(!c){if(f)f.remove();return
 window.addEventListener('hashchange',()=>setTimeout(uhBtn,0));
 ACT.uhUndo=()=>uhUndo();
 {const _sd=svDecorate;svDecorate=function(){_sd();const c=uhCur();if(!c)return;uhInit(c[0],c[1]);
-  if(!document.querySelector('[data-act="uhUndo"]')){const a=document.querySelector('#app .dhead .acts')||document.querySelector('#app .acts');
+  if(!document.querySelector('#app [data-act="uhUndo"]')){const a=document.querySelector('#app .dhead .acts')||document.querySelector('#app .acts');
     if(a)a.insertAdjacentHTML('afterbegin','<button class="btn" data-act="uhUndo" title="Annulla l\'ultima modifica (anche Ctrl+Z fuori dalle caselle)">↶ Annulla</button>')}
   uhBtn()}}
 {const _r=render;render=function(){_r();if(!uhCur()){const f=$('#uhFab');if(f)f.remove()}}}
