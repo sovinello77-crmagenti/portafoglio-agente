@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 81'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 82'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 81</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 82</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8059,11 +8059,19 @@ init=async function(){
 <script>
 /* ---------- CATALOGO TECNICO (es. DEFO): ricerca per famiglia, tipologia, serie e misure D · L1 · L · Ø ---------- */
 COLS.push('catalogs');S.catalogs=[];
-const CT={cat:'',fam:'',tipo:'',serie:'',D:'',L1:'',L:'',Ø:'',q:'',sel:{},coat:false,cid:null,lim:120};
+const CT={cat:'',fam:'',tipo:'',serie:'',f:{},q:'',sel:{},coat:false,cid:null,lim:120};
+/* campi di ricerca (e ordine delle colonne) per tipo di prodotto */
+const KT_F={fresa:[['Ø','Ø codolo'],['D','D taglio'],['L','L lunghezza fresa'],['L1','L1 tagliente 1'],['L2','L2 tagliente 2'],['R','R lunghezza riduzione'],['Z','Z denti / taglienti']],
+  pann:[['Ø','Ø foro o codolo'],['D','D diametro'],['L','L spessore o lunghezza'],['P','P pianetto'],['S','S sagomatura']],
+  lama:[['Ø','Ø diametro'],['B','B foro disco'],['Z','Z n. denti'],['S','S spessore dente'],['s','s corpo'],['FT','FT']]};
+const ktKindCat=cat=>/^Lam/.test(cat||'')?'lama':/pannelli/i.test(cat||'')?'pann':'fresa';
+const ktCols=kind=>[...KT_F[kind].map(x=>x[0]),'d','M','T4','T5','T6','R'].filter((k,i,a)=>a.indexOf(k)===i);
+const ktSer=(x,p)=>p?(x.endsWith(')')?x.slice(0,-1)+' – '+p+')':x+' ('+p+')'):x;
+const ktPre=L=>ctUniq(L.map(r=>(r.code.match(/^(?:P[A-Z0-9]{3}|LAPV|LFW|LFH|LPW|LSP|LA|LS|AA|[A-Z]+)/)||[''])[0]+(/CU$/.test(r.code)?'…CU':''))).join(', ');
 const ctFor=coId=>S.catalogs.filter(c=>c.companyId===coId);
 const ctNum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(n)?null:n};
 const ctKind=it=>/^Lam/.test(it.cat)?'lama':/pannelli/i.test(it.cat)?'pann':'fresa';
-function ctMatch(val,f){f=String(f||'').trim().replace(',','.');if(!f)return true;const v=ctNum(val);if(v==null)return false;
+function ctMatch(val,f){f=String(f||'').trim().replace(',','.');if(!f)return true;if(!/^[<>=]*\s*\d/.test(f))return String(val==null?'':val).toLowerCase().replace(',','.').includes(f.toLowerCase());const v=ctNum(val);if(v==null)return false;
   let m=f.match(/^(\d+(?:\.\d+)?)\s*[-÷]\s*(\d+(?:\.\d+)?)$/);if(m)return v>=+m[1]&&v<=+m[2];
   m=f.match(/^(>=|<=|>|<)\s*(\d+(?:\.\d+)?)$/);if(m){const n=+m[2];return m[1]==='>='?v>=n:m[1]==='<='?v<=n:m[1]==='>'?v>n:v<n}
   return Math.abs(v-parseFloat(f))<0.001}
@@ -8071,7 +8079,7 @@ const ctOpts=(L,cur,all)=>`<option value="">${all}</option>`+L.map(x=>`<option v
 const ctUniq=a=>[...new Set(a.filter(Boolean))];
 function ktFilter(C){const t=CT,q=t.q.trim().toLowerCase();
   return C.items.filter(it=>(!t.cat||it.cat===t.cat)&&(!t.fam||it.fam===t.fam)&&(!t.tipo||it.tipo===t.tipo)&&(!t.serie||it.serie===t.serie)
-    &&['D','L1','L','Ø'].every(k=>ctMatch(it.v[k],t[k]))&&(!q||(it.code+' '+it.name).toLowerCase().includes(q)))}
+    &&Object.entries(t.f).every(([k,f])=>ctMatch(it.v[k],f))&&(!q||(it.code+' '+it.name).toLowerCase().includes(q)))}
 /* finestra */
 function ctModal(cid,forQuote){const C=byId('catalogs',cid);if(!C)return;CT.cid=cid;CT.fq=!!forQuote;CT.sel={};CT.lim=120;
   $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(1100px,calc(100% - 12px));max-height:95vh;overflow:auto"><header><h3>🔧 ${esc(C.title)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
@@ -8080,26 +8088,26 @@ function ctModal(cid,forQuote){const C=byId('catalogs',cid);if(!C)return;CT.cid=
     ${forQuote?`<label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="ctCoat" ${CT.coat?'checked':''} style="width:auto"> Con ricopertura TiCN/Exxtral (+20%, min. 5 pz) sugli articoli con *</label><span style="flex:1"></span><button class="btn" data-act="ctReq">📐 Misura a richiesta</button><button class="btn pri" data-act="ctAdd" id="ctAddB">Aggiungi i selezionati</button>`:`<span style="flex:1"></span><button class="btn" data-act="ctReq">📐 Misura a richiesta / frese circolari</button><button class="btn pri" data-act="closeModal">Chiudi</button>`}</footer></div>`;
   ctDrawF();ctDraw()}
 function ctDrawF(){const C=byId('catalogs',CT.cid),I=C.items;const base=I.filter(it=>(!CT.cat||it.cat===CT.cat));
-  const lab=k=>({D:'D (taglio)',L1:'L1 (tagliente)',L:'L (totale)','Ø':CT.cat&&/^Lam/.test(CT.cat)?'Ø lama':'Ø codolo'}[k]);
+  const FL=KT_F[ktKindCat(CT.cat)];
   $('#ctF').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
    <label class="fld"><span>Prodotto</span><select data-ctf="cat">${ctOpts(ctUniq(I.map(i=>i.cat)).map(x=>[x,x]),CT.cat,'Tutti')}</select></label>
    <label class="fld" style="grid-column:span 2"><span>Famiglia (uso)</span><select data-ctf="fam">${ctOpts(ctUniq(base.map(i=>i.fam)).map(k=>[k,C.fams[k]||k]),CT.fam,'Tutte le famiglie')}</select></label>
    <label class="fld"><span>Tipologia</span><select data-ctf="tipo">${ctOpts(ctUniq(base.map(i=>i.tipo)).map(x=>[x,x]),CT.tipo,'Metallo duro e HSS')}</select></label>
-   <label class="fld"><span>Serie</span><select data-ctf="serie">${ctOpts(ctUniq(base.filter(i=>(!CT.fam||i.fam===CT.fam)&&(!CT.tipo||i.tipo===CT.tipo)).map(i=>i.serie)).map(x=>[x,x]),CT.serie,'Tutte le serie')}</select></label>
-   ${['D','L1','L','Ø'].map(k=>`<label class="fld"><span>${lab(k)}</span><input data-ctf="${k}" value="${esc(CT[k])}" placeholder="es. 8 o 6-10" inputmode="decimal" autocomplete="off"></label>`).join('')}
+   <label class="fld"><span>Serie</span><select data-ctf="serie">${ctOpts(ctUniq(base.filter(i=>(!CT.fam||i.fam===CT.fam)&&(!CT.tipo||i.tipo===CT.tipo)).map(i=>i.serie)).map(x=>[x,ktSer(x,ktPre(base.filter(i=>i.serie===x&&(!CT.fam||i.fam===CT.fam)&&(!CT.tipo||i.tipo===CT.tipo))))]),CT.serie,'Tutte le serie')}</select></label>
+   ${FL.map(([k,l])=>`<label class="fld"><span>${esc(l)}</span><input data-ctv="${k}" value="${esc(CT.f[k]||'')}" placeholder="${k==='S'&&ktKindCat(CT.cat)==='pann'?'es. 90° o R40':'es. 8 o 6-10'}" autocomplete="off"></label>`).join('')}
    <label class="fld"><span>Codice o testo</span><input data-ctf="q" value="${esc(CT.q)}" placeholder="es. PPWI" autocomplete="off"></label>
    <div style="display:flex;align-items:flex-end"><button class="btn sm ghost" data-act="ctReset">Azzera filtri</button></div></div>`}
 function ctDraw(){const C=byId('catalogs',CT.cid),L=ktFilter(C),box=$('#ctR');if(!box)return;
   if(!L.length){box.innerHTML=`<div class="empty"><span>Nessun articolo a catalogo con questi filtri.</span>${CT.fq?'<button class="btn" data-act="ctReq">📐 Inserisci una misura a richiesta</button>':''}</div>`;return}
   const G=[];L.slice(0,CT.lim).forEach(it=>{const k=it.cat+'|'+it.tipo+'|'+it.serie+'|'+it.fig+'|'+it.fam;let g=G.find(x=>x.k===k);if(!g){g={k,it,rows:[]};G.push(g)}g.rows.push(it)});
-  const ORD=['D','d','L1','L2','R','L','Ø','M','P','S','s','Z','B','T4','T5','T6','FT'];
-  box.innerHTML=`<p class="muted" style="margin:0 0 6px">${L.length} articoli${L.length>CT.lim?' (ne mostro '+CT.lim+')':''}.</p>`+G.map(g=>{const it=g.it,cols=ORD.filter(k=>g.rows.some(r=>r.v[k]!=null)),LB=(C.lab||{})[ctKind(it)]||{};
+
+  box.innerHTML=`<p class="muted" style="margin:0 0 6px">${L.length} articoli${L.length>CT.lim?' (ne mostro '+CT.lim+')':''}.</p>`+G.map(g=>{const it=g.it,cols=ktCols(ctKind(it)).filter(k=>g.rows.some(r=>r.v[k]!=null)),LB=(C.lab||{})[ctKind(it)]||{};
    return `<section class="card" style="padding:10px 12px;margin-bottom:10px;text-align:left;display:block">
     <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
      ${it.ph&&C.phs[it.ph]?`<img src="${C.phs[it.ph]}" alt="" style="width:88px;height:88px;object-fit:contain;border-radius:8px;background:#fff">`:''}
-     <div style="flex:1;min-width:220px"><b style="font-size:15px">${esc(it.cat)}${it.tipo?' · '+esc(it.tipo):''}</b><br><span style="font-weight:600;color:var(--accent,#0b5c6b)">${esc(it.serie)}</span> <span class="muted mono">(${esc(ctUniq(g.rows.map(r=>r.code.replace(/\d.*$/,'').slice(0,5)||r.code.slice(0,4))).join(', '))}${g.rows[0].v.Z?' · Z '+esc(ctUniq(g.rows.map(r=>r.v.Z)).join('/')):''})</span><div class="muted" style="font-size:12.5px">${esc(C.fams[it.fam]||'')}</div>${g.rows.some(r=>r.coat)?`<div class="muted" style="font-size:12px">* ${esc(C.coat||'')}</div>`:''}</div>
+     <div style="flex:1;min-width:220px"><b style="font-size:15px">${esc(it.cat)}${it.tipo?' · '+esc(it.tipo):''}</b><br><span style="font-weight:600;color:var(--accent,#0b5c6b)">${esc(ktSer(it.serie,ktPre(g.rows)))}</span> ${g.rows[0].v.Z&&ctKind(it)!=='lama'?'<span class="muted"> · Z '+esc(ctUniq(g.rows.map(r=>r.v.Z)).join('/'))+'</span>':''}<div class="muted" style="font-size:12.5px">${esc(C.fams[it.fam]||'')}</div>${g.rows.some(r=>r.coat)?`<div class="muted" style="font-size:12px">* ${esc(C.coat||'')}</div>`:''}</div>
      ${it.fig&&C.figs[it.fig]?`<a href="${C.figs[it.fig]}" target="_blank" rel="noopener" title="Come si intendono le misure"><img src="${C.figs[it.fig]}" alt="Schema misure" style="max-width:min(420px,100%);max-height:150px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px"></a>`:''}</div>
-    <div class="tblw" style="margin-top:6px;overflow-x:auto"><table class="tbl" style="font-size:13px"><thead><tr>${CT.fq?'<th></th><th>Q.tà</th>':''}<th>Codice</th>${cols.map(k=>`<th class="num" title="${esc(LB[k]||k)}">${esc(k)}</th>`).join('')}<th class="num">Listino €</th></tr></thead><tbody>
+    <div class="tblw" style="margin-top:6px;overflow-x:auto"><table class="tbl" style="font-size:13px"><thead><tr>${CT.fq?'<th></th><th>Q.tà</th>':''}<th>Codice</th>${cols.map(k=>`<th class="num" style="text-transform:none;font-size:13px" title="${esc((KT_F[ctKind(it)].find(x=>x[0]===k)||[,LB[k]||k])[1])}">${esc(k)}</th>`).join('')}<th class="num">Listino €</th></tr></thead><tbody>
     ${g.rows.map(r=>`<tr>${CT.fq?`<td><input type="checkbox" data-ctsel="${esc(r.k)}" ${CT.sel[r.k]?'checked':''} style="width:18px;height:18px"></td><td><input data-ctqty="${esc(r.k)}" value="${esc((CT.sel[r.k]||{}).qty||1)}" inputmode="decimal" style="width:54px"></td>`:''}<td class="mono"><b>${esc(r.code)}</b>${r.coat?' *':''}</td>${cols.map(k=>`<td class="num">${esc(r.v[k]==null?'':r.v[k])}</td>`).join('')}<td class="num">${eurp(r.price)}</td></tr>`).join('')}</tbody></table></div></section>`}).join('')+(L.length>CT.lim?`<button class="btn" data-act="ctMore">Mostra altri</button>`:'');
   const b=$('#ctAddB');if(b){const n=Object.keys(CT.sel).length;b.textContent=n?'Aggiungi i selezionati ('+n+')':'Aggiungi i selezionati';b.disabled=!n}}
 /* riga di preventivo da un articolo del catalogo */
@@ -8111,7 +8119,7 @@ function ctLine(q,C,r,qty,coat){const it=S.items.find(i=>i.companyId===q.company
   l.net=lNet(l);return l}
 Object.assign(ACT,{
   ctOpen:d=>ctModal(d.id,!!d.q),
-  ctReset:()=>{Object.assign(CT,{cat:'',fam:'',tipo:'',serie:'',D:'',L1:'',L:'',Ø:'',q:''});ctDrawF();ctDraw()},
+  ctReset:()=>{Object.assign(CT,{cat:'',fam:'',tipo:'',serie:'',f:{},q:''});ctDrawF();ctDraw()},
   ctMore:()=>{CT.lim+=120;ctDraw()},
   ctAdd:async()=>{const q=Q(),C=byId('catalogs',CT.cid);if(!q||!C)return;const ks=Object.keys(CT.sel);if(!ks.length)return;
     for(const k of ks){const r=C.items.find(x=>x.k===k);if(r)q.lines.push(ctLine(q,C,r,num(CT.sel[k].qty)||1,CT.coat))}
@@ -8119,11 +8127,12 @@ Object.assign(ACT,{
   ctReq:()=>ctReqModal()
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t||!$('#ctR'))return;
-  if(t.dataset.ctf&&t.tagName==='SELECT'){CT[t.dataset.ctf]=t.value;if(t.dataset.ctf==='cat'){CT.fam='';CT.tipo='';CT.serie=''}if(t.dataset.ctf==='fam'||t.dataset.ctf==='tipo')CT.serie='';ctDrawF();ctDraw();return}
+  if(t.dataset.ctf&&t.tagName==='SELECT'){CT[t.dataset.ctf]=t.value;if(t.dataset.ctf==='cat'){CT.fam='';CT.tipo='';CT.serie='';CT.f={}}if(t.dataset.ctf==='fam'||t.dataset.ctf==='tipo')CT.serie='';ctDrawF();ctDraw();return}
   if(t.dataset.ctsel){const k=t.dataset.ctsel;if(t.checked){const qi=document.querySelector(`[data-ctqty="${k}"]`);CT.sel[k]={qty:num(qi&&qi.value)||1}}else delete CT.sel[k];const b=$('#ctAddB'),n=Object.keys(CT.sel).length;if(b){b.textContent=n?'Aggiungi i selezionati ('+n+')':'Aggiungi i selezionati';b.disabled=!n}return}
   if(t.id==='ctCoat')CT.coat=t.checked});
 document.addEventListener('input',e=>{const t=e.target;if(!t||!$('#ctR'))return;
   if(t.dataset.ctf&&t.tagName==='INPUT'){CT[t.dataset.ctf]=t.value;clearTimeout(CT.tm);CT.tm=setTimeout(ctDraw,220);return}
+  if(t.dataset.ctv){const k=t.dataset.ctv;if(t.value.trim())CT.f[k]=t.value;else delete CT.f[k];clearTimeout(CT.tm);CT.tm=setTimeout(ctDraw,220);return}
   if(t.dataset.ctqty){const k=t.dataset.ctqty;if(!CT.sel[k]){CT.sel[k]={};const c=document.querySelector(`[data-ctsel="${k}"]`);if(c)c.checked=true}CT.sel[k].qty=num(t.value)||1;const b=$('#ctAddB'),n=Object.keys(CT.sel).length;if(b){b.textContent='Aggiungi i selezionati ('+n+')';b.disabled=!n}}});
 /* misura a richiesta (e calcolo frese circolari) */
 function ctReqModal(){const C=byId('catalogs',CT.cid);if(!C)return;const I=C.items,S0=I.find(i=>(!CT.cat||i.cat===CT.cat)&&(!CT.serie||i.serie===CT.serie)&&(!CT.tipo||i.tipo===CT.tipo)&&(!CT.fam||i.fam===CT.fam))||I[0];
@@ -8131,7 +8140,7 @@ function ctReqModal(){const C=byId('catalogs',CT.cid);if(!C)return;const I=C.ite
   const cur=CT.req||(S0?S0.cat+' | '+S0.tipo+' | '+S0.serie+' | '+S0.fam+' | '+S0.fig:'');CT.req=cur;
   const back=CT.fq;
   $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(820px,calc(100% - 16px));max-height:95vh;overflow:auto"><header><h3>📐 Misura a richiesta</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-   <label class="fld"><span>Prodotto · tipologia · serie</span><select id="ctRqS">${sers.map(s=>{const p=s.split(' | ');return `<option value="${esc(s)}" ${s===cur?'selected':''}>${esc(p[0]+' · '+(p[1]||'')+' · '+p[2])}</option>`}).join('')}<option value="FRC" ${cur==='FRC'?'selected':''}>Frese circolari (A / AS) – prezzo da tabella Ø × spessore</option></select></label>
+   <label class="fld"><span>Prodotto · tipologia · serie</span><select id="ctRqS">${sers.map(s=>{const p=s.split(' | ');return `<option value="${esc(s)}" ${s===cur?'selected':''}>${esc(p[0]+' · '+(p[1]||'')+' · '+ktSer(p[2],ktPre(I.filter(i=>i.cat===p[0]&&i.tipo===p[1]&&i.serie===p[2]&&i.fig===p[4]))))}</option>`}).join('')}<option value="FRC" ${cur==='FRC'?'selected':''}>Frese circolari (A / AS) – prezzo da tabella Ø × spessore</option></select></label>
    <div id="ctRqB"></div>
    <footer><button class="btn ghost" data-act="ctBack">← Torna al catalogo</button><span style="flex:1"></span>${back?'<button class="btn pri" data-act="ctReqAdd">Aggiungi al preventivo</button>':''}</footer></div>`;ctReqDraw()}
 function ctReqDraw(){const C=byId('catalogs',CT.cid),b=$('#ctRqB');if(!b)return;const s=CT.req;
@@ -8144,7 +8153,7 @@ function ctReqDraw(){const C=byId('catalogs',CT.cid),b=$('#ctRqB');if(!b)return;
      <label class="fld" style="grid-column:1/-1"><span>Note (profilo, foro, ecc.)</span><input id="rqN" placeholder="es. foro 32, sagomata secondo disegno"></label>
      <div id="rqFo" style="grid-column:1/-1;font-size:15px"></div></div></div>`;ctFrc();return}
   const p=s.split(' | '),cat=p[0],kind=/^Lam/.test(cat)?'lama':/pannelli/i.test(cat)?'pann':'fresa',fig=p[4],ex=C.items.filter(i=>i.cat===cat&&i.serie===p[2]&&i.tipo===p[1]);
-  const keys=['D','d','L1','L2','R','L','Ø','M','P','S','s','Z','B'].filter(k=>ex.some(i=>i.v[k]!=null));const LB=(C.lab||{})[kind]||{};
+  const keys=ktCols(kind).filter(k=>ex.some(i=>i.v[k]!=null)||KT_F[kind].some(x=>x[0]===k&&k!=='R'));const LB=Object.fromEntries(KT_F[kind]);
   b.innerHTML=`<p class="muted" style="margin:4px 0">${esc(C.fams[p[3]]||'')}</p><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
    ${fig&&C.figs[fig]?`<img src="${C.figs[fig]}" alt="Schema misure" style="max-width:380px;width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px">`:''}
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;flex:1;min-width:240px">
@@ -8152,7 +8161,7 @@ function ctReqDraw(){const C=byId('catalogs',CT.cid),b=$('#ctRqB');if(!b)return;
     <label class="fld"><span>Q.tà</span><input id="rqQ" inputmode="decimal" value="1"></label>
     <label class="fld"><span>Prezzo € (se lo conosci)</span><input id="rqP" inputmode="decimal" placeholder="da richiedere"></label>
     <label class="fld" style="grid-column:1/-1"><span>Note</span><input id="rqN" placeholder="es. ricoperta TiCN, attacco speciale…"></label></div></div>
-   <p class="muted" style="font-size:12.5px">Misure più vicine a catalogo: ${ex.slice(0,6).map(i=>`<b>${esc(i.code)}</b> (${esc(['D','L1','L','Ø'].filter(k=>i.v[k]).map(k=>k+' '+i.v[k]).join(' · '))})`).join(', ')||'—'}</p>`}
+   <p class="muted" style="font-size:12.5px">Misure più vicine a catalogo: ${ex.slice(0,6).map(i=>`<b>${esc(i.code)}</b> (${esc(ktCols(kind).filter(k=>i.v[k]).map(k=>k+' '+i.v[k]).join(' · '))})`).join(', ')||'—'}</p>`}
 function ctFrc(){const C=byId('catalogs',CT.cid),F=C.frc,o=$('#rqFo');if(!o)return;const D=ctNum(($('#rqFØ')||{}).value),s=ctNum(($('#rqFs')||{}).value),t=F[(($('#rqFt')||{}).value)||'t1'];
   if(D==null||s==null){o.innerHTML='<span class="muted">Scrivi diametro e spessore per vedere il prezzo di listino.</span>';CT.frcP=null;return}
   const r=t.rows.find(x=>D>=x.a&&D<=x.b)||t.rows.find(x=>x.a>D),ci=t.s.findIndex(x=>{const [a,b]=x.split('-').map(Number);return s>=a&&s<=b});
