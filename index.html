@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 85'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 86'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 85</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 86</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8371,10 +8371,10 @@ async function qPdfFiles(){const q=Q(),sp=qSplit(q);if(!sp)return [await qPdfFil
 const qPMtip=l=>{const n=num(l.qty),o=Math.floor(n/2);return qPM(l)==='all'?`Tutti i ${fmtQty(n)} pezzi nella richiesta di preventivo`:qPM(l)==='half'?(o>0?`Ordine ${fmtQty(o)} · preventivo ${fmtQty(n-o)}`:'1 pezzo: va tutto nel preventivo'):''};
 /* due spunte su ogni riga dell'ordine */
 {const _lr=lineRow;lineRow=function(q,l,i){let h=_lr(q,l,i);if(!isOrd(q))return h;const m=qPM(l);
-  const ck=(mode,lab,tit)=>`<label title="${esc(m===mode?qPMtip(l):tit)}" style="display:flex;align-items:center;gap:3px;font-size:10.5px;white-space:nowrap;color:${m===mode?'#1d5fbf':'var(--muted)'};font-weight:${m===mode?'700':'400'};cursor:pointer"><input type="checkbox" data-lpm="${mode}" data-lpi="${i}" ${m===mode?'checked':''} style="width:15px;height:15px;margin:0">${lab}</label>`;
+  const ck=(mode,lab,tit)=>`<label title="${esc(m===mode?qPMtip(l):tit)}" style="display:flex;align-items:center;gap:3px;font-size:10.5px;white-space:nowrap;color:${m===mode?(mode==='all'?'#c62828':'#2e7d32'):'var(--muted)'};font-weight:${m===mode?'700':'400'};cursor:pointer"><input type="checkbox" data-lpm="${mode}" data-lpi="${i}" ${m===mode?'checked':''} style="width:15px;height:15px;margin:0;accent-color:${mode==='all'?'#c62828':'#2e7d32'}">${lab}</label>`;
   const box=`<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start;margin-top:2px">${ck('all','Prev.','Tutta la quantità nella richiesta di preventivo')}${ck('half','1/2 Prev.','Metà quantità nell\'ordine e metà nel preventivo')}</div>`;
   h=h.replace('<td style="width:56px">','<td style="width:72px">'+box);
-  if(m)h=h.replace(/^<tr>/,'<tr style="background:#eef4ff">');return h}}
+  if(m)h=h.replace(/^<tr>/,'<tr style="background:'+(m==='all'?'#fde8e8;box-shadow:inset 4px 0 #c62828':'#e6f4e7;box-shadow:inset 4px 0 #2e7d32')+'">');return h}}
 document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset||t.dataset.lpm==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.lpi];if(!l)return;
   const all=t.dataset.lpm==='all';l.prev=all&&t.checked;l.prevh=!all&&t.checked;await save('quotes',q,true);render();if(t.checked)toast('All\'azienda: '+qPMtip(l))});
 /* nel documento: avviso dei due allegati */
