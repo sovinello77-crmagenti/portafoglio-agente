@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 04/12/2026 · 79'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 81'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 04/12/2026 · 79</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 81</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -7981,6 +7981,7 @@ Object.assign(ACT,{
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge3'){cxPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='provv'){pvImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='vatfill'){vfImportPreview(j,m);return}
+      if(j&&j.app==='portafoglio-agente'&&j.kind==='catalog'){catImportPreview(j,m);return}
       if(j&&j.app==='portafoglio-agente'&&j.kind==='merge2'){
         const P=mergePlan2(j);
         m.innerHTML=`<b>${esc(j.title||f.name)}</b><br>Aziende: <b>${P.coNew}</b> nuove, <b>${P.coUpd}</b> già presenti<br>Clienti: <b>${P.clNew}</b> nuovi, <b>${P.clUpd}</b> già presenti · ${P.cts} contatti${(j.colleagues||[]).length?'<br>Colleghi agenti: <b>'+j.colleagues.length+'</b>':''}<br>Per chi è già presente completo solo i campi vuoti e aggiungo i contatti mancanti: niente viene cancellato o sovrascritto.<div class="acts" style="margin-top:8px"><button class="btn pri" id="mzGo">Aggiungi i dati</button></div>`;
@@ -8053,6 +8054,293 @@ init=async function(){
   window.addEventListener('online',()=>{OD.err='';odFlush();odPoll()});
   window.addEventListener('beforeunload',e=>{if(pending()&&!OD.leaving){odFlush();e.preventDefault();e.returnValue=''}});
 };
+
+</script>
+<script>
+/* ---------- CATALOGO TECNICO (es. DEFO): ricerca per famiglia, tipologia, serie e misure D · L1 · L · Ø ---------- */
+COLS.push('catalogs');S.catalogs=[];
+const CT={cat:'',fam:'',tipo:'',serie:'',D:'',L1:'',L:'',Ø:'',q:'',sel:{},coat:false,cid:null,lim:120};
+const ctFor=coId=>S.catalogs.filter(c=>c.companyId===coId);
+const ctNum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(n)?null:n};
+const ctKind=it=>/^Lam/.test(it.cat)?'lama':/pannelli/i.test(it.cat)?'pann':'fresa';
+function ctMatch(val,f){f=String(f||'').trim().replace(',','.');if(!f)return true;const v=ctNum(val);if(v==null)return false;
+  let m=f.match(/^(\d+(?:\.\d+)?)\s*[-÷]\s*(\d+(?:\.\d+)?)$/);if(m)return v>=+m[1]&&v<=+m[2];
+  m=f.match(/^(>=|<=|>|<)\s*(\d+(?:\.\d+)?)$/);if(m){const n=+m[2];return m[1]==='>='?v>=n:m[1]==='<='?v<=n:m[1]==='>'?v>n:v<n}
+  return Math.abs(v-parseFloat(f))<0.001}
+const ctOpts=(L,cur,all)=>`<option value="">${all}</option>`+L.map(x=>`<option value="${esc(x[0])}" ${x[0]===cur?'selected':''}>${esc(x[1])}</option>`).join('');
+const ctUniq=a=>[...new Set(a.filter(Boolean))];
+function ktFilter(C){const t=CT,q=t.q.trim().toLowerCase();
+  return C.items.filter(it=>(!t.cat||it.cat===t.cat)&&(!t.fam||it.fam===t.fam)&&(!t.tipo||it.tipo===t.tipo)&&(!t.serie||it.serie===t.serie)
+    &&['D','L1','L','Ø'].every(k=>ctMatch(it.v[k],t[k]))&&(!q||(it.code+' '+it.name).toLowerCase().includes(q)))}
+/* finestra */
+function ctModal(cid,forQuote){const C=byId('catalogs',cid);if(!C)return;CT.cid=cid;CT.fq=!!forQuote;CT.sel={};CT.lim=120;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(1100px,calc(100% - 12px));max-height:95vh;overflow:auto"><header><h3>🔧 ${esc(C.title)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <div id="ctF"></div><div id="ctR" style="margin-top:10px"></div>
+   <footer style="position:sticky;bottom:0;background:var(--card,#fff);padding-top:8px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    ${forQuote?`<label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="ctCoat" ${CT.coat?'checked':''} style="width:auto"> Con ricopertura TiCN/Exxtral (+20%, min. 5 pz) sugli articoli con *</label><span style="flex:1"></span><button class="btn" data-act="ctReq">📐 Misura a richiesta</button><button class="btn pri" data-act="ctAdd" id="ctAddB">Aggiungi i selezionati</button>`:`<span style="flex:1"></span><button class="btn" data-act="ctReq">📐 Misura a richiesta / frese circolari</button><button class="btn pri" data-act="closeModal">Chiudi</button>`}</footer></div>`;
+  ctDrawF();ctDraw()}
+function ctDrawF(){const C=byId('catalogs',CT.cid),I=C.items;const base=I.filter(it=>(!CT.cat||it.cat===CT.cat));
+  const lab=k=>({D:'D (taglio)',L1:'L1 (tagliente)',L:'L (totale)','Ø':CT.cat&&/^Lam/.test(CT.cat)?'Ø lama':'Ø codolo'}[k]);
+  $('#ctF').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+   <label class="fld"><span>Prodotto</span><select data-ctf="cat">${ctOpts(ctUniq(I.map(i=>i.cat)).map(x=>[x,x]),CT.cat,'Tutti')}</select></label>
+   <label class="fld" style="grid-column:span 2"><span>Famiglia (uso)</span><select data-ctf="fam">${ctOpts(ctUniq(base.map(i=>i.fam)).map(k=>[k,C.fams[k]||k]),CT.fam,'Tutte le famiglie')}</select></label>
+   <label class="fld"><span>Tipologia</span><select data-ctf="tipo">${ctOpts(ctUniq(base.map(i=>i.tipo)).map(x=>[x,x]),CT.tipo,'Metallo duro e HSS')}</select></label>
+   <label class="fld"><span>Serie</span><select data-ctf="serie">${ctOpts(ctUniq(base.filter(i=>(!CT.fam||i.fam===CT.fam)&&(!CT.tipo||i.tipo===CT.tipo)).map(i=>i.serie)).map(x=>[x,x]),CT.serie,'Tutte le serie')}</select></label>
+   ${['D','L1','L','Ø'].map(k=>`<label class="fld"><span>${lab(k)}</span><input data-ctf="${k}" value="${esc(CT[k])}" placeholder="es. 8 o 6-10" inputmode="decimal" autocomplete="off"></label>`).join('')}
+   <label class="fld"><span>Codice o testo</span><input data-ctf="q" value="${esc(CT.q)}" placeholder="es. PPWI" autocomplete="off"></label>
+   <div style="display:flex;align-items:flex-end"><button class="btn sm ghost" data-act="ctReset">Azzera filtri</button></div></div>`}
+function ctDraw(){const C=byId('catalogs',CT.cid),L=ktFilter(C),box=$('#ctR');if(!box)return;
+  if(!L.length){box.innerHTML=`<div class="empty"><span>Nessun articolo a catalogo con questi filtri.</span>${CT.fq?'<button class="btn" data-act="ctReq">📐 Inserisci una misura a richiesta</button>':''}</div>`;return}
+  const G=[];L.slice(0,CT.lim).forEach(it=>{const k=it.cat+'|'+it.tipo+'|'+it.serie+'|'+it.fig+'|'+it.fam;let g=G.find(x=>x.k===k);if(!g){g={k,it,rows:[]};G.push(g)}g.rows.push(it)});
+  const ORD=['D','d','L1','L2','R','L','Ø','M','P','S','s','Z','B','T4','T5','T6','FT'];
+  box.innerHTML=`<p class="muted" style="margin:0 0 6px">${L.length} articoli${L.length>CT.lim?' (ne mostro '+CT.lim+')':''}.</p>`+G.map(g=>{const it=g.it,cols=ORD.filter(k=>g.rows.some(r=>r.v[k]!=null)),LB=(C.lab||{})[ctKind(it)]||{};
+   return `<section class="card" style="padding:10px 12px;margin-bottom:10px;text-align:left;display:block">
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+     ${it.ph&&C.phs[it.ph]?`<img src="${C.phs[it.ph]}" alt="" style="width:88px;height:88px;object-fit:contain;border-radius:8px;background:#fff">`:''}
+     <div style="flex:1;min-width:220px"><b style="font-size:15px">${esc(it.cat)}${it.tipo?' · '+esc(it.tipo):''}</b><br><span style="font-weight:600;color:var(--accent,#0b5c6b)">${esc(it.serie)}</span> <span class="muted mono">(${esc(ctUniq(g.rows.map(r=>r.code.replace(/\d.*$/,'').slice(0,5)||r.code.slice(0,4))).join(', '))}${g.rows[0].v.Z?' · Z '+esc(ctUniq(g.rows.map(r=>r.v.Z)).join('/')):''})</span><div class="muted" style="font-size:12.5px">${esc(C.fams[it.fam]||'')}</div>${g.rows.some(r=>r.coat)?`<div class="muted" style="font-size:12px">* ${esc(C.coat||'')}</div>`:''}</div>
+     ${it.fig&&C.figs[it.fig]?`<a href="${C.figs[it.fig]}" target="_blank" rel="noopener" title="Come si intendono le misure"><img src="${C.figs[it.fig]}" alt="Schema misure" style="max-width:min(420px,100%);max-height:150px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px"></a>`:''}</div>
+    <div class="tblw" style="margin-top:6px;overflow-x:auto"><table class="tbl" style="font-size:13px"><thead><tr>${CT.fq?'<th></th><th>Q.tà</th>':''}<th>Codice</th>${cols.map(k=>`<th class="num" title="${esc(LB[k]||k)}">${esc(k)}</th>`).join('')}<th class="num">Listino €</th></tr></thead><tbody>
+    ${g.rows.map(r=>`<tr>${CT.fq?`<td><input type="checkbox" data-ctsel="${esc(r.k)}" ${CT.sel[r.k]?'checked':''} style="width:18px;height:18px"></td><td><input data-ctqty="${esc(r.k)}" value="${esc((CT.sel[r.k]||{}).qty||1)}" inputmode="decimal" style="width:54px"></td>`:''}<td class="mono"><b>${esc(r.code)}</b>${r.coat?' *':''}</td>${cols.map(k=>`<td class="num">${esc(r.v[k]==null?'':r.v[k])}</td>`).join('')}<td class="num">${eurp(r.price)}</td></tr>`).join('')}</tbody></table></div></section>`}).join('')+(L.length>CT.lim?`<button class="btn" data-act="ctMore">Mostra altri</button>`:'');
+  const b=$('#ctAddB');if(b){const n=Object.keys(CT.sel).length;b.textContent=n?'Aggiungi i selezionati ('+n+')':'Aggiungi i selezionati';b.disabled=!n}}
+/* riga di preventivo da un articolo del catalogo */
+function ctLine(q,C,r,qty,coat){const it=S.items.find(i=>i.companyId===q.companyId&&i.catKey===C.id+':'+r.k)||S.items.find(i=>i.companyId===q.companyId&&i.code===r.code);
+  const c=lineCond(q,r.code,qty)||{itemId:it?it.id:'',pl:false,code:r.code,name:r.name,list:r.price,sc1:'',sc2:'',om:''};
+  const l={id:uid(),qty};applyCond(l,c);if(it){l.itemId=it.id;l.name=it.name}else l.name=r.name;
+  if(Math.abs(num(l.list)-r.price)>0.001&&!c.pl){l.list=r.price}
+  if(coat&&r.coat){l.list=Math.round(num(l.list)*1.2*100)/100;l.name+=' – con ricopertura TiCN/Exxtral (+20%)';l.edited=true;if(qty<5)toast('Ricopertura: minimo 5 pezzi ('+r.code+')')}
+  l.net=lNet(l);return l}
+Object.assign(ACT,{
+  ctOpen:d=>ctModal(d.id,!!d.q),
+  ctReset:()=>{Object.assign(CT,{cat:'',fam:'',tipo:'',serie:'',D:'',L1:'',L:'',Ø:'',q:''});ctDrawF();ctDraw()},
+  ctMore:()=>{CT.lim+=120;ctDraw()},
+  ctAdd:async()=>{const q=Q(),C=byId('catalogs',CT.cid);if(!q||!C)return;const ks=Object.keys(CT.sel);if(!ks.length)return;
+    for(const k of ks){const r=C.items.find(x=>x.k===k);if(r)q.lines.push(ctLine(q,C,r,num(CT.sel[k].qty)||1,CT.coat))}
+    await save('quotes',q,true);closeModal();render();toast(ks.length+(ks.length>1?' articoli aggiunti':' articolo aggiunto'))},
+  ctReq:()=>ctReqModal()
+});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!$('#ctR'))return;
+  if(t.dataset.ctf&&t.tagName==='SELECT'){CT[t.dataset.ctf]=t.value;if(t.dataset.ctf==='cat'){CT.fam='';CT.tipo='';CT.serie=''}if(t.dataset.ctf==='fam'||t.dataset.ctf==='tipo')CT.serie='';ctDrawF();ctDraw();return}
+  if(t.dataset.ctsel){const k=t.dataset.ctsel;if(t.checked){const qi=document.querySelector(`[data-ctqty="${k}"]`);CT.sel[k]={qty:num(qi&&qi.value)||1}}else delete CT.sel[k];const b=$('#ctAddB'),n=Object.keys(CT.sel).length;if(b){b.textContent=n?'Aggiungi i selezionati ('+n+')':'Aggiungi i selezionati';b.disabled=!n}return}
+  if(t.id==='ctCoat')CT.coat=t.checked});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!$('#ctR'))return;
+  if(t.dataset.ctf&&t.tagName==='INPUT'){CT[t.dataset.ctf]=t.value;clearTimeout(CT.tm);CT.tm=setTimeout(ctDraw,220);return}
+  if(t.dataset.ctqty){const k=t.dataset.ctqty;if(!CT.sel[k]){CT.sel[k]={};const c=document.querySelector(`[data-ctsel="${k}"]`);if(c)c.checked=true}CT.sel[k].qty=num(t.value)||1;const b=$('#ctAddB'),n=Object.keys(CT.sel).length;if(b){b.textContent='Aggiungi i selezionati ('+n+')';b.disabled=!n}}});
+/* misura a richiesta (e calcolo frese circolari) */
+function ctReqModal(){const C=byId('catalogs',CT.cid);if(!C)return;const I=C.items,S0=I.find(i=>(!CT.cat||i.cat===CT.cat)&&(!CT.serie||i.serie===CT.serie)&&(!CT.tipo||i.tipo===CT.tipo)&&(!CT.fam||i.fam===CT.fam))||I[0];
+  const sers=ctUniq(I.filter(i=>i.fig||i.cat!=='Accessori').map(i=>i.cat+' | '+i.tipo+' | '+i.serie+' | '+i.fam+' | '+i.fig));
+  const cur=CT.req||(S0?S0.cat+' | '+S0.tipo+' | '+S0.serie+' | '+S0.fam+' | '+S0.fig:'');CT.req=cur;
+  const back=CT.fq;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(820px,calc(100% - 16px));max-height:95vh;overflow:auto"><header><h3>📐 Misura a richiesta</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <label class="fld"><span>Prodotto · tipologia · serie</span><select id="ctRqS">${sers.map(s=>{const p=s.split(' | ');return `<option value="${esc(s)}" ${s===cur?'selected':''}>${esc(p[0]+' · '+(p[1]||'')+' · '+p[2])}</option>`}).join('')}<option value="FRC" ${cur==='FRC'?'selected':''}>Frese circolari (A / AS) – prezzo da tabella Ø × spessore</option></select></label>
+   <div id="ctRqB"></div>
+   <footer><button class="btn ghost" data-act="ctBack">← Torna al catalogo</button><span style="flex:1"></span>${back?'<button class="btn pri" data-act="ctReqAdd">Aggiungi al preventivo</button>':''}</footer></div>`;ctReqDraw()}
+function ctReqDraw(){const C=byId('catalogs',CT.cid),b=$('#ctRqB');if(!b)return;const s=CT.req;
+  if(s==='FRC'){const F=C.frc;b.innerHTML=`<p class="muted">Frese circolari a dente alterno (A) e sagomate (AS), metallo duro: il prezzo di listino dipende dal diametro Ø e dallo spessore s.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">${C.figs.frc?`<img src="${C.figs.frc}" alt="" style="max-width:340px;width:100%;background:#fff;border:1px solid var(--line);border-radius:6px">`:''}
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:8px;flex:1;min-width:240px">
+     <label class="fld"><span>Ø diametro (mm)</span><input id="rqFØ" inputmode="decimal" value="${esc(CT.rf||'')}"></label><label class="fld"><span>s spessore (mm)</span><input id="rqFs" inputmode="decimal" value="${esc(CT.rs||'')}"></label>
+     <label class="fld"><span>Tabella</span><select id="rqFt"><option value="t1">Tabella 1 (s 3÷35)</option><option value="t2" ${CT.rt==='t2'?'selected':''}>Tabella 2 (s 4÷35)</option></select></label>
+     <label class="fld"><span>Q.tà</span><input id="rqQ" inputmode="decimal" value="1"></label>
+     <label class="fld" style="grid-column:1/-1"><span>Note (profilo, foro, ecc.)</span><input id="rqN" placeholder="es. foro 32, sagomata secondo disegno"></label>
+     <div id="rqFo" style="grid-column:1/-1;font-size:15px"></div></div></div>`;ctFrc();return}
+  const p=s.split(' | '),cat=p[0],kind=/^Lam/.test(cat)?'lama':/pannelli/i.test(cat)?'pann':'fresa',fig=p[4],ex=C.items.filter(i=>i.cat===cat&&i.serie===p[2]&&i.tipo===p[1]);
+  const keys=['D','d','L1','L2','R','L','Ø','M','P','S','s','Z','B'].filter(k=>ex.some(i=>i.v[k]!=null));const LB=(C.lab||{})[kind]||{};
+  b.innerHTML=`<p class="muted" style="margin:4px 0">${esc(C.fams[p[3]]||'')}</p><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+   ${fig&&C.figs[fig]?`<img src="${C.figs[fig]}" alt="Schema misure" style="max-width:380px;width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px">`:''}
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;flex:1;min-width:240px">
+    ${keys.map(k=>`<label class="fld"><span>${esc(LB[k]||k)}</span><input data-rq="${k}" inputmode="decimal" autocomplete="off"></label>`).join('')}
+    <label class="fld"><span>Q.tà</span><input id="rqQ" inputmode="decimal" value="1"></label>
+    <label class="fld"><span>Prezzo € (se lo conosci)</span><input id="rqP" inputmode="decimal" placeholder="da richiedere"></label>
+    <label class="fld" style="grid-column:1/-1"><span>Note</span><input id="rqN" placeholder="es. ricoperta TiCN, attacco speciale…"></label></div></div>
+   <p class="muted" style="font-size:12.5px">Misure più vicine a catalogo: ${ex.slice(0,6).map(i=>`<b>${esc(i.code)}</b> (${esc(['D','L1','L','Ø'].filter(k=>i.v[k]).map(k=>k+' '+i.v[k]).join(' · '))})`).join(', ')||'—'}</p>`}
+function ctFrc(){const C=byId('catalogs',CT.cid),F=C.frc,o=$('#rqFo');if(!o)return;const D=ctNum(($('#rqFØ')||{}).value),s=ctNum(($('#rqFs')||{}).value),t=F[(($('#rqFt')||{}).value)||'t1'];
+  if(D==null||s==null){o.innerHTML='<span class="muted">Scrivi diametro e spessore per vedere il prezzo di listino.</span>';CT.frcP=null;return}
+  const r=t.rows.find(x=>D>=x.a&&D<=x.b)||t.rows.find(x=>x.a>D),ci=t.s.findIndex(x=>{const [a,b]=x.split('-').map(Number);return s>=a&&s<=b});
+  if(!r||ci<0){o.innerHTML='<b style="color:var(--bad)">Misura fuori tabella: da quotare con DEFO.</b>';CT.frcP=null;return}
+  CT.frcP={p:r.p[ci],z:r.z};o.innerHTML=`Prezzo di listino: <b>${eurp(r.p[ci])}</b> · Z ${r.z} denti <span class="muted">(riga Ø ${r.a}${r.b!==r.a?'-'+r.b:''}, s ${t.s[ci]}${D<r.a?' – Ø non in tabella: uso la riga superiore':''})</span>`}
+document.addEventListener('input',e=>{const t=e.target;if(t&&/^rqF/.test(t.id||'')){CT.rf=($('#rqFØ')||{}).value;CT.rs=($('#rqFs')||{}).value;ctFrc()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='ctRqS'){CT.req=t.value;ctReqDraw()}if(t.id==='rqFt'){CT.rt=t.value;ctFrc()}});
+Object.assign(ACT,{
+  ctBack:()=>ctModal(CT.cid,CT.fq),
+  ctReqAdd:async()=>{const q=Q(),C=byId('catalogs',CT.cid);if(!q||!C)return;const qty=num(($('#rqQ')||{}).value)||1,note=(($('#rqN')||{}).value||'').trim();let l;
+    if(CT.req==='FRC'){const D=($('#rqFØ')||{}).value,s=($('#rqFs')||{}).value;if(!D||!s){toast('Scrivi diametro e spessore');return}
+      l={id:uid(),itemId:'',code:'',name:`Fresa circolare metallo duro – misura a richiesta: Ø ${D} · s ${s}${CT.frcP?' · Z '+CT.frcP.z:''}${note?' – '+note:''}`,qty,list:CT.frcP?CT.frcP.p:0,sc1:'',sc2:'',om:'',edited:true,note:CT.frcP?'Prezzo da tabella frese circolari del catalogo':'Prezzo da richiedere a DEFO'}}
+    else{const p=CT.req.split(' | '),vals=[...document.querySelectorAll('[data-rq]')].filter(i=>i.value.trim()).map(i=>i.dataset.rq+' '+i.value.trim());
+      if(!vals.length){toast('Scrivi almeno una misura');return}const pr=num(($('#rqP')||{}).value);
+      l={id:uid(),itemId:'',code:'',name:`${p[0].replace(/^Frese/,'Fresa').replace(/^Lame circolari/,'Lama circolare')} ${p[1]} – ${p[2]} – MISURA A RICHIESTA: ${vals.join(' · ')}${note?' – '+note:''}`,qty,list:pr||0,sc1:'',sc2:'',om:'',edited:true,note:pr?'Misura a richiesta':'Misura a richiesta: prezzo da richiedere a DEFO'}}
+    if(q.discount&&typeof splitDisc==='function'){const d=splitDisc(q.discount);if(d){l.sc1=d.sc1;l.sc2=d.sc2}}
+    l.net=lNet(l);q.lines.push(l);await save('quotes',q,true);closeModal();render();toast('Riga a richiesta aggiunta'+(l.list?'':': completa il prezzo'))}
+});
+/* pulsanti: nel preventivo/ordine e nella scheda azienda */
+{const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);const L=q&&q.companyId?ctFor(q.companyId):[];
+  if(L.length)h=h.replace('<button class="btn sm" data-act="addFree"',L.map(c=>`<button class="btn sm pri" data-act="ctOpen" data-id="${c.id}" data-q="1" title="Cerca per famiglia, tipologia, serie e misure">🔧 Catalogo ${esc(c.short||'tecnico')}</button>`).join('')+'<button class="btn sm" data-act="addFree"');
+  return h}}
+{const _cd=companyDetail;companyDetail=function(c){let h=_cd(c);const L=ctFor(c.id);if(!L.length)return h;
+  const bar=`<div class="card" style="display:flex;flex-direction:row;justify-content:flex-start;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;text-align:left">🔧 <b>Catalogo tecnico</b>${L.map(x=>`<button class="btn sm pri" data-act="ctOpen" data-id="${x.id}">${esc(x.title)} (${x.items.length} articoli)</button>`).join('')}<span class="muted" style="font-size:12.5px">ricerca per famiglia, tipologia, serie e misure D · L1 · L · Ø</span></div>`;
+  const i=h.indexOf('<section');return i>0?h.slice(0,i)+bar+h.slice(i):h+bar}}
+/* import del catalogo: «OneDrive e backup» → carica file */
+function catImportPreview(j,m){const co=byId('companies',j.company.id)||S.companies.find(c=>mzCo(c.name)===mzCo(j.company.name));
+  if(!co){m.innerHTML='<b style="color:var(--bad)">Non trovo l\'azienda '+esc(j.company.name)+' in Aziende: creala e riprova.</b>';return}
+  const ex=S.items.filter(i=>i.companyId===co.id),nNew=j.items.filter(r=>!ex.some(i=>i.catKey===j.id+':'+r.k||(i.code===r.code&&!i.catKey))).length;
+  m.innerHTML=`<b>${esc(j.title)}</b> per <b>${esc(co.name)}</b><br>${j.items.length} articoli: <b>${nNew}</b> nuovi, ${j.items.length-nNew} da aggiornare (prezzo e descrizione). Con disegni delle misure e foto per ogni serie.<div class="acts" style="margin-top:8px"><button class="btn pri" id="ctImpGo">Carica il catalogo</button></div>`;
+  $('#ctImpGo').onclick=async()=>{const b=$('#ctImpGo');b.disabled=true;b.textContent='Backup di sicurezza…';try{await odBackup(true)}catch(e){}b.textContent='Carico…';
+    const cat={id:j.id,companyId:co.id,title:j.title,short:(co.name.split(/\s/)[0]||'').replace(/[^\w]/g,''),fams:j.fams,figs:j.figs,phs:j.phs,lab:j.lab,frc:j.frc,coat:j.coat,
+      items:j.items.map(r=>({k:r.k,code:r.code,name:r.name,cat:r.cat,tipo:r.tipo,serie:r.serie,fam:r.fam,fig:r.fig,ph:r.ph,v:r.v,price:r.price,coat:r.coat}))};
+    await save('catalogs',cat,true);let n=0;
+    for(const r of j.items){const key=j.id+':'+r.k;let it=S.items.find(i=>i.companyId===co.id&&i.catKey===key)||(r.k===r.code?S.items.find(i=>i.companyId===co.id&&i.code===r.code&&!i.catKey):null);
+      const desc=[(j.fams||{})[r.fam]||'',r.coat?'* '+j.coat:''].filter(Boolean).join('\n');
+      const doc={...(it||{id:uid(),companyId:co.id,unit:'pz'}),code:r.code,name:r.name,description:desc,price:r.price,catKey:key};await save('items',doc,true);n++}
+    m.innerHTML=`<b style="color:var(--ok)">✓ Catalogo caricato: ${n} articoli in ${esc(co.name)}.</b> Lo trovi nella scheda dell'azienda e nei preventivi/ordini con il pulsante «🔧 Catalogo».`;render()}}
+
+</script>
+<script>
+/* =====================================================================
+   CLIENTI DOPPI (stesso nome) → «Unisci»  ·  VERIFICA DATI ONLINE da sito / Facebook / visura
+   ===================================================================== */
+const dkN=n=>mzN(String(n||'').toLowerCase().replace(/\b(s\.?\s?r\.?\s?l\.?\s?s?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?|s\.?\s?p\.?\s?a\.?|di|e|&|c\.)(?=\W|$)/g,' '));
+function dupGroups(){const M=new Map();S.clients.forEach(c=>{const k=dkN(c.name);if(!k)return;if(!M.has(k))M.set(k,[]);M.get(k).push(c)});return [...M.values()].filter(g=>g.length>1)}
+const dupOf=c=>S.clients.filter(x=>x.id!==c.id&&dkN(x.name)===dkN(c.name));
+const DUP_F=()=>CLIENT_F.filter(f=>f.k!=='notes');
+const dHas=v=>v!=null&&String(v).trim()!=='';
+function dScore(c){return DUP_F().filter(f=>dHas(c[f.k])).length*3+(c.links||[]).length*4+(c.contacts||[]).length+(c.sites||[]).length+(dHas(c.vat)?6:0)+(c.logoId?1:0)+S.quotes.filter(q=>q.clientId===c.id).length}
+const DM={};
+function dupModal(id,otherId){const a=byId('clients',id),o=otherId?byId('clients',otherId):dupOf(a)[0];if(!a||!o){toast('Nessun doppione da unire');return}
+  const [M,B]=dScore(a)>=dScore(o)?[a,o]:[o,a];DM.m=M.id;DM.b=B.id;DM.ch={};
+  const rows=DUP_F().map(f=>{const vm=M[f.k],vb=B[f.k],hm=dHas(vm),hb=dHas(vb);if(!hm&&!hb)return '';
+    const same=hm&&hb&&mzN(vm)===mzN(vb),pick=hm?'m':'b';DM.ch[f.k]=pick;
+    const st=same?'<span class="pill ok">uguale</span>':(hm&&hb)?'<span class="pill warn">diverso: scegli</span>':hm?'<span class="pill">solo nella principale</span>':'<span class="pill" style="background:#dfeaff;color:#1d5fbf">in più dall\'altra</span>';
+    const cell=(w,v,h)=>`<td>${h?`<label style="display:flex;gap:6px;align-items:flex-start;cursor:pointer"><input type="radio" name="dm_${f.k}" value="${w}" ${pick===w?'checked':''} ${same?'disabled':''} style="width:auto;margin-top:3px"><span>${esc(v)}</span></label>`:'<span class="muted">—</span>'}</td>`;
+    return `<tr style="${hm&&hb&&!same?'background:var(--warn-soft)':''}"><th style="text-align:left;white-space:nowrap">${esc(f.label)}</th>${cell('m',vm,hm)}${cell('b',vb,hb)}<td>${st}</td></tr>`}).join('');
+  const cnt=(c,k)=>(c[k]||[]).length,nq=c=>S.quotes.filter(q=>q.clientId===c.id).length+S.mquotes.filter(q=>q.clientId===c.id).length;
+  const extra=[['Contatti','contacts'],['Sedi / magazzini','sites'],['Aziende trattate e condizioni','links'],['Settori','sectorIds']].map(([l,k])=>`<tr><th style="text-align:left">${l}</th><td>${cnt(M,k)}</td><td>${cnt(B,k)}</td><td class="muted">si sommano (senza doppioni)</td></tr>`).join('')
+    +`<tr><th style="text-align:left">Preventivi e ordini</th><td>${nq(M)}</td><td>${nq(B)}</td><td class="muted">passano tutti alla scheda unita</td></tr>`
+    +`<tr><th style="text-align:left">Note</th><td style="white-space:pre-wrap;max-width:260px">${esc(M.notes||'')}</td><td style="white-space:pre-wrap;max-width:260px">${esc(B.notes||'')}</td><td class="muted">${dHas(M.notes)&&dHas(B.notes)&&M.notes!==B.notes?'le metto una sotto l\'altra':''}</td></tr>`;
+  const nDiff=DUP_F().filter(f=>dHas(M[f.k])&&dHas(B[f.k])&&mzN(M[f.k])!==mzN(B[f.k])).length,nMore=DUP_F().filter(f=>!dHas(M[f.k])&&dHas(B[f.k])).length;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(980px,calc(100% - 12px));max-height:95vh;overflow:auto"><header><h3>👥 Unisci schede cliente</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <p style="margin-top:0">Tengo come principale la scheda <b>più completa</b>. ${nMore?`<b style="color:#1d5fbf">${nMore} dati in più</b> vengono presi dall'altra. `:''}${nDiff?`<b style="color:var(--warn)">${nDiff} dati sono diversi</b>: sono evidenziati, scegli tu quale tenere.`:'Nessun dato in contrasto.'}</p>
+   <div style="overflow-x:auto"><table class="tbl" style="font-size:13.5px"><thead><tr><th></th><th>Principale (più completa)<br><b>${esc(M.name)}</b><br><span class="muted">${esc([M.city,(M.links||[]).length+' aziende',M.vat?'P.IVA '+M.vat:'senza P.IVA'].filter(Boolean).join(' · '))}</span></th><th>Da unire<br><b>${esc(B.name)}</b><br><span class="muted">${esc([B.city,(B.links||[]).length+' aziende',B.vat?'P.IVA '+B.vat:'senza P.IVA'].filter(Boolean).join(' · '))}</span></th><th>Esito</th></tr></thead><tbody>${rows}${extra}</tbody></table></div>
+   <p class="muted" style="font-size:12.5px">Prima di unire faccio un backup di sicurezza; la scheda tolta va nel Cestino e si può ripristinare.</p>
+   <footer>${dupOf(M).length>1?'<span class="muted">Ci sono altre schede con lo stesso nome: unisci una coppia per volta.</span>':''}<span style="flex:1"></span><button class="btn ghost" data-act="dupSwap">⇄ Scambia principale</button><button class="btn pri" data-act="dupGo">Unisci</button></footer></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.name&&t.name.startsWith('dm_'))DM.ch[t.name.slice(3)]=t.value});
+async function dupMerge(){const M=byId('clients',DM.m),B=byId('clients',DM.b);if(!M||!B)return;
+  try{await odBackup(true)}catch(e){}
+  const m={...M};DUP_F().forEach(f=>{const w=DM.ch[f.k];if(w==='b'&&dHas(B[f.k]))m[f.k]=B[f.k];else if(!dHas(m[f.k])&&dHas(B[f.k]))m[f.k]=B[f.k]});
+  if(dHas(B.notes)&&B.notes!==M.notes)m.notes=[M.notes,B.notes].filter(dHas).join('\n');
+  const uni=(a,b,key)=>{const L=(a||[]).map(x=>({...x}));(b||[]).forEach(x=>{if(!L.some(y=>key(y,x)))L.push({...x})});return L};
+  m.contacts=uni(M.contacts,B.contacts,(y,x)=>(x.email&&y.email&&x.email.toLowerCase()===y.email.toLowerCase())||(x.name&&y.name&&mzN(x.name)===mzN(y.name)));
+  m.sites=uni(M.sites,B.sites,(y,x)=>mzN(y.address)===mzN(x.address)&&mzN(y.city)===mzN(x.city));
+  m.links=(M.links||[]).map(l=>{const o=(B.links||[]).find(x=>x.companyId===l.companyId);if(!o)return {...l};const r={...l};Object.keys(o).forEach(k=>{if(!dHas(r[k])&&dHas(o[k]))r[k]=o[k]});return r});
+  (B.links||[]).forEach(l=>{if(!m.links.some(x=>x.companyId===l.companyId))m.links.push({...l})});
+  m.sectorIds=[...new Set([...(M.sectorIds||[]),...(B.sectorIds||[])])];
+  if(!m.logoId&&B.logoId)m.logoId=B.logoId;
+  if(B.name!==M.name){const on=String(m.oldNames||'');if(!on.includes(B.name))m.oldNames=[on,B.name].filter(Boolean).join('; ')}
+  if(!dHas(m.kind)&&dHas(B.kind))m.kind=B.kind;
+  /* listini personalizzati */
+  for(const P of S.plists.filter(P=>P.clientId===B.id)){const PM=getPl(M.id,P.companyId);
+    if(!PM)await save('plists',{...P,id:plId(M.id,P.companyId),clientId:M.id},true);
+    else{const rows=[...PM.rows];(P.rows||[]).forEach(r=>{if(!rows.some(x=>mzN(x.code)===mzN(r.code)&&String(x.qty)===String(r.qty)))rows.push({...r})});await save('plists',{...PM,rows},true)}
+    await remove('plists',P.id,true)}
+  /* tutto ciò che punta alla scheda tolta (preventivi, ordini, moduli, visite, marketing, schede…) passa alla principale */
+  let n=0;for(const col of COLS){if(col==='clients'||col==='plists'||col==='trash')continue;for(const d of (S[col]||[]).filter(d=>d&&d.clientId===B.id)){await save(col,{...d,clientId:M.id,...(d.clientName!=null?{clientName:m.name}:{})},true);n++}}
+  await save('clients',m,true);await remove('clients',B.id,true);
+  closeModal();ui.sel=M.id;render();toast('Schede unite: '+m.name+(n?' · '+n+' documenti spostati':''))}
+Object.assign(ACT,{
+  dupOpen:d=>dupModal(d.id,d.o),
+  dupSwap:()=>dupModal(DM.b,DM.m)&&0,
+  dupGo:()=>confirmBox('Unire le due schede? La scheda non principale va nel Cestino.',()=>dupMerge(),'Unisci'),
+  dupList:()=>{const G=dupGroups();$('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(760px,calc(100% - 16px));max-height:92vh;overflow:auto"><header><h3>👥 Clienti con lo stesso nome (${G.length})</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+    ${G.length?G.map(g=>`<div class="card" style="display:flex;flex-direction:row;justify-content:flex-start;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin-bottom:6px;text-align:left"><div style="flex:1;min-width:240px">${g.map(c=>`<div><b>${esc(c.name)}</b> <span class="muted">${esc([c.city,c.vat?'P.IVA '+c.vat:'senza P.IVA',(c.links||[]).length+' aziende'].join(' · '))}</span></div>`).join('')}</div><button class="btn sm pri" data-act="dupOpen" data-id="${g[0].id}" data-o="${g[1].id}">Unisci…</button></div>`).join(''):'<p class="muted">Nessun doppione.</p>'}</div>`}
+});
+/* swap deve essere un vero scambio della principale */
+ACT.dupSwap=()=>{const m=DM.m,b=DM.b;const a=byId('clients',b),o=byId('clients',m);if(!a||!o)return;const sc=dScore;dScore=c=>c.id===b?1e9:sc(c);dupModal(b,m);dScore=sc};
+
+/* ------------------------- VERIFICA ONLINE ------------------------- */
+const WEB_PROXY=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)];
+async function webGet(url,as){let last;for(const p of WEB_PROXY){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),14000);const r=await fetch(p(url),{signal:ac.signal});clearTimeout(t);if(r.ok){return as==='blob'?await r.blob():await r.text()}last=new Error('HTTP '+r.status)}catch(e){last=e}}throw last||new Error('non raggiungibile')}
+const wbAbs=(u,base)=>{try{return new URL(u,base).href}catch(e){return ''}};
+function webParse(html,url){const doc=new DOMParser().parseFromString(html,'text/html');const meta=n=>{const m=doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`);return m?m.getAttribute('content')||'':''};
+  const txt=(doc.body?doc.body.innerText||doc.body.textContent:'').replace(/ /g,' ');const R={src:url};
+  const iva=txt.match(/(?:p\.?\s?iva|partita\s+iva|vat(?:\s+number)?|c\.?\s?f\.?\s?\/?\s?p\.?\s?iva|codice\s+fiscale\s+e\s+partita\s+iva)[^0-9]{0,25}(?:IT\s?)?(\d{11})/i)||txt.match(/\bIT\s?(\d{11})\b/);
+  if(iva)R.vat=iva[1];
+  const pec=txt.match(/[\w.+-]+@(?:pec\.[\w.-]+|[\w.-]*(?:legalmail|arubapec|postacert|pec)\.[a-z]{2,})/i);if(pec)R.pec=pec[0];
+  const mails=[...new Set([...doc.querySelectorAll('a[href^="mailto:"]')].map(a=>a.getAttribute('href').slice(7).split('?')[0]).concat(txt.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g)||[]))].filter(m=>!/pec|legalmail|postacert|example|wixpress|sentry|domain\./i.test(m)&&!/\.(png|jpg|gif|webp)$/i.test(m));if(mails[0])R.email=mails[0].toLowerCase();
+  const tel=[...doc.querySelectorAll('a[href^="tel:"]')].map(a=>a.getAttribute('href').slice(4))[0]||((txt.match(/(?:tel\.?|telefono|phone)[^0-9+]{0,8}(\+?\d[\d\s./-]{7,16}\d)/i)||[])[1]);if(tel)R.phone=tel.replace(/\s+/g,' ').trim();
+  /* JSON-LD (schema.org) */
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{try{let j=JSON.parse(s.textContent);const L=[].concat(j['@graph']||j);L.forEach(o=>{if(!o||typeof o!=='object')return;
+    if(o.name&&!R.name&&/Organization|LocalBusiness|Store|Corporation/i.test(String(o['@type'])))R.name=o.name;
+    if(o.vatID&&!R.vat)R.vat=String(o.vatID).replace(/\D/g,'').slice(-11);if(o.telephone&&!R.phone)R.phone=o.telephone;if(o.email&&!R.email)R.email=String(o.email).replace(/^mailto:/,'');
+    if(o.logo&&!R.logos)R.logos=[wbAbs(o.logo.url||o.logo,url)];
+    const a=o.address;if(a&&typeof a==='object'&&!R.address){R.address=a.streetAddress||'';R.zip=a.postalCode||'';R.city=a.addressLocality||'';R.prov=(a.addressRegion||'').length===2?a.addressRegion:''}})}catch(e){}});
+  /* indirizzo dal testo: «Via …, 62100 Macerata (MC)» */
+  if(!R.address){const re=/(\d{5})\s+([A-ZÀ-Úa-zà-ú' .]{2,40}?)\s*(?:\(([A-Z]{2})\)|-\s*([A-Z]{2})\b|\s([A-Z]{2})\b)/g;let m;
+    while((m=re.exec(txt))){const pre=txt.slice(Math.max(0,m.index-90),m.index),st=pre.match(/((?:via|viale|v\.le|piazza|p\.zza|piazzale|corso|c\.so|strada|str\.|contrada|c\.da|località|loc\.|zona\s+ind\w*|z\.i\.|frazione|fraz\.)\s[^\n;|]{2,70}?)[,\s–-]*$/i);
+      if(st){R.address=st[1].replace(/[,\s–-]+$/,'').trim();R.zip=m[1];R.city=m[2].trim();R.prov=m[3]||m[4]||m[5];break}}}
+  /* pagine di visure / registri: «Ragione sociale …», «Indirizzo …» */
+  const lab=(re)=>{const m=txt.match(re);return m?m[1].trim():''};
+  if(!R.name)R.name=lab(/Ragione sociale\s*:?\s*\n?\s*([^\n]{3,80})/i);
+  const ind=lab(/Indirizzo(?: sede legale)?\s*:?\s*\n?\s*([^\n]{5,80})/i);if(ind&&!R.address)R.address=ind;
+  const cit=lab(/(?:Città|Comune)\s*:?\s*\n?\s*([^\n]{2,40})/i);if(cit&&!R.city)R.city=cit;
+  const pr=lab(/Provincia\s*:?\s*\n?\s*([A-Za-z ]{2,30})/i);if(pr&&!R.prov&&pr.length===2)R.prov=pr.toUpperCase();
+  const ateco=lab(/(?:Codice\s+)?ATECO\s*:?\s*\n?\s*([0-9.]{2,10}[^\n]{0,80})/i);if(ateco)R.ateco=ateco;
+  const stato=lab(/Stato(?: attività)?\s*:?\s*\n?\s*(Attiva|In liquidazione|Cessata|Inattiva|Fallita)/i);if(stato)R.stato=stato;
+  if(!R.name)R.name=meta('og:site_name')||(doc.title||'').split(/[|–-]/)[0].trim();
+  /* sito internet (se il link è Facebook o un registro, cerco il sito vero nella pagina) */
+  const host=(()=>{try{return new URL(url).hostname}catch(e){return ''}})();
+  if(/facebook|registroaziende|ufficiocamerale|reportaziende|atoka|informazione-aziende|paginegialle|infoimprese|cerved|companyreports/i.test(host)){
+    const w=[...doc.querySelectorAll('a[href^="http"]')].map(a=>a.href).find(h=>!/facebook|instagram|google|registroaziende|ufficiocamerale|reportaziende|atoka|paginegialle|infoimprese|cerved|twitter|linkedin|youtube|whatsapp|apple|microsoft|w3\.org|schema\.org|wixstatic|cookie/i.test(h));
+    const wt=txt.match(/(?:sito(?: web)?|website)\s*:?\s*\n?\s*((?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.[a-z.]{2,}(?:\/\S*)?)/i);if(wt)R.web=wt[1];else if(w&&/facebook/i.test(host))R.web=w}
+  else R.web=host;
+  /* loghi */
+  const L=[...(R.logos||[]),meta('og:image'),...[...doc.querySelectorAll('img')].filter(i=>/logo/i.test((i.getAttribute('src')||'')+' '+(i.getAttribute('alt')||'')+' '+(i.className||'')+' '+(i.id||''))).map(i=>i.getAttribute('src')||i.getAttribute('data-src')),
+    ...[...doc.querySelectorAll('link[rel~="apple-touch-icon"],link[rel~="icon"]')].map(l=>l.getAttribute('href'))].filter(Boolean).map(u=>wbAbs(u,url)).filter(u=>/^https?:/.test(u));
+  R.logos=[...new Set(L)].slice(0,8);return R}
+const WB={};
+function webModal(id){const c=byId('clients',id);if(!c)return;WB.id=id;WB.res=null;
+  const q=encodeURIComponent(c.name+' '+(c.city||''));
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(900px,calc(100% - 12px));max-height:95vh;overflow:auto"><header><h3>🌐 Verifica dati online · ${esc(c.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <p class="muted" style="margin-top:0">Incolla l'indirizzo del <b>sito</b>, della pagina <b>Facebook</b> o di una pagina di <b>visura / registro imprese</b> (es. registroaziende.it, ufficiocamerale.it, reportaziende.it). Leggo P.IVA, PEC, indirizzo, telefono, email, sito e logo e ti mostro cosa manca: scegli tu cosa caricare.</p>
+   <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="wbU" value="${esc(c.web?(/^https?:/i.test(c.web)?c.web:'https://'+c.web):'')}" placeholder="https://www.sito-del-cliente.it" style="flex:1;min-width:260px" autocomplete="off"><button class="btn pri" data-act="webRead">Leggi i dati</button></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:13px"><span class="muted">Cerca:</span>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+partita+iva">Google P.IVA</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+sito">Google sito</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+site%3Aregistroaziende.it+OR+site%3Aufficiocamerale.it+OR+site%3Areportaziende.it">Visure / registro imprese</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.facebook.com/search/pages/?q=${q}">Facebook</a></div>
+   <div id="wbR" style="margin-top:12px"></div>
+   <p class="muted" style="font-size:12px">Per leggere le pagine di altri siti il browser passa l'indirizzo (solo il link, nessun dato dei tuoi clienti) attraverso un servizio pubblico gratuito. Facebook spesso mostra poco senza login: se non trova nulla, prova con il sito o con una visura.</p></div>`}
+const WB_F=[['name','Ragione sociale'],['vat','Partita IVA'],['pec','PEC'],['address','Indirizzo'],['zip','CAP'],['city','Città'],['prov','Provincia'],['phone','Telefono'],['email','Email'],['web','Sito web']];
+async function webRead(){const u0=(($('#wbU')||{}).value||'').trim(),c=byId('clients',WB.id),box=$('#wbR');if(!u0){toast('Incolla prima un indirizzo');return}
+  const url=/^https?:\/\//i.test(u0)?u0:'https://'+u0;box.innerHTML='<p class="muted">Leggo la pagina…</p>';
+  let R;try{R=webParse(await webGet(url),url)}catch(e){box.innerHTML=`<p style="color:var(--bad)">Non riesco a leggere la pagina (${esc(e.message||'errore')}). Prova con un altro link, oppure apri la pagina e copia i dati a mano.</p>`;return}
+  /* se ho trovato il sito vero partendo da Facebook/registro e mancano dati, leggo anche quello */
+  if(R.web&&!/^(www\.)?facebook/i.test(R.web)&&!(new RegExp(String(R.web).replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0].replace(/\./g,'\\.'),'i')).test(url)&&(!R.vat||!R.address)){
+    try{const u2=/^https?:/i.test(R.web)?R.web:'https://'+R.web,R2=webParse(await webGet(u2),u2);Object.keys(R2).forEach(k=>{if(k==='logos')R.logos=[...new Set([...(R.logos||[]),...(R2.logos||[])])];else if(!R[k])R[k]=R2[k]});R.src2=u2}catch(e){}}
+  WB.res=R;
+  let viesTxt='';if(R.vat){const ck=pivaCheck(R.vat);viesTxt=`<span style="color:${pivaCol[ck.st]||''}">${esc(ck.msg)}</span>`;
+    try{const j=typeof vfVies==='function'?await vfVies('IT',R.vat):null;if(j&&j.isValid)viesTxt+=` · VIES: <b style="color:var(--ok)">attiva</b>${j.name&&j.name!=='---'?' – '+esc(j.name):''}`;else if(j&&j.isValid===false)viesTxt+=' · <b style="color:var(--bad)">VIES: non attiva</b>'}catch(e){}}
+  const rows=WB_F.map(([k,l])=>{const v=R[k];if(!dHas(v))return '';const cur=c[k],same=dHas(cur)&&mzN(cur)===mzN(v),empty=!dHas(cur);
+    return `<tr style="${!empty&&!same?'background:var(--warn-soft)':''}"><td><input type="checkbox" data-wbk="${k}" ${empty?'checked':''} ${same?'disabled':''} style="width:18px;height:18px"></td><th style="text-align:left">${l}</th><td>${dHas(cur)?esc(cur):'<span class="muted">manca</span>'}</td><td><b>${esc(v)}</b>${k==='vat'&&viesTxt?'<br><small>'+viesTxt+'</small>':''}</td><td>${same?'<span class="pill ok">uguale</span>':empty?'<span class="pill" style="background:#dfeaff;color:#1d5fbf">da aggiungere</span>':'<span class="pill warn">diverso</span>'}</td></tr>`}).join('');
+  const info=[R.stato?'Stato attività: <b>'+esc(R.stato)+'</b>':'',R.ateco?'ATECO: '+esc(R.ateco):''].filter(Boolean).join(' · ');
+  $('#wbR').innerHTML=(rows?`<div style="overflow-x:auto"><table class="tbl" style="font-size:13.5px"><thead><tr><th></th><th></th><th>Nella scheda</th><th>Trovato online</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="muted">Nella pagina non ho trovato dati utili.</p>')
+    +(info?`<p style="font-size:13px">${info}</p>`:'')
+    +((R.logos||[]).length?`<p style="margin:10px 0 4px"><b>Logo</b> <span class="muted">(clicca per sceglierlo${c.logoId?': sostituisce quello attuale':''})</span></p><div id="wbL" style="display:flex;gap:8px;flex-wrap:wrap">${R.logos.map((u,i)=>`<label style="border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:120px"><img data-wbimg="${i}" alt="" style="max-width:104px;max-height:70px;object-fit:contain"><input type="radio" name="wbLogo" value="${i}" style="width:auto"></label>`).join('')}<label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="radio" name="wbLogo" value="" checked style="width:auto"> nessuno</label></div>`:'')
+    +`<p class="muted" style="font-size:12px">Fonte: ${esc(R.src)}${R.src2?' e '+esc(R.src2):''}</p><div class="acts"><button class="btn pri" data-act="webApply">Carica i dati spuntati</button></div>`;
+  WB.blobs={};(R.logos||[]).forEach(async(u,i)=>{try{const b=await webGet(u,'blob');if(!/^image\//.test(b.type)&&b.size<200)throw 0;WB.blobs[i]=b;const im=document.querySelector(`[data-wbimg="${i}"]`);if(im)im.src=URL.createObjectURL(b)}catch(e){const im=document.querySelector(`[data-wbimg="${i}"]`);if(im)im.closest('label').style.display='none'}})}
+async function webApply(){const c=byId('clients',WB.id),R=WB.res;if(!c||!R)return;const u={...c};let n=0;
+  document.querySelectorAll('[data-wbk]:checked').forEach(i=>{const k=i.dataset.wbk;u[k]=k==='vat'?String(R.vat):R[k];n++});
+  if(R.stato&&!String(u.notes||'').includes(R.stato))u.notes=[u.notes,'Stato attività (verifica online '+fdate(today())+'): '+R.stato].filter(dHas).join('\n');
+  const lg=(document.querySelector('[name="wbLogo"]:checked')||{}).value;
+  if(lg!==''&&lg!=null&&WB.blobs[lg]){try{const b=WB.blobs[lg],f=new File([b],'logo.'+((b.type.split('/')[1]||'png').replace('svg+xml','svg')),{type:b.type||'image/png'});const p=await storeLogo(f);delete u.logo;Object.assign(u,p);n++}catch(e){toast('Logo non valido')}}
+  if(!n){toast('Non hai spuntato nulla');return}
+  await save('clients',u,true);closeModal();render();toast(n+' dati aggiornati in '+u.name)}
+Object.assign(ACT,{webOpen:d=>webModal(d.id),webRead:()=>webRead(),webApply:()=>webApply()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='wbU'){e.preventDefault();webRead()}});
+
+/* pulsanti: scheda cliente e elenco */
+{const _sd=svDecorate;svDecorate=function(){_sd();if(ui.view!=='clienti'||ui.qid||ui.pl)return;
+  if(ui.sel){const c=byId('clients',ui.sel),a=document.querySelector('#app .dhead .acts');if(c&&a){
+    if(!a.querySelector('[data-act="webOpen"]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-act="webOpen" data-id="${c.id}" title="Cerca P.IVA, logo e dati mancanti da sito, Facebook o visura">🌐 Verifica online</button>`);
+    const D=dupOf(c);if(D.length&&!a.querySelector('[data-act="dupOpen"]'))a.insertAdjacentHTML('afterbegin',`<button class="btn pri" data-act="dupOpen" data-id="${c.id}" data-o="${D[0].id}" title="C'è un'altra scheda con lo stesso nome">👥 Unisci con l'altra scheda (${D.length})</button>`)}}
+  const t=$('#topAct');if(t&&!t.querySelector('[data-act="dupList"]')){const n=dupGroups().length;if(n)t.insertAdjacentHTML('afterbegin',`<button class="btn" data-act="dupList" title="Clienti con lo stesso nome">👥 Doppioni (${n})</button>`)}}}
 
 </script>
 <script>init();</script>
