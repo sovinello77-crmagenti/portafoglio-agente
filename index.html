@@ -2429,14 +2429,14 @@ home=function(){
 /* ---------- Stampa e salvataggio del documento: prova più strade, mai bloccato ---------- */
 async function qHtmlDoc(q,auto){
   const co=byId('companies',q.companyId)||{},logos={co:await toDataUri(logoSrc(co)),me:await toDataUri(logoSrc(ME()))};
-  return `<!doctype html><html lang="it"><meta charset="utf-8"><title>${isOrd(q)?'Ordine':'Preventivo'} ${esc(q.number)}</title><style>${PAPER_CSS}@page{size:A4;margin:12mm}@media screen{body{margin:0;background:#e5e7eb;padding:16px}.paper{box-shadow:0 2px 16px rgba(0,0,0,.25)}}@media print{body{margin:0}.paper{padding:0;width:auto}}</style>${paperBody(q,logos)}${auto?'<script>onload=function(){setTimeout(function(){print()},400)}<\/script>':''}</html>`;
+  return `<!doctype html><html lang="it"><meta charset="utf-8"><title>${isOrd(q)?'Ordine':'Preventivo'} ${esc(q.number)}</title><style>${PAPER_CSS}@page{size:A4;margin:12mm}@media screen{body{margin:0;background:#e5e7eb;padding:16px}.paper{box-shadow:0 2px 16px rgba(0,0,0,.25)}}@media print{body{margin:0}.paper{padding:0;width:auto}}</style>${qPaperAll(q,logos)}${auto?'<script>onload=function(){setTimeout(function(){print()},400)}<\/script>':''}</html>`;
 }
 const qFileName=q=>(isOrd(q)?'Ordine_':'Preventivo_')+String(q.number).replace(/[\\/:*?"<>|]/g,'-')+'.html';
 function qInPagePrint(q){
   let r=$('#printRoot');if(r)r.remove();
   r=document.createElement('div');r.id='printRoot';
   const co=byId('companies',q.companyId)||{};
-  r.innerHTML='<style>'+PAPER_CSS+'@page{size:A4;margin:12mm}@media screen{#printRoot{display:none}}@media print{body>*:not(#printRoot){display:none!important}#printRoot{display:block!important}.paper{padding:0;width:auto;box-shadow:none}}</style>'+paperBody(q,{co:logoSrc(co),me:logoSrc(ME())});
+  r.innerHTML='<style>'+PAPER_CSS+'@page{size:A4;margin:12mm}@media screen{#printRoot{display:none}}@media print{body>*:not(#printRoot){display:none!important}#printRoot{display:block!important}.paper{padding:0;width:auto;box-shadow:none}}</style>'+qPaperAll(q,{co:logoSrc(co),me:logoSrc(ME())});
   document.body.appendChild(r);
   const done=()=>{const x=$('#printRoot');if(x)x.remove();window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);
@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 84'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 85'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 84</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 85</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8438,6 +8438,27 @@ ACT.uhUndo=()=>uhUndo();
   uhBtn()}}
 {const _r=render;render=function(){_r();if(!uhCur()){const f=$('#uhFab');if(f)f.remove()}}}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)||$('#modal .sheet'))return;if(uhCur()){e.preventDefault();uhUndo()}}});
+
+</script>
+<script>
+/* ---------- Nota per singolo articolo + anteprima/stampa con ordine e richiesta di preventivo ---------- */
+{const _lr=lineRow;lineRow=function(q,l,i){const h=_lr(q,l,i);
+  const box=`<input data-lnote="${i}" value="${esc(l.anote||'')}" placeholder="✎ Nota articolo (stampata)" title="Nota per questo articolo: compare sotto la descrizione in anteprima, stampa e PDF" autocomplete="off" style="margin-top:4px;width:100%;min-width:160px;font-size:12.5px;padding:5px 8px;${l.anote?'border-color:#1d5fbf;color:#1d5fbf;font-style:italic':''}">`;
+  return h.replace(/<\/td>(\s*<td class="num">)/,box+'</td>$1')}}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.lnote==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.lnote];if(!l)return;
+  l.anote=t.value;t.style.borderColor=t.value?'#1d5fbf':'';t.style.color=t.value?'#1d5fbf':'';t.style.fontStyle=t.value?'italic':'';saveQ()});
+{const _pt=paperTable;paperTable=function(q){const N=[];
+  const q2={...q,lines:(q.lines||[]).map(l=>{const n=String(l.anote||'').trim();if(!n)return l;N.push(n);return {...l,name:(l.name||'')+'\u0001'+(N.length-1)+'\u0001'}})};
+  return _pt(q2).replace(/\u0001(\d+)\u0001/g,(m,k)=>`<div style="font-size:.9em;font-style:italic;color:#444;margin-top:1mm;white-space:pre-line">Nota: ${esc(N[+k])}</div>`)}}
+/* tutte le pagine del documento: se ci sono righe «Prev.» / «1/2 Prev.» → ordine + richiesta di preventivo */
+function qPaperAll(q,logos){const sp=qSplit(q);if(!sp)return paperBody(q,logos);
+  return (sp.ord.lines.length?paperBody(sp.ord,logos):'')+`<div style="break-before:page;page-break-before:always"></div>`+paperBody(sp.prev,logos)}
+{const _qp=quotePreview;quotePreview=function(q){let h=_qp(q);const sp=qSplit(q);if(!sp)return h;
+  const co=byId('companies',q.companyId)||{},L={co:logoSrc(co),me:logoSrc(ME())},one=paperBody(q,L);if(!h.includes(one))return h;
+  const lab=(t,c)=>`<div style="font:600 14px/1.3 system-ui,sans-serif;color:${c};margin:${c==='#1d5fbf'?'26px':'0'} 0 8px">${t}</div>`;
+  const both=(sp.ord.lines.length?lab('📄 Pagina 1 · Ordine n. '+esc(q.number)+' (righe intere e metà delle righe «1/2 Prev.»)','#0b5c6b')+paperBody(sp.ord,L):lab('Nessuna riga resta nell\'ordine: parte solo la richiesta di preventivo','#b45309'))
+    +lab('📄 Pagina '+(sp.ord.lines.length?2:1)+' · Richiesta di preventivo n. '+esc(sp.prev.number)+' (righe «Prev.» e «1/2 Prev.»)','#1d5fbf')+paperBody(sp.prev,L);
+  return h.replace(one,both).replace('<h2>Anteprima su carta intestata</h2>','<h2>Anteprima su carta intestata</h2><div class="muted" style="font-size:13px">All\'azienda partono 2 documenti: ordine e richiesta di preventivo.</div>')}}
 
 </script>
 <script>init();</script>
