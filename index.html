@@ -7965,11 +7965,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 88'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 05/12/2026 · 89'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 88</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 89</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8491,10 +8491,10 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dat
 {const _r=ACT.ctReset;ACT.ctReset=()=>{CT.off=false;_r()}}
 {const _d=ctDraw;ctDraw=function(){_d();const C=byId('catalogs',CT.cid),box=$('#ctR');if(!C||!box)return;const O=ctOffs(C);if(!O.length)return;
   box.querySelectorAll('td.mono b').forEach(b=>{const x=ctOff(C,b.textContent.trim());if(!x)return;const ok=ctOffOk(x.o),tr=b.closest('tr');
-    tr.style.background=ok?'#fff6db':'#f4f4f4';const pc=tr.lastElementChild;
-    pc.insertAdjacentHTML('beforeend',`<div style="font-size:12px;font-weight:700;color:${ok?'#b45309':'#888'};white-space:nowrap" title="${esc(x.o.title+' – '+(x.o.validTxt||''))+(ok?'':' (SCADUTA)')}">⭐ netto ${eurp(x.r.net)}${ok?'':' · scaduta'}</div>`)});
+    const pc=tr.lastElementChild;
+    pc.insertAdjacentHTML('beforeend',`<div style="font-size:12px;font-weight:700;color:${ok?'#e08a00':'#d9822b'};white-space:nowrap" title="${esc(x.o.title+' – '+(x.o.validTxt||''))+(ok?'':' (SCADUTA)')}">⭐ netto ${eurp(x.r.net)}${ok?'':' · scaduta'}</div>`)});
   const n=ktFilter(C).filter(it=>ctOff(C,it.code)).length;
-  if(n||CT.off)box.insertAdjacentHTML('afterbegin',O.map(o=>`<div style="margin:0 0 8px;padding:7px 10px;border-radius:8px;font-size:13px;background:${ctOffOk(o)?'#fff6db':'#f1f1f1'};border:1px solid ${ctOffOk(o)?'#f0c36d':'#ccc'}">⭐ <b>${esc(o.title)}</b> — ${esc(o.validTxt||'')}${ctOffOk(o)?'':' · <b style="color:var(--bad)">scaduta: chiedi a DEFO se è rinnovata</b>'}. Righe evidenziate: dischi con prezzo netto in offerta (${(o.rows||[]).length}).</div>`).join(''))}}
+  if(n||CT.off)box.insertAdjacentHTML('afterbegin',O.map(o=>`<div style="margin:0 0 8px;padding:7px 10px;border-radius:8px;font-size:13px;border:1px solid #e0a43a">⭐ <b>${esc(o.title)}</b> — ${esc(o.validTxt||'')}${ctOffOk(o)?'':' · <b style="color:var(--bad)">scaduta: chiedi a DEFO se è rinnovata</b>'}. I dischi in offerta hanno la ⭐ con il prezzo netto sotto il listino (${(o.rows||[]).length}).</div>`).join(''))}}
 function catOfferPreview(j,m){const C=S.catalogs.find(c=>c.id===j.catalogId)||S.catalogs.find(c=>c.companyId===j.company.id);
   if(!C){m.innerHTML='<b style="color:var(--bad)">Carica prima il catalogo DEFO, poi questa offerta.</b>';return}
   const miss=j.rows.filter(r=>!C.items.some(i=>i.code===r.code));
