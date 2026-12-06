@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 06/12/2026 · 94'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 06/12/2026 · 95'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 94</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 95</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8620,8 +8620,8 @@ async function svAfter(co,docs){const today=pdToday(),r={art:0,items:0,cond:0};c
       const ob=[o.resa?'Resa / porto: '+o.resa:'',o.transport?'Trasporto: '+o.transport:''].filter(Boolean).join(' · ');
       if(ob&&!String(L.obs||'').includes(ob)){if(!String(L.obs||'').trim())L.obs=ob;else dif.push(ob)}
       if((o.pec||o.sdi)&&!String(cc.pec||'').trim())cc.pec=[o.pec,o.sdi].filter(Boolean).join(' · ');
-      const line='Conferma '+d.no+' del '+fdate(dd)+(d.ref?' (rif. '+d.ref+')':'')+': '+([d.cod?'Cod. cliente '+d.cod:'',...Object.keys(o).map(k=>SVC_NAME[k]+' '+o[k])].filter(Boolean).join(' · ')||'nessuna condizione letta')+(dif.length?'\n   ⚠ diverso dalla scheda – '+dif.join(' · '):'');
-      const old=String(L.conf||'').split('\n').filter(s=>s&&!s.startsWith('Conferma '+d.no+' ')&&!(s.startsWith('   ⚠')));
+      const line=(d.type==='prev'?'Preventivo ':'Conferma ')+d.no+' del '+fdate(dd)+(d.ref?' (rif. '+d.ref+')':'')+': '+([d.cod?'Cod. cliente '+d.cod:'',...Object.keys(o).map(k=>SVC_NAME[k]+' '+o[k])].filter(Boolean).join(' · ')||'nessuna condizione letta')+(dif.length?'\n   ⚠ diverso dalla scheda – '+dif.join(' · '):'');
+      const old=String(L.conf||'').split('\n').filter(s=>s&&!s.startsWith((d.type==='prev'?'Preventivo ':'Conferma ')+d.no+' ')&&!(s.startsWith('   ⚠')));
       L.conf=[line,...old].slice(0,8).join('\n');L.confAt=today;await save('clients',cc,true);r.cond++}}
   return r}
 {const _g=svGo;svGo=async function(){const co=svEx(),docs=(SV.docs||[]).filter(d=>d.inc).map(d=>({...d}));await _g();if(!co)return;
@@ -8697,6 +8697,120 @@ svSet(pages,files.length>1?files.length+' file':files[0].name);
   <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:6px 0"><input type="checkbox" data-svocr style="width:18px;height:18px;margin-top:1px"> <span>Il PDF è una scansione o si legge male: <b>leggilo come immagine</b> (riconoscimento ottico, 5-15 secondi a pagina). Se il testo del PDF non dà risultati lo faccio comunque in automatico.</span></label>
   <p class="muted" style="font-size:12.5px">Foto: una pagina per foto, foglio intero e dritto, con buona luce. Puoi selezionare più foto insieme: le pagine senza intestazione vengono unite alla conferma della pagina precedente.</p>`}}
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.svocr!=null)SV.ocr=t.checked});
+
+</script>
+<script>
+/* ---------- Importa conferme E preventivi dell'azienda (PDF, Excel, Word, foto, incolla foto) ---------- */
+const svIsPrev=s=>/PREVENTIV|OFFERTA|\bOFFER\b|QUOTATION/i.test(s)&&!/CONFERMA|CONFIRMATION/i.test(s);
+/* formato «Riferimento: … / Num. 477 del 29/10/26 / Articolo/Item Code …» (DEFO e simili) */
+function svParseC(pages){const out=[],co=byId('companies',SV.coId);
+  pages.forEach(raw=>{const t=String(raw||'').split('@@COLS@@')[0];if(!/Articolo\s*\/\s*Item\s*Code/i.test(t)||!/Num\.?\s*\S+\s+del\s+\d/i.test(t))return;
+    const L=t.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean),all=L.join('\n');
+    const nm=all.match(/Num\.?\s*(\S+)\s+del\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i);if(!nm)return;const yr=nm[4].length===2?'20'+nm[4]:nm[4],no=nm[1],date=yr+'-'+nm[3].padStart(2,'0')+'-'+nm[2].padStart(2,'0');
+    let d=out.find(x=>x.no===no);if(!d){d={no,date,ref:'',client:'',cod:'',vat:'',rows:[],fmt:'C'};out.push(d)}
+    const rif=((all.match(/Riferimento:?\s*(.*)/i)||[])[1]||'').trim();d.title=rif;d.type=svIsPrev(rif)?'prev':/CONFERM|CONFIRM/i.test(rif)?'conf':(svIsPrev(all)?'prev':'conf');
+    const si=L.findIndex(l=>/^Spett\.?le\b/i.test(l));
+    if(si>=0&&!d.client){const c=L[si].replace(/^Spett\.?le\s*/i,'').trim();let k=si+1;if(c&&/^[\d.\-\/]+$/.test(c))d.cod=c;else if(c){d.client=c}if(!d.client){d.client=L[k]||'';k++}
+      const blk=[];for(;k<Math.min(L.length,si+7);k++){if(/^(P\.?\s?IVA|ITALIA$|Riferimento|Tel|\d{3,5}[.\s]\d{5,})/i.test(L[k]))break;blk.push(L[k])}
+      const cap=blk.findIndex(x=>/^\d{5}\s/.test(x));if(cap>=0){d.address=blk.slice(0,cap).join(', ');const m=blk[cap].match(/^(\d{5})\s+(.+?)(?:\s+([A-Z]{2}))?$/);if(m){d.zip=m[1];d.city=m[2];d.prov=m[3]||''}}}
+    const v=all.match(/P\.?\s?IVA\s*:?\s*(?:IT)?\s*(\d{11})/i);if(v)d.vat=v[1];
+    const rc=all.match(/Rif\.?\s*Cliente\s+(\S+)\s+del\s+\d/i);if(rc&&!/^del$/i.test(rc[1]))d.ref=rc[1];
+    const h=L.findIndex(l=>/Articolo\s*\/\s*Item\s*Code/i.test(l));let last=null;
+    for(let k=h+1;k<L.length;k++){const l=L[k];if(/^(TUTTE LE FATTURE|Sconto Spese|C\.?\s?Iva|Totale|Condizioni Pagamento)/i.test(l))break;if(/^Unit Price|^Prezzo Importo/i.test(l))continue;
+      const m=l.match(/^([A-Z0-9][\w.\/\-]{2,})\s+(.+?)\s+(N\.|NR\.?|PZ\.?|MT\.?|ML\.?|KG\.?|CF\.?|CP\.?|LT\.?|M\.?|[A-Z]{1,3}\.?)\s+(\d+(?:,\d+)?)\s+((?:\d[\d.]*,\d{2,5}\s*){1,5})(?:(\d\d\/\d\d\/\d{2,4}))?\s*$/i);
+      if(m){const nums=m[5].trim().split(/\s+/).map(svNum),qty=svNum(m[4])||1,amt=nums[nums.length-1],sc=nums.length>2?nums.slice(1,-1):[];
+        last={code:m[1].toUpperCase(),desc:m[2].trim(),um:m[3].replace(/\.$/,'').toUpperCase(),qty,price:r5(amt/qty),list:nums.length>1?nums[0]:r5(amt/qty),sc1:sc[0]!=null?String(sc[0]).replace('.',','):'',sc2:sc[1]!=null?String(sc[1]).replace('.',','):'',total:amt,ship:m[6]?pdIso(m[6].replace(/\/(\d\d)$/,'/20$1')):date,note:''};d.rows.push(last);continue}
+      if(last&&l.length<90&&!/^\d[\d.,\s]*$/.test(l))last.note=(last.note?last.note+' ':'')+l}
+    d.cond=svCond(t,co)});
+  return out.filter(d=>d.rows.length)}
+{const _p=svParse;svParse=function(pages){const C=svParseC(pages);if(C.length)return C;const D=_p(pages);
+  D.forEach(d=>{if(d.type)return;const T=pages.filter(t=>String(t||'').includes(d.no)).join('\n');d.type=svIsPrev(T)?'prev':'conf'});return D}}
+{const _c=svCond;svCond=function(t,co){const o=_c(t,co);for(const k in o)if(/^(Destinazione|Num\.?\s|Rif\.?\s|PC\s|Pag\.|Riferimento|Spett)/i.test(o[k]))delete o[k];return o}}
+/* intestazione anche per «Preventivo / Offerta N. … del …» nella lettura tollerante */
+{const _h=svHead;svHead=function(all){const r=_h(all);if(r)return r;const i=all.search(/PREVENTIVO|OFFERTA|QUOTATION/i);if(i<0)return null;return _h('CONFERMA '+all.slice(i+9))}}
+{const _d=svDiag;svDiag=function(pages,docs){const D=_d(pages,docs);const bad=l=>/^(TUTTE|SI PREGA|NB|N\.B|ATTENZIONE|CONDIZIONI|SCONTO|TRASPORTO|CONTRIBUTO|NETTO|TOTALE)/i.test(l)||/FATTUR|SPESE|IMPONIBILE/i.test(l)||!/\d[.,]\d{2}\s+\S*\d[.,]\d{2}/.test(l)&&l.split(' ').length>12;const n0=D.unread.length;D.unread=D.unread.filter(l=>!bad(l));if(n0&&!D.unread.length)D.out=D.out.filter(x=>!/righe sembrano articoli/.test(x));else if(n0!==D.unread.length)D.out=D.out.map(x=>x.replace(/^\d+ righe sembrano/,D.unread.length+' righe sembrano'));const all=pages.join(' ');if(/PREVENTIV|OFFERT|\bOFFER\b/i.test(all))D.out=D.out.filter(x=>!x.startsWith('Non trovo la scritta'));
+  D.out=D.out.map(x=>x.replace('Non trovo la scritta «Conferma d\'ordine / Conferma di vendita»: forse non è una conferma (fattura, DDT, offerta?).','Non trovo la scritta «Conferma» né «Preventivo / Offerta»: forse è una fattura o un DDT?'));return D}}
+/* nella finestra: per ogni documento scegli se è conferma o preventivo (proposto in automatico) */
+{const _m=svModal;svModal=function(){_m();const m=$('#modal');if(!m)return;const h=m.querySelector('header h3');if(h)h.textContent=h.textContent.replace("Conferme d'ordine","Conferme e preventivi");const pm=m.querySelector('p.muted');if(pm)pm.innerHTML=pm.innerHTML.replace(/(\d+) conferme lette\. Controlla il cliente di ogni conferma/,(x,n)=>n+(n==='1'?' documento letto':' documenti letti')+'. Controlla tipo (conferma o preventivo) e cliente di ogni documento');
+  m.querySelectorAll('[data-svinc]').forEach(x=>{const i=+x.dataset.svinc,d=SV.docs[i];if(!d)return;const lab=x.closest('label');
+    lab.querySelector('b').textContent=(d.type==='prev'?'Preventivo ':'Conferma ')+d.no;
+    lab.insertAdjacentHTML('afterend',`<select data-svtype="${i}" title="Cosa è questo documento" style="font-weight:600;border-color:${d.type==='prev'?'#1d5fbf':'#0b6b66'}"><option value="conf" ${d.type!=='prev'?'selected':''}>✔ Conferma → storico venduto</option><option value="prev" ${d.type==='prev'?'selected':''}>📝 Preventivo → in Preventivi</option></select>`);
+    if(d.type==='prev'){const box=x.closest('div[style*="border:1px solid"]');box&&box.querySelectorAll('td span').forEach(s=>{if(/nuovo nel listino pers/.test(s.textContent))s.remove()})}
+    const box=x.closest('div[style*="border:1px solid"]'),t=box&&box.querySelector('table');if(t)t.querySelectorAll('tbody tr').forEach((tr,j)=>{const r=d.rows[j];if(r&&r.note)tr.children[1].insertAdjacentHTML('beforeend',`<div class="muted" style="font-size:12px;font-style:italic">${esc(r.note)}</div>`)})});
+  const b=m.querySelector('[data-act="svGo"]');if(b){const np=SV.docs.filter(d=>d.inc&&d.type==='prev').length,nc=SV.docs.filter(d=>d.inc&&d.type!=='prev').length;b.textContent='Importa'+(nc?' '+nc+' conferm'+(nc>1?'e':'a'):'')+(nc&&np?' e':'')+(np?' '+np+' preventiv'+(np>1?'i':'o'):'')}}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.svtype==null)return;const d=SV.docs[+t.dataset.svtype];if(d){d.type=t.value;svModal()}});
+async function svMakeQuote(co,d){let c=d.cid&&d.cid!=='new'?byId('clients',d.cid):null;
+  if(!c){c={id:uid(),name:d.client||'Cliente da preventivo '+d.no,vat:d.vat||'',address:d.address||'',zip:d.zip||'',city:d.city||'',prov:d.prov||'',status:'Potenziale',contacts:[],links:[{companyId:co.id,code:d.cod||'',discount:'',payment:'',notes:'',customs:[]}],sectorIds:[]};await save('clients',c,true)}
+  const lines=[];for(const r of d.rows){let it=S.items.find(i=>i.companyId===co.id&&nrm(i.code)===nrm(r.code));
+    if(!it&&r.code){it={id:uid(),companyId:co.id,code:r.code,name:r.desc||r.code,description:r.note||'',unit:(r.um||'pz').toLowerCase(),price:r.list||r.price,added:'Preventivo '+co.name+' n. '+d.no+' del '+fdate(d.date)};await save('items',it,true)}
+    lines.push({id:uid(),itemId:it?it.id:'',code:r.code,name:r.desc,unit:(r.um||'').toLowerCase(),qty:r.qty,list:r.list||r.price,net:r.price,sc1:r.sc1||'',sc2:r.sc2||'',edited:true,...(r.note?{anote:r.note}:{})})}
+  const v=new Date(d.date||today());v.setDate(v.getDate()+30);
+  const q={id:uid(),number:nextNumber(),date:d.date||today(),validUntil:v.toISOString().slice(0,10),clientId:c.id,companyId:co.id,status:'Bozza',discount:'',payment:(d.cond&&d.cond.payment)||'',delivery:'',
+    notes:'',vat:22,lines,supRef:co.name+' – '+(d.title||'Preventivo')+' n. '+d.no+' del '+fdate(d.date)+(d.ref?' (rif. cliente '+d.ref+')':''),importedAt:today()};
+  await save('quotes',q,true);return q}
+{const _g=svGo;svGo=async function(){const co=svEx();if(!co)return _g();const P=(SV.docs||[]).filter(d=>d.inc&&d.type==='prev');P.forEach(d=>d.inc=false);
+  const hasC=(SV.docs||[]).some(d=>d.inc);let made=[];
+  try{if(hasC)await _g();else closeModal();
+    for(const d of P){made.push(await svMakeQuote(co,d))}
+    if(P.length&&SV.addCond){const a=SV.addArt;SV.addArt=false;try{await svAfter(co,P.map(d=>({...d})))}finally{SV.addArt=a}}}
+  finally{P.forEach(d=>d.inc=true)}
+  if(made.length){toast(made.length+(made.length>1?' preventivi creati':' preventivo creato')+' in Preventivi');if(made.length===1&&!hasC){ui.view='preventivi';ui.qid=made[0].id}render()}}}
+ACT.svGo=()=>svGo();
+/* Excel e Word: diventano testo come un PDF */
+async function svOfficeText(f){const n=f.name.toLowerCase();
+  if(/\.(xlsx|xlsm|xls|csv|ods)$/.test(n)){if(typeof XLSX==='undefined')throw new Error('Excel non disponibile');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    return wb.SheetNames.map(s=>XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:true,defval:''}).map(r=>r.map(v=>v instanceof Date?String(v.getDate()).padStart(2,'0')+'/'+String(v.getMonth()+1).padStart(2,'0')+'/'+v.getFullYear():typeof v==='number'?(Number.isInteger(v)?String(v):v.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:5,useGrouping:false})):String(v).trim()).filter(x=>x!=='').join(' ')).filter(Boolean).join('\n'))}
+  if(/\.docx$/.test(n)){if(!window.JSZip)await pdfScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await f.arrayBuffer()),x=await z.file('word/document.xml').async('string');
+    const doc=new DOMParser().parseFromString(x,'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',body=doc.getElementsByTagNameNS(W,'body')[0],out=[];
+    const txt=el=>[...el.getElementsByTagNameNS(W,'t')].map(t=>t.textContent).join('');
+    [...body.children].forEach(el=>{if(el.localName==='p'){const t=txt(el).trim();if(t)out.push(t)}else if(el.localName==='tbl'){[...el.getElementsByTagNameNS(W,'tr')].forEach(tr=>{const t=[...tr.getElementsByTagNameNS(W,'tc')].map(tc=>[...tc.getElementsByTagNameNS(W,'p')].map(txt).join(' ').trim()).filter(Boolean).join(' ');if(t)out.push(t)})}});
+    return [out.join('\n')]}
+  if(/\.doc$/.test(n))throw new Error('Il vecchio formato Word .doc non si legge nel browser: aprilo e salvalo come .docx o PDF.');
+  return null}
+{const _r=svRead;svRead=async function(files){const off=[],rest=[];const T=[];
+  try{for(const f of files){if(/\.(xlsx|xlsm|xls|csv|ods|docx|doc)$/i.test(f.name)){esProg('Leggo '+f.name+'…',30);T.push(...await svOfficeText(f))}else rest.push(f)}}catch(e){esErr(e.message||String(e));return}
+  if(!rest.length){if(T.length)svSet(T,files.length>1?files.length+' file':files[0].name);return}
+  SV.extra=T;try{await _r(rest)}finally{SV.extra=null}}}
+{const _s=svSet;svSet=function(pages,fname){if(SV.extra&&SV.extra.length){pages=[...pages,...SV.extra];SV.extra=null}return _s(pages,fname)}}
+/* incolla foto (Ctrl+V) nella finestra di importazione */
+const svImgFiles=items=>[...(items||[])].filter(x=>x.kind==='file'&&/^image\//.test(x.type)).map((x,i)=>{const f=x.getAsFile();return new File([f],'foto-incollata-'+(i+1)+'.'+(f.type.split('/')[1]||'png'),{type:f.type})});
+document.addEventListener('paste',e=>{if(!$('#modal [data-svfile]'))return;const fs=svImgFiles(e.clipboardData&&e.clipboardData.items);if(!fs.length)return;e.preventDefault();SV.coId=($('#svCo')||{}).value||SV.coId;svRead(fs)});
+ACT.svPasteImg=async()=>{try{const its=await navigator.clipboard.read(),fs=[];for(const it of its){const ty=it.types.find(t=>/^image\//.test(t));if(ty){const b=await it.getType(ty);fs.push(new File([b],'foto-incollata.'+ty.split('/')[1],{type:ty}))}}
+  if(!fs.length){toast('Negli appunti non c\'è una foto: copiala prima (o premi Ctrl+V)');return}SV.coId=($('#svCo')||{}).value||SV.coId;svRead(fs)}catch(e){toast('Il browser non permette di leggere gli appunti: premi Ctrl+V nella finestra')}};
+{const _o=ACT.svOpen;ACT.svOpen=d=>{_o(d);const m=$('#modal');if(!m)return;const h=m.querySelector('header h3');if(h)h.textContent='Importa conferme d\'ordine e preventivi dell\'azienda';
+  const p=m.querySelector('p');if(p)p.innerHTML='Scegli l\'azienda e il documento: <b>conferme d\'ordine</b> (vanno nello storico venduto) o <b>preventivi / offerte</b> dell\'azienda (diventano un preventivo in Preventivi). Riconosco il tipo da solo e prima di importare puoi cambiarlo. Formati: PDF, Excel, Word (.docx), foto, o incolla una foto con <b>Ctrl+V</b>.';
+  const i=m.querySelector('input[data-svfile]');if(i){i.setAttribute('accept','.pdf,.xlsx,.xls,.xlsm,.csv,.ods,.docx,.doc,image/*');const l=i.closest('label');if(l)l.querySelector('span').textContent='PDF, Excel, Word o foto'}
+  const bx=m.querySelector('label.btn');if(bx)bx.parentElement.insertAdjacentHTML('beforeend','<button class="btn" data-act="svPasteImg" title="Incolla una foto copiata (oppure premi Ctrl+V)">📋 Incolla foto (Ctrl+V)</button>')}}
+/* pulsanti: aziende, clienti, preventivi */
+{const _c=companyDetail;companyDetail=function(c){return _c(c).replace(/>Importa conferme d'ordine</g,">📥 Importa conferme e preventivi<")}}
+{const _c=clientDetail;clientDetail=function(c){return _c(c).replace(/>Importa conferme d'ordine</g,">📥 Importa conferme e preventivi<")}}
+{const _r=render;render=function(){_r();if(ui.view==='preventivi'&&!ui.qid&&!ui.mq){const top=$('#topAct');if(top&&!top.querySelector('[data-act="svOpen"]'))top.insertAdjacentHTML('afterbegin','<button class="btn" data-act="svOpen" data-co="" title="Importa il preventivo / offerta che ti ha mandato un\'azienda" style="margin-right:6px">📥 Importa preventivo azienda</button>')}}}
+/* nel preventivo importato: riferimento del documento dell'azienda */
+{const _q=quoteEditor;quoteEditor=function(q){const h=_q(q);if(!q.supRef)return h;return h.replace(/(<section class="sec">)/,`<p style="margin:0 0 10px;font-size:13px;color:#1d5fbf">📥 Importato da: <b>${esc(q.supRef)}</b>${q.importedAt?' · il '+fdate(q.importedAt):''}</p>$1`)}}
+/* foto dell'articolo (es. composizione del gruppo fresa) direttamente dalla riga */
+ACT.itPhoto=d=>{const it=byId('items',d.id);if(!it)return;openForm('Foto · '+(it.code||it.name),[{k:'photo',label:'Foto (scegli, scatta o incolla con Ctrl+V)',type:'image'}],{_img:photoSrc(it)},async o=>{if(!o.photo)return;
+  try{const p=await storePhoto(o.photo),n={...it};delete n.photo;delete n.photoId;Object.assign(n,p);await save('items',n,true);toast('Foto salvata sull\'articolo '+(it.code||''));render()}catch(e){toast('Foto non valida')}})};
+{const _lr=lineRow;lineRow=function(q,l,i){const h=_lr(q,l,i),it=l.itemId&&byId('items',l.itemId);if(!it)return h;const has=!!photoSrc(it);
+  return h.replace('</td>',`<button class="btn sm ghost" data-act="itPhoto" data-id="${it.id}" title="${has?'Cambia la foto':'Aggiungi la foto (anche incollandola con Ctrl+V)'}" style="padding:1px 5px;font-size:11px;margin-top:2px">${has?'📷 cambia':'📷 foto'}</button></td>`)}}
+/* ---------- Macchine (intestatrici) dei clienti: produttore, modello, tipo cannotto ---------- */
+COLS.push('machines');S.machines=[];
+const MAC_CANN=['FOM manuale Ø 27 mm h 110 (universale)','FOM Jet / Mistral attacco rapido foro 25 mm h 173','Emmegi','Elumatec','Pertici','Mecal','Comall'];
+document.body.insertAdjacentHTML('beforeend',`<datalist id="macCann">${MAC_CANN.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="macMaker">${['FOM','Emmegi','Elumatec','Pertici','Mecal','Comall','Graf Synergy','Ozgenc','Yilmaz'].map(x=>`<option value="${x}">`).join('')}</datalist>`);
+const macFields=()=>[{k:'clientId',label:'Cliente',type:'select',opts:[['','— nessuno / in generale —'],...S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>[c.id,c.name])],full:true},{k:'maker',label:'Produttore',lst:'macMaker'},{k:'model',label:'Modello'},{k:'cannotto',label:'Tipo cannotto',lst:'macCann',full:true},{k:'notes',label:'Note',type:'textarea',full:true}];
+const macDl=()=>macFields().forEach(f=>{const el=f.lst&&$('#f_'+f.k);if(el){el.setAttribute('list',f.lst);el.setAttribute('autocomplete','off')}});
+const macIsDefo=c=>/defo/i.test(c.name||'')||S.machines.some(m=>m.companyId===c.id);
+function macTable(L,showCl){if(!L.length)return '<p class="muted">Nessuna macchina. Aggiungi le intestatrici dei clienti con produttore, modello e tipo di cannotto.</p>';
+  return `<div class="tw"><table class="plt"><thead><tr>${showCl?'<th>Cliente</th>':''}<th>Produttore</th><th>Modello</th><th>Tipo cannotto</th><th>Note</th><th></th></tr></thead><tbody>${L.sort((a,b)=>(cn(a)).localeCompare(cn(b),'it')||String(a.maker).localeCompare(String(b.maker))).map(m=>`<tr>${showCl?`<td>${m.clientId?`<a href="#" data-act="openClient" data-id="${m.clientId}">${esc(cn(m))}</a>`:'<span class="muted">—</span>'}</td>`:''}<td><b>${esc(m.maker||'')}</b></td><td>${esc(m.model||'')}</td><td>${esc(m.cannotto||'')}</td><td class="muted" style="white-space:pre-line">${esc(m.notes||'')}</td><td style="white-space:nowrap"><button class="btn sm" data-act="macEdit" data-id="${m.id}">Modifica</button> <button class="btn sm ghost" data-act="macDel" data-id="${m.id}" title="Elimina">×</button></td></tr>`).join('')}</tbody></table></div>`}
+const cn=m=>{const c=m.clientId&&byId('clients',m.clientId);return c?c.name:''};
+Object.assign(ACT,{
+  macNew:d=>{openForm('Nuova macchina (intestatrice)',macFields(),{clientId:d.cl||'',companyId:d.co||''},async o=>{await save('machines',{...o,id:uid(),companyId:d.co||(S.companies.find(macIsDefo)||{}).id||''},true);render()});macDl()},
+  macEdit:d=>{const m=byId('machines',d.id);openForm('Modifica macchina',macFields(),m,async o=>{await save('machines',{...m,...o},true);render()});macDl()},
+  macDel:d=>{const m=byId('machines',d.id);confirmBox('Eliminare la macchina '+esc([m.maker,m.model].filter(Boolean).join(' '))+'?',async()=>{await remove('machines',m.id,true);render()})}});
+if(!ACT.openClient)ACT.openClient=d=>{setView('clienti');ui.sel=d.id;render()};
+{const _c=companyDetail;companyDetail=function(c){const h=_c(c);if(!macIsDefo(c))return h;const L=S.machines.filter(m=>m.companyId===c.id),i=h.lastIndexOf('</div>');
+  return h.slice(0,i)+`<section class="sec"><header><h3>Macchine intestatrici dei clienti (${L.length})</h3><button class="btn sm pri" data-act="macNew" data-co="${c.id}">+ Aggiungi macchina</button></header>${macTable(L,true)}</section>`+h.slice(i)}}
+{const _c=clientDetail;clientDetail=function(c){const h=_c(c),L=S.machines.filter(m=>m.clientId===c.id),D=S.companies.find(x=>/defo/i.test(x.name||''));if(!L.length&&!D)return h;const i=h.lastIndexOf('</div>');
+  return h.slice(0,i)+`<section class="sec"><header><h3>Macchine intestatrici (${L.length})</h3><button class="btn sm" data-act="macNew" data-cl="${c.id}" data-co="${D?D.id:''}">+ Aggiungi macchina</button></header>${macTable(L,false)}</section>`+h.slice(i)}}
 
 </script>
 <script>init();</script>
