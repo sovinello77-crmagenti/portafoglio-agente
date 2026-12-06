@@ -5666,7 +5666,7 @@ function svList(){
 function svDetail(g){
   const mine=svCos(g),others=String(g.otherBrands||'').split(/\n/).map(x=>x.trim()).filter(Boolean),chips=a=>a.length?`<div class="chips">${a.join('')}</div>`:'';
   return `<div class="detail"><button class="back" data-act="svBack">← Tutti i centri assistenza</button>
-  <div class="dhead"><div class="t"><h2>${esc(g.name)}</h2>${g.ref?`<span class="muted">${esc(g.ref)}</span>`:''}${svMiss(g).length?`<span class="pill warn">Da completare: ${esc(svMiss(g).join(', '))}</span>`:''}</div><div class="acts"><button class="btn" data-act="svEdit" data-id="${g.id}">Modifica</button><button class="btn" data-act="svToContact" data-id="${g.id}">Rimetti tra i contatti</button><button class="btn" data-act="svDel" data-id="${g.id}" style="color:var(--bad)">Elimina</button></div></div>
+  <div class="dhead"><div class="t"><h2>${esc(g.name)}</h2>${g.ref?`<span class="muted">${esc(g.ref)}</span>`:''}${svMiss(g).length?`<span class="pill warn">Da completare: ${esc(svMiss(g).join(', '))}</span>`:''}</div><div class="acts"><button class="btn" data-act="svEdit" data-id="${g.id}">Modifica</button><button class="btn" data-act="svToContact" data-id="${g.id}">Rimetti tra i contatti</button><button class="btn" data-act="scDel" data-id="${g.id}" style="color:var(--bad)">Elimina</button></div></div>
   <section class="sec"><header><h3>Recapiti</h3></header><dl class="kv">${kv('Referente',esc(g.ref))}${kv('Cellulare',telL(g.mobile))}${kv('Telefono',telL(g.phone))}${kv('Email',mailL(g.email))}${kv('Indirizzo',esc([g.address,[g.city,g.prov&&'('+g.prov+')'].filter(Boolean).join(' ')].filter(Boolean).join(', ')))}${kv('Note',esc(g.notes))}</dl></section>
   <section class="sec"><header><h3>Aziende per cui fa assistenza</h3><button class="btn sm" data-act="svCos" data-id="${g.id}">Scegli aziende</button></header>${chips(mine.map(c=>`<button class="btn sm" data-act="svGoCo" data-id="${c.id}">${esc(c.name)}</button>`))||'<p class="muted">Nessuna. Premi «Scegli aziende» e spunta le tue mandanti che assiste.</p>'}</section>
   <section class="sec"><header><h3>Servizi</h3></header>${g.services?`<p style="margin:0;white-space:pre-line">${esc(g.services)}</p>`:'<p class="muted">Non indicati. Si aggiungono da «Modifica».</p>'}</section>
@@ -5697,8 +5697,8 @@ Object.assign(ACT,{
   svEdit:d=>{const g=byId('svcenters',d.id);openForm('Modifica centro assistenza',SVC_F,g,o=>save('svcenters',{...g,...o}))},
   svCos:d=>svPickCos(byId('svcenters',d.id)),
   svGoCo:d=>{setView('aziende');ui.sel=d.id;render()},
-  svOpen:d=>{setView('centri');ui.svsel=d.id;render()},
-  svDel:d=>{const g=byId('svcenters',d.id);confirmBox('Eliminare il centro assistenza '+esc(g.name)+'?',async()=>{await remove('svcenters',g.id,true);ui.svsel=null;render()})},
+  scOpen:d=>{setView('centri');ui.svsel=d.id;render()},
+  scDel:d=>{const g=byId('svcenters',d.id);confirmBox('Eliminare il centro assistenza '+esc(g.name)+'?',async()=>{await remove('svcenters',g.id,true);ui.svsel=null;render()})},
   svTodo:()=>{ui.svtodo=!ui.svtodo;render()},
   svToContact:d=>{const g=byId('svcenters',d.id),cos=svCos(g);
     const opts=[...cos.map(c=>['companies|'+c.id,'Contatto di '+c.name]),...S.companies.filter(c=>!cos.includes(c)).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>['companies|'+c.id,'Azienda: '+c.name])];
@@ -5740,7 +5740,7 @@ document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.in==
 /* nella scheda azienda: i suoi centri assistenza */
 const _coSvc=companyDetail;companyDetail=function(c){
   const h=_coSvc(c),L=S.svcenters.filter(g=>(g.companyIds||[]).includes(c.id));
-  const sec=`<section class="sec"><header><h3>Centri assistenza</h3><button class="btn sm" data-act="svNew" data-co="${c.id}">+ Nuovo centro</button></header>${L.length?`<div class="cards">${L.map(g=>`<article class="card"><header><h4>${esc(g.name)}</h4><button class="btn sm" data-act="svOpen" data-id="${g.id}">Apri</button></header>${g.zones?`<div class="ln"><i>Zone</i>${esc(g.zones)}</div>`:''}${g.services?`<div class="ln"><i>Servizi</i>${esc(g.services)}</div>`:''}<div class="ln">${[telL(g.mobile||g.phone),mailL(g.email)].filter(Boolean).join(' · ')}</div></article>`).join('')}</div>`:'<p class="muted">Nessun centro assistenza collegato a questa azienda.</p>'}</section>`;
+  const sec=`<section class="sec"><header><h3>Centri assistenza</h3><button class="btn sm" data-act="svNew" data-co="${c.id}">+ Nuovo centro</button></header>${L.length?`<div class="cards">${L.map(g=>`<article class="card"><header><h4>${esc(g.name)}</h4><button class="btn sm" data-act="scOpen" data-id="${g.id}">Apri</button></header>${g.zones?`<div class="ln"><i>Zone</i>${esc(g.zones)}</div>`:''}${g.services?`<div class="ln"><i>Servizi</i>${esc(g.services)}</div>`:''}<div class="ln">${[telL(g.mobile||g.phone),mailL(g.email)].filter(Boolean).join(' · ')}</div></article>`).join('')}</div>`:'<p class="muted">Nessun centro assistenza collegato a questa azienda.</p>'}</section>`;
   const i=h.lastIndexOf('</div>');return h.slice(0,i)+sec+h.slice(i);
 };
 function svDecorate(){
@@ -6845,7 +6845,7 @@ LINK_F.splice(2,0,{k:'extra',label:'Sconto extra % (condizionato)',ph:'es. 2'},{
 LINK_F.push({k:'conf',label:"Dati ricavati dalle conferme d'ordine",type:'textarea',full:true});
 {const _lc=linkCard;linkCard=function(c,L){let h=_lc(c,L);if(!h)return h;
   if(L.extra)h=h.replace('<span class="chip">Sconto base',`<span class="chip">Sconto extra <b>${esc(L.extra)}%</b>${L.extraType?' · '+esc(L.extraType):''}</span><span class="chip">Sconto base`);
-  if(L.conf)h=h.replace(/(<div><button class="btn sm pri" data-act="plOpen")/,`<details class="muted" style="font-size:12.5px"><summary>📄 Dati dalle conferme d'ordine</summary><div style="white-space:pre-line;margin-top:4px">${esc(L.conf)}</div></details>$1`);
+  if(L.conf)h=h.replace(/(<div><button class="btn sm pri" data-act="plOpen")/,`<details open class="muted" style="font-size:12.5px"><summary>📄 Dati dalle conferme d'ordine</summary><div style="white-space:pre-line;margin-top:4px">${esc(L.conf)}</div></details>$1`);
   return h}}
 const cxAd=a=>mzN(String(a||'').replace(/^\s*(via|viale|v\.le|piazza|p\.za|contrada|c\.da|localita'?|loc\.?|strada|s\.s\.|zona ind\w*\.?)\s+/i,'')).slice(0,12);
 const cxVat=v=>{const s=mzVat(v);return /^\d{11}$|^[a-z]{6}\d\d[a-z]\d\d[a-z]\d{3}[a-z]$/.test(s)?s:''};
@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 06/12/2026 · 92'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 06/12/2026 · 93'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 92</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 93</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8563,6 +8563,70 @@ function pdfFromJpegs(pages){
   for(let i=1;i<nx;i++)push(String(off[i]).padStart(10,'0')+' 00000 n \n');
   push('trailer\n<< /Size '+nx+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
   const out=new Uint8Array(len);let q=0;parts.forEach(b=>{out.set(b,q);q+=b.length});return out}
+
+</script>
+<script>
+/* ---------- Conferme d'ordine: condizioni dell'azienda nell'anagrafica + articoli nuovi nel listino personalizzato ---------- */
+const SVC_LAB={payment:/\b(?:COND(?:IZIONI|\.)?\s*(?:DI\s*)?PAG(?:AMENTO|\.)?|MOD(?:ALIT[AÀ]|\.)?\s*(?:DI\s*)?PAG(?:AMENTO|\.)?|TERMINI\s+DI\s+PAGAMENTO|PAGAMENTO|PAYMENT(?:\s+TERMS?)?)\b\.?\s*:?/i,
+  bank:/\b(?:BANCA\s+D['’]\s?APPOGGIO|APPOGGIO\s+BANCARIO|BANCA|BANK)\b\.?\s*:?/i,
+  resa:/\b(?:RESA|PORTO|INCOTERMS?|DELIVERY\s+TERMS?)\b\.?\s*:?/i,
+  transport:/\b(?:TRASPORTO|VETTORE|SPEDIZIONE\s+A\s+MEZZO|A\s+MEZZO|CARRIER)\b\.?\s*:?/i,
+  agent:/\b(?:AGENTE|AGENT)\b\.?\s*:?/i};
+const SVC_NAME={payment:'Pagamento',bank:'Banca d\'appoggio',resa:'Resa / porto',transport:'Trasporto',agent:'Agente',pec:'PEC',sdi:'Codice SDI'};
+function svCond(txt,co){const L=String(txt||'').split('@@TABLE@@')[0].replace(/@@COLS@@|@@RIGHT@@/g,'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean),o={};
+  const isLab=s=>Object.values(SVC_LAB).some(r=>{const m=s.match(r);return m&&m.index<3});
+  const clean=v=>String(v||'').replace(/^[\s:.\-–]+/,'').replace(/\s{2,}/g,' ').trim().slice(0,90);
+  for(const [k,re] of Object.entries(SVC_LAB)){if(o[k])continue;
+    for(let i=0;i<L.length&&!o[k];i++){const m=L[i].match(re);if(!m)continue;let v=clean(L[i].slice(m.index+m[0].length));
+      const cut=Object.values(SVC_LAB).map(r=>{const x=v.match(r);return x&&x.index>2?x.index:-1}).filter(x=>x>0);if(cut.length)v=clean(v.slice(0,Math.min(...cut)));
+      if(!v&&L[i+1]&&!isLab(L[i+1]))v=clean(L[i+1]);
+      if(v&&!/^(N\.?|DEL|DATA|PAG\.?\s*\d)/i.test(v)&&v.length>=2)o[k]=v}}
+  const all=L.join('\n');
+  if(!o.payment){const m=all.match(/\b(?:R\.?\s?B\.?|RI\.?\s?BA\.?|RIC\.?\s?BANC\.?|RIMESSA\s+DIRETTA|R\.?\s?D\.?|BONIFICO(?:\s+BANCARIO)?|B\.?\s?B\.?|CONTRASSEGNO|ANTICIPATO)\b[^\n]{0,45}?\b\d{1,3}\s?GG\b[^\n]{0,30}/i);if(m)o.payment=clean(m[0])}
+  const ab=all.match(/ABI\W{0,3}\d{5}\W{0,3}CAB\W{0,3}\d{5}/i),ib=all.match(/\bIT\s?\d{2}\s?[A-Z]\s?(?:\d\s?){10}(?:[0-9A-Z]\s?){12}\b/);
+  if(ab&&!(o.bank&&/\d{5}/.test(o.bank)))o.bank=clean((o.bank&&!/ABI|CAB/i.test(o.bank)?o.bank+' – ':'')+ab[0].replace(/\s+/g,' '));
+  else if(!o.bank&&ib)o.bank='IBAN '+ib[0].replace(/\s/g,'');
+  const dom=co?String(co.email||co.web||'').toLowerCase().replace(/^.*@|^https?:\/\/|^www\.|\/.*$/g,''):'';
+  const pec=(all.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)||[]).find(e=>/pec|legalmail|arubapec|postacert/i.test(e)&&(!dom||!e.toLowerCase().endsWith(dom)));if(pec)o.pec=pec;
+  const sdi=all.match(/\b(?:S\.?D\.?I\.?|COD(?:ICE)?\.?\s*(?:DEST(?:INATARIO)?|UNIVOCO))\W{0,4}([A-Z0-9]{7})\b/i);if(sdi&&/\d/.test(sdi[1]))o.sdi=sdi[1].toUpperCase();
+  return o}
+{const _p=svParse;svParse=function(pages){const D=_p(pages),co=byId('companies',SV.coId);
+  D.forEach(d=>{const T=pages.filter(t=>{const s=String(t||'');return s.includes(d.no)}),o={};T.forEach(t=>{const c=svCond(t,co);for(const k in c)if(!o[k])o[k]=c[k]});d.cond=o});return D}}
+SV.addArt=true;SV.addCond=true;
+{const _m=svModal;svModal=function(){_m();const m=$('#modal'),f=m&&m.querySelector('footer');if(!f)return;
+  m.querySelectorAll('[data-svinc]').forEach(x=>{const d=SV.docs[+x.dataset.svinc];if(!d||!d.cond)return;const c=d.cond,ks=Object.keys(c);
+    const box=x.closest('div[style*="border:1px solid"]');if(!box)return;const t=box.querySelector('table');
+    t.insertAdjacentHTML('beforebegin',`<div style="font-size:12.5px;margin-top:6px;padding:5px 8px;border-radius:6px;border:1px dashed var(--line)">${ks.length?'<b>Condizioni lette:</b> '+ks.map(k=>esc(SVC_NAME[k])+': <b>'+esc(c[k])+'</b>').join(' · '):'<span class="muted">Nessuna condizione (pagamento, banca, resa…) riconosciuta in questa conferma.</span>'}</div>`);
+    const cid=d.cid!=='new'?d.cid:null,P=cid&&getPl(cid,SV.coId),have=new Set(((P&&P.rows)||[]).map(r=>nrm(r.code)));
+    t.querySelectorAll('tbody tr').forEach((tr,j)=>{const r=d.rows[j];if(r&&!have.has(nrm(r.code)))tr.lastElementChild.insertAdjacentHTML('beforeend',`<span style="color:var(--ok,#167a3e);font-size:11.5px;white-space:nowrap">${tr.lastElementChild.textContent.trim()?' · ':''}nuovo nel listino pers.</span>`)})});
+  f.insertAdjacentHTML('beforebegin',`<div style="display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:13.5px">
+   <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-svopt="addArt" ${SV.addArt?'checked':''} style="width:18px;height:18px;margin-top:1px"> <span><b>Aggiungi gli articoli non presenti</b> al listino personalizzato del cliente, con il prezzo netto della conferma e la data di riferimento (data conferma e giorno di caricamento). Se l'articolo manca anche nel listino dell'azienda e la conferma riporta il prezzo di listino, lo aggiungo anche lì.</span></label>
+   <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-svopt="addCond" ${SV.addCond?'checked':''} style="width:18px;height:18px;margin-top:1px"> <span><b>Salva riferimenti e condizioni</b> (cod. cliente, pagamento, banca, resa, agente, PEC/SDI) nella scheda cliente, sotto <b>Aziende trattate</b>: completo i campi vuoti e annoto le differenze, senza cancellare i tuoi dati.</span></label></div>`)}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.svopt)SV[t.dataset.svopt]=t.checked});
+async function svAfter(co,docs){const today=pdToday(),r={art:0,items:0,cond:0};const done={};
+  docs.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  for(const d of docs){let c=d.cid&&d.cid!=='new'?byId('clients',d.cid):null;
+    if(!c)c=S.clients.find(x=>mzN(x.name)===mzN(d.client)&&(!d.vat||!x.vat||svVat(x.vat).slice(-11)===svVat(d.vat).slice(-11)))||S.clients.find(x=>mzN(x.name)===mzN(d.client));if(!c)continue;
+    const dd=pdIso(d.date)||today,src='Conferma '+d.no+' del '+fdate(dd)+' · caricata il '+fdate(today);
+    if(SV.addArt){const P=ensurePl(c.id,co.id);P.rows=P.rows||[];let ch=false;
+      for(const x of d.rows||[]){const k=nrm(x.code);if(!k||!(x.price>0))continue;const ex=P.rows.find(y=>nrm(y.code)===k);
+        if(!ex){P.rows.push({code:x.code,desc:x.desc||'',qty:1,price:x.price,sc1:'',sc2:'',gift:'',um:x.um||'',cd:dd,cs:src,cp:x.price,auto:1});ch=true;r.art++}
+        else if(ex.auto&&(!ex.cd||dd>=ex.cd)){ex.price=x.price;ex.cd=dd;ex.cs=src;ex.cp=x.price;ch=true}
+        if(x.list>0&&!S.items.some(i=>i.companyId===co.id&&nrm(i.code)===k)&&!done[k]){done[k]=1;await save('items',{id:uid(),companyId:co.id,code:x.code,name:x.desc||x.code,description:'',unit:x.um||'',price:x.list,added:src},true);r.items++}}
+      if(ch)await save('plists',P,true)}
+    if(SV.addCond){const cc={...c,links:(c.links||[]).map(l=>({...l}))};let L=cc.links.find(l=>l.companyId===co.id);if(!L){L={companyId:co.id,code:'',discount:'',payment:'',notes:'',customs:[]};cc.links.push(L)}
+      const o=d.cond||{},dif=[];if(d.cod&&!L.code)L.code=d.cod;
+      [['payment','payment'],['bank','bank'],['agent','agent']].forEach(([a,b])=>{if(!o[a])return;if(!String(L[b]||'').trim())L[b]=o[a];else if(mzN(L[b])!==mzN(o[a]))dif.push(SVC_NAME[a]+' in conferma: '+o[a])});
+      const ob=[o.resa?'Resa / porto: '+o.resa:'',o.transport?'Trasporto: '+o.transport:''].filter(Boolean).join(' · ');
+      if(ob&&!String(L.obs||'').includes(ob)){if(!String(L.obs||'').trim())L.obs=ob;else dif.push(ob)}
+      if((o.pec||o.sdi)&&!String(cc.pec||'').trim())cc.pec=[o.pec,o.sdi].filter(Boolean).join(' · ');
+      const line='Conferma '+d.no+' del '+fdate(dd)+(d.ref?' (rif. '+d.ref+')':'')+': '+([d.cod?'Cod. cliente '+d.cod:'',...Object.keys(o).map(k=>SVC_NAME[k]+' '+o[k])].filter(Boolean).join(' · ')||'nessuna condizione letta')+(dif.length?'\n   ⚠ diverso dalla scheda – '+dif.join(' · '):'');
+      const old=String(L.conf||'').split('\n').filter(s=>s&&!s.startsWith('Conferma '+d.no+' ')&&!(s.startsWith('   ⚠')));
+      L.conf=[line,...old].slice(0,8).join('\n');L.confAt=today;await save('clients',cc,true);r.cond++}}
+  return r}
+{const _g=svGo;svGo=async function(){const co=svEx(),docs=(SV.docs||[]).filter(d=>d.inc).map(d=>({...d}));await _g();if(!co)return;
+  try{const r=await svAfter(co,docs);const t=[r.art?r.art+' articoli aggiunti ai listini personalizzati':'',r.items?r.items+' nel listino '+co.name:'',r.cond?'condizioni aggiornate per '+r.cond+' conferme':''].filter(Boolean);if(t.length)setTimeout(()=>toast(t.join(' · ')),1600);render()}catch(e){toast('Condizioni/articoli non aggiornati: '+(e.message||e))}}}
+ACT.svGo=()=>svGo();
 
 </script>
 <script>init();</script>
