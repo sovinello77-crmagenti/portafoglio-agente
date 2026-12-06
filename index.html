@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 06/12/2026 · 93'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 06/12/2026 · 94'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 93</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 94</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8627,6 +8627,76 @@ async function svAfter(co,docs){const today=pdToday(),r={art:0,items:0,cond:0};c
 {const _g=svGo;svGo=async function(){const co=svEx(),docs=(SV.docs||[]).filter(d=>d.inc).map(d=>({...d}));await _g();if(!co)return;
   try{const r=await svAfter(co,docs);const t=[r.art?r.art+' articoli aggiunti ai listini personalizzati':'',r.items?r.items+' nel listino '+co.name:'',r.cond?'condizioni aggiornate per '+r.cond+' conferme':''].filter(Boolean);if(t.length)setTimeout(()=>toast(t.join(' · ')),1600);render()}catch(e){toast('Condizioni/articoli non aggiornati: '+(e.message||e))}}}
 ACT.svGo=()=>svGo();
+
+</script>
+<script>
+/* ---------- Conferme d'ordine da foto / PDF scansionati (riconoscimento ottico) ---------- */
+const SV_HEAD=[/CONFERMA\s+(?:DI\s+VENDITA|D['’]ORDINE|ORDINE)\s+N\.?\s*\S+\s+DEL\s+\d\d[-\/.]\d\d[-\/.]\d{2,4}/i,/CONFERMA(?:\s+D['’]ORDINE)?\s+\d{5,}\s+\d\d\/\d\d\/\d{4}/i];
+/* pagine senza intestazione (2ª pagina di una conferma, foto del retro…): prendono il numero della pagina precedente */
+function svPrep(pages){let last='';return pages.map(t=>{t=String(t||'');const L=t.split(/\r?\n/);let h='';for(const l of L){const s=l.replace(/\s+/g,' ').trim();if(SV_HEAD.some(r=>r.test(s))){h=s;break}}
+  if(h){last=h;return t}return last&&/\d,\d{2}/.test(t)?last+'\n'+t:t})}
+/* lettura tollerante del testo riconosciuto da foto */
+function svOcrFix(l){return l.replace(/[|¦]/g,' ').replace(/(\d)\s*([.,])\s*(\d)/g,'$1$2$3').replace(/(\d)[oO](?=\d|,)/g,'$10').replace(/(?<=\d,\d)[oO]/g,'0').replace(/€/g,' ').replace(/\s+/g,' ').trim()}
+function svParseLoose(pages){const docs=new Map();let cur=null;
+  pages.forEach(raw=>{const L=String(raw||'').split(/\r?\n/).map(svOcrFix).filter(Boolean),all=L.join(' ');
+    const m=svHead(all);
+    if(m){const yr=m[4].length===2?'20'+m[4]:m[4],no=m[1];cur=docs.get(no);if(!cur){cur={no,date:yr+'-'+m[3]+'-'+m[2],ref:'',client:'',cod:'',vat:'',rows:[],ocr:true};docs.set(no,cur)}}
+    if(!cur)return;const d=cur;
+    const si=L.findIndex(l=>/^SPETT/i.test(l));if(si>=0&&!d.client){const nm=L[si].replace(/^SPETT\S*\s*/i,'').trim();d.client=nm.length>2?nm:(L[si+1]||'')}
+    const sold=L.findIndex(l=>/INTESTATARIO|SOLD\s*TO/i.test(l));if(sold>=0&&!d.client&&L[sold+1])d.client=L[sold+1];
+    const c=all.match(/\b(\d{3,8})\s+(?:IT\s*)?(\d{11})\b/);if(c&&!d.cod){d.cod=c[1];d.vat=c[2]}
+    const r=all.match(/RIF\.?\s*VS\.?\s*ORDINE\s+(\S+)/i)||all.match(/P\.?O\.?\s*No\.?:?\s*(\S+)/i);if(r&&!d.ref)d.ref=r[1];
+    L.forEach(l=>{const x=l.match(/^([A-Z0-9][\w.\/\-]{2,})\s+(.+?)\s+([A-Z]{1,3})\.?\s+(\d[\d.]*(?:,\d+)?)\s+(\d[\d.]*,\d{2,5})(?:\s+(\d[\d.]*,\d{2,5}))?(?:\s+(\d[\d.]*,\d{2}))?/i);
+      if(!x||/^(ARTICOLO|CODICE|ITEM|TOTALE|IMPONIBILE|IVA)$/i.test(x[1]))return;const qty=svNum(x[4]);let price=svNum(x[5]),total=x[7]?svNum(x[7]):x[6]?svNum(x[6]):0;
+      if(x[7]&&x[6]){price=svNum(x[6])}/* listino, netto, totale */
+      if(!(qty>0)||!(price>0))return;if(total>0&&Math.abs(qty*price-total)>Math.max(0.05,total*0.12)){if(x[6]&&Math.abs(qty*svNum(x[6])-total)<=total*0.12)price=svNum(x[6]);else return}
+      if(d.rows.some(z=>z.code===x[1]&&z.qty===qty&&z.price===price))return;
+      d.rows.push({code:x[1].toUpperCase(),desc:x[2].trim(),um:x[3].toUpperCase(),qty,price,total:total||r2(qty*price),ship:d.date})})});
+  return [...docs.values()].filter(d=>d.rows.length)}
+/* intestazione: «conferma d'ordine», «conferma di vendita», «conferma ordine», «order confirmation»… numero e data anche in ordine sparso */
+function svHead(all){const i=all.search(/CONFERMA|ORDER\s+CONFIRMATION|SALES\s+CONFIRMATION/i);if(i<0)return null;const w=all.slice(i,i+160);
+  const dt=w.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})\b/);if(!dt)return null;
+  const nm=w.match(/\b(?:N(?:R|UM(?:ERO)?|O)?\.?\s*[°º]?\s*:?)\s*([A-Z0-9][A-Z0-9\/\-]{1,})/i)||w.replace(dt[0],' ').match(/(?:CONFERMA|CONFIRMATION)\D{0,25}?(\d[\w\/\-]{2,})/i);if(!nm||nm[1]===dt[0])return null;
+  return [w,nm[1],dt[1].padStart(2,'0'),dt[2].padStart(2,'0'),dt[3]]}
+{const _p=svParse;svParse=function(pages){pages=svPrep(pages);const A=_p(pages);if(A.length)return A;return svParseLoose(pages)}}
+/* diagnosi: cosa non va nel file */
+const svCand=l=>/^[A-Z0-9][\w.\/\-]{2,}\s+\S.*\d[.,]\d{2}\b/i.test(l)&&!/^(TOTALE|IMPONIBILE|IVA|SUBTOTALE|PAG|SCADENZ|ABI|IBAN|TEL|FAX|CAP|P\.?\s?IVA)/i.test(l);
+function svDiag(pages,docs){const L=pages.join('\n').split(/\r?\n/).map(svOcrFix).filter(Boolean),all=L.join(' '),out=[];
+  const txt=L.join('').replace(/\s/g,'').length;
+  if(txt<40){out.push('Il file non contiene testo leggibile (è vuoto o è un\'immagine molto sfocata). Prova con «leggilo come immagine» o con una foto più nitida.');return {out,unread:[]}}
+  if(!/CONFERMA|CONFIRMATION/i.test(all))out.push('Non trovo la scritta «Conferma d\'ordine / Conferma di vendita»: forse non è una conferma (fattura, DDT, offerta?).');
+  else if(!svHead(all)&&!(docs||[]).length)out.push('Trovo «Conferma» ma non riesco a leggere <b>numero e data</b> vicino alla scritta (es. «Conferma d\'ordine N. 3720 del 25/11/2026»).');
+  if(!/SPETT|INTESTATARIO|SOLD\s*TO|DESTINATARIO|CLIENTE/i.test(all))out.push('Non trovo il <b>cliente</b> (Spett.le / Intestatario / Cod. cliente): dovrai sceglierlo tu dall\'elenco.');
+  const got=new Set((docs||[]).flatMap(d=>d.rows.map(r=>nrm(r.code))));const cand=L.filter(svCand),unread=cand.filter(l=>!got.has(nrm(l.split(' ')[0])));
+  if(!cand.length)out.push('Non trovo <b>righe articolo</b> (codice, descrizione, U.M., quantità, prezzo).');
+  else if(unread.length)out.push(unread.length+' righe sembrano articoli ma non riesco a leggerle (manca U.M., quantità o prezzo, oppure i numeri non tornano): le trovi sotto.');
+  return {out,unread:unread.slice(0,40)}}
+const svDiagHtml=(D,full)=>`${D.out.length?'<ul style="margin:6px 0 6px 18px;padding:0">'+D.out.map(x=>'<li>'+x+'</li>').join('')+'</ul>':''}${D.unread.length?`<details ${full?'open':''}><summary>Righe non lette (${D.unread.length})</summary><pre style="white-space:pre-wrap;font-size:11.5px;max-height:30vh;overflow:auto;margin:4px 0">${esc(D.unread.join('\n'))}</pre></details>`:''}`;
+{const _s=svSet;svSet=function(pages,fname){SV.raw=pages;const docs=svParse(pages);
+  if(!docs.length){const D=svDiag(pages,[]);esBox(`<header><h3>Non riesco a importare questo file</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header><p>Ho letto ${fname?'<b>'+esc(fname)+'</b>':'il testo'}${SV.ocrUsed?' (anche come immagine)':''}, ma ecco cosa non mi torna:</p>${svDiagHtml(D,true)}<details><summary class="muted">Tutto il testo letto</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:35vh;overflow:auto">${esc(pages.join('\n\n— pagina —\n\n').slice(0,8000))}</pre></details><p class="muted">Se il formato è diverso dai soliti, mandami il file: adatto la lettura.</p><footer><button class="btn ghost" data-act="svPaste">Incolla il testo</button><button class="btn pri" data-act="svOpen" data-co="${SV.coId}">Riprova</button></footer>`,760);return}
+  _s(pages,fname);const D=svDiag(pages,docs),noCl=docs.filter(d=>!d.client).length;if(noCl)D.out.unshift(noCl+' conferme senza cliente riconosciuto: sceglilo dall\'elenco.');
+  const p=$('#modal p.muted');if(p&&(D.out.length||SV.ocrUsed))p.insertAdjacentHTML('afterend',`<div style="border:1px solid var(--warn);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:13px"><b style="color:var(--warn)">⚠ ${SV.ocrUsed?'Letto da foto/scansione: controlla codici, quantità e prezzi prima di importare.':'Da controllare:'}</b>${svDiagHtml(D,false)}</div>`)}}
+async function svImgText(f){const bmp=await createImageBitmap(f),k=Math.min(3200/bmp.width,Math.max(1,2400/bmp.width)),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+  const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.45) brightness(1.06)';x.drawImage(bmp,0,0,cv.width,cv.height);const t=(await (await esWorker()).recognize(cv)).data.text||'';cv.width=cv.height=0;bmp.close&&bmp.close();return t}
+svRead=async function(files){ES.cancel=false;const pages=[],pdfs=[];SV.ocrUsed=false;const force=!!SV.ocr;let nImg=0;
+  try{for(const f of files){
+    if(/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name)){nImg++;SV.ocrUsed=true;esProg('Foto '+nImg+' · riconoscimento ottico (5-15 secondi)…',Math.round(pages.length/(files.length||1)*100));pages.push(await svImgText(f))}
+    else{const lib=await pdfLoadLib(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,n=Math.min(doc.numPages,200);pdfs.push({doc,n,at:pages.length});
+      for(let p=1;p<=n;p++){if(ES.cancel){esErr('Lettura interrotta.');return}const pg=await doc.getPage(p);let t=null;
+        if(!force){esProg('Pagina '+p+' di '+n+'…',Math.round((p-1)/n*100));t=await (typeof svPageText==='function'?svPageText(pg):cpPageText(pg))}
+        if(t==null){SV.ocrUsed=true;esProg('Pagina '+p+' di '+n+' · lettura come immagine…',Math.round((p-1)/n*100));t=await esOcrPage(pg)}pages.push(t)}}}
+    /* PDF con testo illeggibile: riprovo automaticamente leggendolo come immagine */
+    if(!force&&pdfs.length&&!svParse(pages).length){SV.ocrUsed=true;
+      for(const P of pdfs)for(let p=1;p<=P.n;p++){if(ES.cancel){esErr('Lettura interrotta.');return}esProg('Il testo del PDF non è leggibile: lo leggo come immagine · pagina '+p+' di '+P.n+'…',Math.round((p-1)/P.n*100));pages[P.at+p-1]=await esOcrPage(await P.doc.getPage(p))}}
+  }catch(e){esErr('Non riesco a leggere il file: il lettore si carica solo aprendo la pagina dal suo link nel browser, con Internet attivo. In alternativa incolla il testo.');return}
+svSet(pages,files.length>1?files.length+' file':files[0].name);
+  if(SV.ocrUsed){const p=$('#modal p.muted');if(p)p.insertAdjacentHTML('afterbegin','<b style="color:var(--warn)">Letto da foto/scansione: controlla codici, quantità e prezzi prima di importare.</b> ')}};
+{const _o=ACT.svOpen;ACT.svOpen=d=>{_o(d);const i=$('#modal input[data-svfile]');if(!i)return;SV.ocr=false;
+  i.closest('label').outerHTML=`<label class="fld"><span>PDF (anche scansionato) o foto</span><input type="file" accept=".pdf,image/*" multiple data-svfile="1"></label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><label class="btn" style="cursor:pointer">📷 Scatta foto della conferma<input type="file" accept="image/*" capture="environment" multiple data-svfile="1" style="display:none"></label><label class="btn" style="cursor:pointer">🖼 Scegli foto dalla galleria<input type="file" accept="image/*" multiple data-svfile="1" style="display:none"></label></div>
+  <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:6px 0"><input type="checkbox" data-svocr style="width:18px;height:18px;margin-top:1px"> <span>Il PDF è una scansione o si legge male: <b>leggilo come immagine</b> (riconoscimento ottico, 5-15 secondi a pagina). Se il testo del PDF non dà risultati lo faccio comunque in automatico.</span></label>
+  <p class="muted" style="font-size:12.5px">Foto: una pagina per foto, foglio intero e dritto, con buona luce. Puoi selezionare più foto insieme: le pagine senza intestazione vengono unite alla conferma della pagina precedente.</p>`}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.svocr!=null)SV.ocr=t.checked});
 
 </script>
 <script>init();</script>
