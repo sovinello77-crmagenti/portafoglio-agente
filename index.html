@@ -3649,9 +3649,10 @@ async function qPdfBytes(q,_pg){
   host.innerHTML='<style>'+PAPER_CSS+'.paper{width:794px;box-sizing:border-box;padding:12mm;box-shadow:none;margin:0;background:#fff}</style>'+paperBody(q,logos);
   document.body.appendChild(host);
   try{
+    const EDF=typeof edMark==='function'?edMark(host):[];
     const H=Math.ceil(host.scrollHeight),top=host.getBoundingClientRect().top;
     const cuts=[...host.querySelectorAll('tr,.cond,.tot,.blk,h1')].map(e=>e.getBoundingClientRect().bottom-top).filter(y=>y>0).sort((a,b)=>a-b);
-    const clone=host.cloneNode(true);clone.removeAttribute('style');clone.setAttribute('style','width:794px;background:#fff');clone.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+    const clone=host.cloneNode(true);clone.removeAttribute('style');clone.setAttribute('style','width:794px;background:#fff');clone.setAttribute('xmlns','http://www.w3.org/1999/xhtml');clone.querySelectorAll('[data-ed]').forEach(e=>e.style.visibility='hidden');
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="794" height="'+H+'"><foreignObject x="0" y="0" width="794" height="'+H+'">'+new XMLSerializer().serializeToString(clone)+'</foreignObject></svg>';
     const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('render'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
     const S=2,full=document.createElement('canvas');full.width=794*S;full.height=H*S;const cx=full.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,full.width,full.height);cx.drawImage(img,0,0,full.width,full.height);
@@ -3660,7 +3661,7 @@ async function qPdfBytes(q,_pg){
     const pages=[];
     for(const [a,b] of sl){const c=document.createElement('canvas');c.width=full.width;c.height=Math.max(1,Math.round((b-a)*S));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(full,0,a*S,full.width,c.height,0,0,c.width,c.height);
       const d=c.toDataURL('image/jpeg',0.92).split(',')[1],bin=atob(d),jpg=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)jpg[i]=bin.charCodeAt(i);
-      pages.push({jpg,w:c.width,h:c.height,pt:(b-a)*(595.28/794)});c.width=c.height=0}
+      pages.push({jpg,w:c.width,h:c.height,pt:(b-a)*(595.28/794),fields:EDF.filter(f=>f.y>=a-1&&f.y<b).map(f=>({...f,y:Math.max(0,f.y-a),h:Math.min(f.h,b-f.y)}))});c.width=c.height=0}
     full.width=full.height=0;return _pg?pages:pdfFromJpegs(pages);
   }finally{host.remove()}
 }
@@ -7965,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 05/12/2026 · 91'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 06/12/2026 · 92'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 05/12/2026 · 91</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 92</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8509,6 +8510,59 @@ function catOfferPreview(j,m){const C=S.catalogs.find(c=>c.id===j.catalogId)||S.
   m.innerHTML=`<b>${esc(j.title)}</b> per <b>${esc(C.title)}</b><br>${j.rows.length} dischi a prezzo netto (${esc(j.validTxt||'')})${miss.length?'<br><span style="color:var(--bad)">Non trovati a catalogo: '+esc(miss.map(r=>r.code).join(', '))+'</span>':''}<div class="acts" style="margin-top:8px"><button class="btn pri" id="coImpGo">Carica l'offerta</button></div>`;
   $('#coImpGo').onclick=async()=>{await save('catoffers',{id:j.id,catalogId:C.id,companyId:C.companyId,title:j.title,valid:j.valid,validTxt:j.validTxt,rows:j.rows},true);
     m.innerHTML=`<b style="color:var(--ok)">✓ Offerta caricata: i ${j.rows.length} dischi sono evidenziati con ⭐ nel catalogo.</b>`;render()}}
+
+</script>
+<script>
+/* ---------- PDF: intestazione cliente e note modificabili (campi compilabili), il resto resta bloccato ---------- */
+function edMark(host){const H=host.getBoundingClientRect(),F=[];
+  const rc=els=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;els.forEach(e=>{const r=e.getBoundingClientRect();x0=Math.min(x0,r.left);y0=Math.min(y0,r.top);x1=Math.max(x1,r.right);y1=Math.max(y1,r.bottom)});return {x:x0-H.left,y:y0-H.top,w:x1-x0,h:y1-y0}};
+  const st=e=>{const c=getComputedStyle(e),fs=parseFloat(c.fontSize)||13,m=(c.color.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(v=>+v/255);
+    return {size:fs*0.75,bold:(parseInt(c.fontWeight)||400)>=600,italic:c.fontStyle==='italic',rgb:m,lh:parseFloat(c.lineHeight)||fs*1.4}};
+  const add=(name,tip,els,val,o={})=>{if(!els.length)return;els.forEach(e=>e.dataset.ed='1');const r=rc(els);F.push({name,tip,val,...st(o.styleEl||els[0]),...r,...o.r?o.r(r):{},align:o.align||0})};
+  const rt=host.querySelector('.meta .rt');
+  if(rt){const K=[...rt.children],i0=K.findIndex(e=>e.classList.contains('b'));
+    if(i0>=0){let i1=i0;while(i1<K.length&&K[i1].classList.contains('b'))i1++;const A=K.slice(i0,i1),B=K.slice(i1).filter(e=>e.innerText.trim());
+      const R=rt.getBoundingClientRect(),wid=r=>{const x1=R.right-H.left+4,x0=Math.max(40,x1-334);return {x:x0,w:x1-x0,padR:4}};
+      add('Cliente','Ragione sociale del cliente',A,A.map(e=>e.innerText.trim()).join('\n'),{align:2,r:wid});
+      if(B.length)add('Indirizzo cliente','Indirizzo, P.IVA e riferimenti del cliente',B,B.map(e=>e.innerText.trim()).join('\n'),{align:2,r:r=>({...wid(r),h:r.h+2})})}}
+  host.querySelectorAll('.paper td[colspan]').forEach((td,i)=>{const t=td.innerText.trim();if(t.startsWith('Nota:'))add('Nota articolo '+(i+1),'Nota dell\'articolo',[td],t,{r:r=>({h:r.h+2})})});
+  const pp=host.querySelector('.paper');let n=host.querySelector('.cond div[style*="pre-line"]');
+  if(n&&n.innerText.trim())add('Note','Note del documento',[n],n.innerText.trim(),{r:r=>({h:r.h+4})});
+  else if(pp){const d=document.createElement('div');d.style.cssText='height:17mm;margin-top:3mm;font:400 10pt/1.45 Arial,Helvetica,sans-serif;color:#111';const ft=pp.querySelector('.ft');pp.insertBefore(d,ft||null);add('Note','Spazio per le note',[d],'')}
+  return F}
+const PDF_WA={'€':128,'‚':130,'„':132,'…':133,'•':149,'‘':145,'’':146,'“':147,'”':148,'–':150,'—':151,'™':153};
+const pdfWA=s=>[...s].map(ch=>{const c=ch.codePointAt(0);if(ch==='('||ch===')'||ch==='\\')return '\\'+ch;if(c>=32&&c<127)return ch;const w=PDF_WA[ch]||(c>=160&&c<256?c:63);return '\\'+w.toString(8).padStart(3,'0')}).join('');
+const pdfU16=s=>'<FEFF'+[...s].map(ch=>{const c=ch.codePointAt(0);if(c>0xffff){const v=c-0x10000;return ((0xD800+(v>>10)).toString(16)+(0xDC00+(v&1023)).toString(16)).toUpperCase()}return c.toString(16).padStart(4,'0').toUpperCase()}).join('')+'>';
+let _edCx;const edW=(t,f)=>{_edCx=_edCx||document.createElement('canvas').getContext('2d');_edCx.font=(f.italic?'italic ':'')+(f.bold?'bold ':'')+f.size+'px Helvetica, Arial, sans-serif';return _edCx.measureText(t).width};
+function edLines(f,wpt){const out=[];String(f.val||'').split('\n').forEach(par=>{const ws=par.split(/(\s+)/);let cur='';ws.forEach(w=>{const t=cur+w;if(cur&&edW(t.trimEnd(),f)>wpt){out.push(cur.trimEnd());cur=w.trimStart()}else cur=t});out.push(cur.trimEnd())});return out}
+function pdfFromJpegs(pages){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const push=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length};
+  const obj=(n,fn)=>{off[n]=len;push(n+' 0 obj\n');typeof fn==='string'?push(fn):fn();push('\nendobj\n')};
+  const W=595.28,Hh=841.89,k=W/794;let nx=7;
+  const P=pages.map(p=>({a:nx++,c:nx++,im:nx++,f:(p.fields||[]).map(f=>({f,w:nx++,ap:nx++}))}));
+  const all=P.flatMap(o=>o.f.map(x=>x.w)),FN=f=>f.bold&&f.italic?'HeBO':f.bold?'HeBo':f.italic?'HeOb':'Helv',FR='<< /Font << /Helv 3 0 R /HeBo 4 0 R /HeOb 5 0 R /HeBO 6 0 R >> >>';
+  push('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R'+(all.length?' /AcroForm << /Fields ['+all.map(n=>n+' 0 R').join(' ')+'] /NeedAppearances true /DA (/Helv 10 Tf 0 g) /DR '+FR+' >>':'')+' >>');
+  obj(2,'<< /Type /Pages /Count '+P.length+' /Kids ['+P.map(o=>o.a+' 0 R').join(' ')+'] >>');
+  ['Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique'].forEach((b,i)=>obj(3+i,'<< /Type /Font /Subtype /Type1 /BaseFont /'+b+' /Encoding /WinAnsiEncoding >>'));
+  const used={};
+  pages.forEach((p,i)=>{const o=P[i],ph=Math.min(Hh,p.pt);
+    obj(o.a,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+Hh+'] /Resources << /XObject << /Im0 '+o.im+' 0 R >> >> /Contents '+o.c+' 0 R'+(o.f.length?' /Annots ['+o.f.map(x=>x.w+' 0 R').join(' ')+']':'')+' >>');
+    const cs='q '+W+' 0 0 '+ph.toFixed(2)+' 0 '+(Hh-ph).toFixed(2)+' cm /Im0 Do Q';
+    obj(o.c,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+    obj(o.im,()=>{push('<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.jpg.length+' >>\nstream\n');push(p.jpg);push('\nendstream')});
+    o.f.forEach(({f,w,ap})=>{const x1=f.x*k,y2=Hh-f.y*k,wp=f.w*k,hp=Math.max(f.h*k,f.lh*k),y1=y2-hp,sz=+f.size.toFixed(2),lh=f.lh*k,col=f.rgb.map(v=>v.toFixed(3)).join(' ')+' rg',fn=FN(f);
+      let nm=f.name;used[nm]=(used[nm]||0)+1;if(used[nm]>1)nm+=' ('+used[nm]+')';
+      const L=edLines(f,wp-1);let s='/Tx BMC\nq BT /'+fn+' '+sz+' Tf '+col+'\n';
+      L.forEach((t,j)=>{const tw=edW(t,f),x=f.align===2?Math.max(0,wp-tw-(f.padR||0)*k):f.align===1?(wp-tw)/2:0,yb=hp-lh*j-(lh-sz)/2-sz*0.8;s+='1 0 0 1 '+x.toFixed(2)+' '+yb.toFixed(2)+' Tm ('+pdfWA(t)+') Tj\n'});
+      s+='ET Q\nEMC';
+      obj(w,'<< /Type /Annot /Subtype /Widget /FT /Tx /T '+pdfU16(nm)+' /TU '+pdfU16(f.tip||nm)+' /F 4 /P '+o.a+' 0 R /Rect ['+[x1,y1,x1+wp,y2].map(v=>v.toFixed(2)).join(' ')+'] /Ff 4096 /Q '+(f.align||0)+' /DA (/'+fn+' '+sz+' Tf '+col+') /V '+pdfU16(f.val||'')+' /DV '+pdfU16(f.val||'')+' /MK << >> /AP << /N '+ap+' 0 R >> >>');
+      obj(ap,'<< /Type /XObject /Subtype /Form /BBox [0 0 '+wp.toFixed(2)+' '+hp.toFixed(2)+'] /Resources '+FR+' /Length '+s.length+' >>\nstream\n'+s+'\nendstream')})});
+  const xr=len;push('xref\n0 '+nx+'\n0000000000 65535 f \n');
+  for(let i=1;i<nx;i++)push(String(off[i]).padStart(10,'0')+' 00000 n \n');
+  push('trailer\n<< /Size '+nx+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+  const out=new Uint8Array(len);let q=0;parts.forEach(b=>{out.set(b,q);q+=b.length});return out}
 
 </script>
 <script>init();</script>
