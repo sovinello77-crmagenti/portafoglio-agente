@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 06/12/2026 · 97'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 06/12/2026 · 98'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 97</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 98</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8877,6 +8877,64 @@ ACT.macEdit=d=>{const m=byId('machines',d.id);openForm('Modifica macchina',macFi
 {const _t=macTable;macTable=function(L){return _t(L).replace('<th>Tipo cannotto</th>','<th>Tipo cannotto · foro</th>')}}
 /* sul preventivo: testo della riga macchina */
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.gams==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.gams];const m=byId('machines',t.value);if(l&&m){l.mac=macLine(m);save('quotes',q,true);render()}});
+
+</script>
+<script>
+/* ---------- Concorrenti sugli articoli: nome, codice, descrizione, prezzo e data (a mano o dai documenti della concorrenza) ---------- */
+const IC={};
+const compList=()=>S.clients.filter(c=>c.competitor).sort((a,b)=>a.name.localeCompare(b.name,'it'));
+function itCompData(it){const out=[],seen=new Set();
+  (it.comps||[]).forEach((r,i)=>{out.push({...r,i,man:true})});
+  compList().forEach(comp=>{const M=comp.cmpMap||{};const keys=Object.keys(M).filter(k=>M[k]&&M[k].companyId===it.companyId&&nrm(M[k].code)===nrm(it.code));if(!keys.length)return;
+    const A=cdArticles(comp.id);keys.forEach(k=>{const a=A.find(x=>x.key===k);if(!a)return;
+      const m=out.find(o=>o.compId===comp.id&&cdKey(o)===k);const d={compId:comp.id,code:a.code,desc:a.desc,price:a.lastP,at:a.last,src:'documenti concorrenza ('+a.n+(a.n>1?', da '+eurp(a.min)+' a '+eurp(a.max):'')+')',doc:true};
+      if(m){if((a.last||'')>=(m.at||'')){m.price=a.lastP;m.at=a.last;m.src=d.src;m.doc=true}}else out.push(d)})});
+  return out}
+const compNm=r=>{const c=r.compId&&byId('clients',r.compId);return c?c.name:(r.compName||'Concorrente')};
+function compSummary(it,max){const D=itCompData(it).filter(r=>r.code||r.desc||num(r.price));if(!D.length)return '';
+  return `<div style="font-size:12px;color:#7c3aed;margin-top:3px;line-height:1.35">${D.slice(0,max||3).map(r=>`🥊 <b>${esc(compNm(r))}</b>${r.code?' · '+esc(r.code):''}${r.desc?' · '+esc(r.desc):''}${num(r.price)?' · <b>'+eurp(num(r.price))+'</b>':''}${r.at?' <span style="opacity:.8">('+fdate(r.at)+(r.doc?' · da documento':'')+')</span>':''}`).join('<br>')}${D.length>(max||3)?`<br><span style="opacity:.8">+ altri ${D.length-(max||3)}</span>`:''}</div>`}
+function icModal(){const it=byId('items',IC.id);if(!it)return;const C=compList(),der=itCompData({...it,comps:[]});
+  const opt=v=>`<option value="">— scegli —</option>${C.map(c=>`<option value="${c.id}" ${v===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="__new" ${v==='__new'?'selected':''}>➕ Nuovo concorrente…</option>`;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(1050px,calc(100% - 24px));max-height:94vh;overflow:auto"><header><h3>🥊 Concorrenti · ${esc(it.code)} ${esc(it.name)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p class="muted" style="margin-top:0">Articoli equivalenti della concorrenza. Li inserisci a mano oppure si aggiornano da soli quando carichi un documento del concorrente (PDF o foto) e colleghi l'articolo. Il codice del concorrente resta collegato: i prossimi documenti aggiornano prezzo e data.</p>
+  <div class="tw"><table class="plt" style="min-width:860px"><thead><tr><th>Concorrente</th><th>Codice</th><th>Descrizione</th><th class="num">Prezzo €</th><th>Caricato il</th><th>Fonte</th><th></th></tr></thead><tbody>
+  ${IC.rows.map((r,i)=>`<tr><td><select data-icr="compId" data-i="${i}" style="min-width:170px">${opt(r.compId)}</select>${r.compId==='__new'?`<input data-icr="compName" data-i="${i}" value="${esc(r.compName||'')}" placeholder="Nome del concorrente" style="margin-top:4px;width:100%">`:''}</td>
+   <td><input data-icr="code" data-i="${i}" value="${esc(r.code||'')}" style="width:120px"></td><td><input data-icr="desc" data-i="${i}" value="${esc(r.desc||'')}" style="width:100%;min-width:220px"></td>
+   <td class="num"><input data-icr="price" data-i="${i}" type="number" step="any" value="${r.price===''||r.price==null?'':r.price}" style="width:95px;text-align:right"></td><td><input data-icr="at" data-i="${i}" type="date" value="${esc(r.at||'')}" style="width:140px"></td>
+   <td class="muted" style="font-size:12px">${esc(r.src||'')}</td><td><button class="x" data-act="icDel" data-i="${i}" aria-label="Togli">×</button></td></tr>`).join('')||'<tr><td colspan="7" class="muted">Nessun concorrente inserito a mano.</td></tr>'}
+  ${der.map(r=>`<tr style="background:#f6f2ff"><td><b>${esc(compNm(r))}</b></td><td class="mono">${esc(r.code||'')}</td><td>${esc(r.desc||'')}</td><td class="num"><b>${eurp(num(r.price))}</b></td><td>${fdate(r.at)}</td><td class="muted" style="font-size:12px">📄 ${esc(r.src)}</td><td></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="icAdd">+ Aggiungi concorrente</button>${C.length?`<select id="icDocC" style="max-width:220px">${C.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button class="btn sm" data-act="icDoc">📄 Carica documento del concorrente (PDF / foto)</button>`:''}</div>
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" data-act="icSave">Salva</button></footer></div>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.icr==null||!IC.rows)return;const r=IC.rows[+t.dataset.i];if(!r)return;const k=t.dataset.icr;r[k]=k==='price'?(t.value===''?'':num(t.value)):t.value;if(k!=='compId'&&k!=='at')r.src=r.src&&!/a mano/.test(r.src)?r.src+' · modificato a mano':'Inserito a mano';if(k==='price'&&!r.at)r.at=today()});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.icr!=='compId'||!IC.rows)return;const r=IC.rows[+t.dataset.i];if(r){r.compId=t.value;icModal()}});
+Object.assign(ACT,{
+  itComp:d=>{const it=byId('items',d.id);if(!it)return;IC.id=it.id;IC.rows=JSON.parse(JSON.stringify(it.comps||[]));icModal()},
+  icAdd:()=>{IC.rows.push({compId:'',code:'',desc:'',price:'',at:today(),src:'Inserito a mano'});icModal()},
+  icDel:d=>{IC.rows.splice(+d.i,1);icModal()},
+  icDoc:()=>{const c=($('#icDocC')||{}).value;if(!c)return;closeModal();ACT.cdNew({id:c});toast('Carica il PDF o la foto, poi «Leggi»: collega l\'articolo nella Tabella comparativa del concorrente')},
+  icSave:async()=>{const it=byId('items',IC.id);if(!it)return;const rows=[];
+    for(const r0 of IC.rows){const r={...r0};if(!(r.code||r.desc||num(r.price)))continue;
+      if(r.compId==='__new'){const nm=String(r.compName||'').trim();if(!nm){toast('Scrivi il nome del nuovo concorrente');return}let c=S.clients.find(x=>x.competitor&&mzN(x.name)===mzN(nm));if(!c){c={id:uid(),name:nm,competitor:true,status:'Attivo',contacts:[],links:[],sectorIds:[]};await save('clients',c,true)}r.compId=c.id;delete r.compName}
+      if(!r.compId){toast('Scegli il concorrente su ogni riga');return}if(!r.at)r.at=today();rows.push(r);
+      const comp=byId('clients',r.compId),k=cdKey(r);if(comp&&k&&!(k.startsWith('d:')&&k.length<4)){const map={...(comp.cmpMap||{})};if(!map[k]||map[k].companyId!==it.companyId||nrm(map[k].code)!==nrm(it.code)){map[k]={companyId:it.companyId,code:it.code};await save('clients',{...comp,cmpMap:map},true)}}}
+    await save('items',{...it,comps:rows},true);closeModal();render();toast('Concorrenti salvati su '+it.code)}});
+/* documento della concorrenza salvato: aggiorna prezzo e data sugli articoli collegati */
+{const _s=ACT.cdSave;ACT.cdSave=async()=>{const d=CD.doc&&JSON.parse(JSON.stringify(CD.doc));await _s();if(!d)return;let n=0;
+  for(const it of S.items.filter(i=>(i.comps||[]).some(r=>r.compId===d.competitorId))){let ch=false;const comps=it.comps.map(r=>{if(r.compId!==d.competitorId)return r;const x=(d.rows||[]).find(y=>cdKey(y)===cdKey(r)&&num(y.price)>0);
+      if(x&&(d.date||'')>=(r.at||'')){ch=true;n++;return {...r,price:num(x.price),desc:r.desc||x.desc||'',at:d.date||today(),src:(d.type||'Documento')+' '+(d.no||'')+' del '+fdate(d.date)}}return r});
+    if(ch)await save('items',{...it,comps},true)}
+  if(n)toast(n+' prezzi della concorrenza aggiornati sugli articoli')}}
+/* listino: riga concorrenti sotto la descrizione + pulsante */
+{const _c=companyDetail;companyDetail=function(c){let h=_c(c);
+  S.items.filter(i=>i.companyId===c.id).forEach(i=>{const b=`<button class="btn sm" data-act="editItem" data-id="${i.id}">Modifica</button>`;if(!h.includes(b))return;const n=itCompData(i).length;
+    h=h.replace(b,`<button class="btn sm" data-act="itComp" data-id="${i.id}" title="Concorrenti: nome, codice, descrizione, prezzo" style="${n?'color:#7c3aed;border-color:#c4b5fd':''}">🥊${n?' '+n:''}</button> `+b);
+    const s=compSummary(i,2);if(!s)return;const k=h.indexOf(b),td=h.lastIndexOf('</td><td>',h.lastIndexOf('<td class="num"',k));
+    const cell=h.lastIndexOf('</td>',h.lastIndexOf('<td>'+esc(i.unit||'')+'</td>',k));if(cell>0)h=h.slice(0,cell)+s+h.slice(cell)});return h}}
+/* nell'articolo (Modifica) e sulle righe del preventivo: riepilogo concorrenti (solo a schermo) */
+{const _lr=lineRow;lineRow=function(q,l,i){const h=_lr(q,l,i),it=l.itemId&&byId('items',l.itemId);if(!it)return h;const s=compSummary(it,2);if(!s)return h;return h.replace(/<\/td>(\s*<td class="num">)/,s+'</td>$1')}}
+{const _e=ACT.editItem;ACT.editItem=d=>{_e(d);const it=byId('items',d.id),f=$('#theForm');if(!it||!f)return;const s=compSummary(it,10);
+  const ft=f.querySelector('footer');(ft||f).insertAdjacentHTML(ft?'beforebegin':'beforeend',`<div class="fld" style="grid-column:1/-1"><span>Concorrenti</span>${s||'<div class="muted" style="font-size:12.5px">Nessun concorrente collegato.</div>'}<button type="button" class="btn sm" data-act="itComp" data-id="${it.id}" style="margin-top:6px;width:auto">🥊 Gestisci concorrenti</button></div>`)}}
 
 </script>
 <script>init();</script>
