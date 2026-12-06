@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 06/12/2026 · 95'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 06/12/2026 · 96'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 95</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 96</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8742,7 +8742,9 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dat
 async function svMakeQuote(co,d){let c=d.cid&&d.cid!=='new'?byId('clients',d.cid):null;
   if(!c){c={id:uid(),name:d.client||'Cliente da preventivo '+d.no,vat:d.vat||'',address:d.address||'',zip:d.zip||'',city:d.city||'',prov:d.prov||'',status:'Potenziale',contacts:[],links:[{companyId:co.id,code:d.cod||'',discount:'',payment:'',notes:'',customs:[]}],sectorIds:[]};await save('clients',c,true)}
   const lines=[];for(const r of d.rows){let it=S.items.find(i=>i.companyId===co.id&&nrm(i.code)===nrm(r.code));
-    if(!it&&r.code){it={id:uid(),companyId:co.id,code:r.code,name:r.desc||r.code,description:r.note||'',unit:(r.um||'pz').toLowerCase(),price:r.list||r.price,added:'Preventivo '+co.name+' n. '+d.no+' del '+fdate(d.date)};await save('items',it,true)}
+    const src='Preventivo '+co.name+' n. '+d.no+' del '+fdate(d.date),imp={priceAt:today(),added:src,impSc:r.sc1||'',impSc2:r.sc2||'',impNet:r.price};
+    if(!it&&r.code){it={id:uid(),companyId:co.id,code:r.code,name:r.desc||r.code,description:r.note||'',unit:(r.um||'pz').toLowerCase(),price:r.list||r.price,...imp};await save('items',it,true)}
+    else if(it&&r.list>0){it={...it,price:r.list,...imp};await save('items',it,true)}
     lines.push({id:uid(),itemId:it?it.id:'',code:r.code,name:r.desc,unit:(r.um||'').toLowerCase(),qty:r.qty,list:r.list||r.price,net:r.price,sc1:r.sc1||'',sc2:r.sc2||'',edited:true,...(r.note?{anote:r.note}:{})})}
   const v=new Date(d.date||today());v.setDate(v.getDate()+30);
   const q={id:uid(),number:nextNumber(),date:d.date||today(),validUntil:v.toISOString().slice(0,10),clientId:c.id,companyId:co.id,status:'Bozza',discount:'',payment:(d.cond&&d.cond.payment)||'',delivery:'',
@@ -8796,7 +8798,7 @@ ACT.itPhoto=d=>{const it=byId('items',d.id);if(!it)return;openForm('Foto · '+(i
 COLS.push('machines');S.machines=[];
 const MAC_CANN=['FOM manuale Ø 27 mm h 110 (universale)','FOM Jet / Mistral attacco rapido foro 25 mm h 173','Emmegi','Elumatec','Pertici','Mecal','Comall'];
 document.body.insertAdjacentHTML('beforeend',`<datalist id="macCann">${MAC_CANN.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="macMaker">${['FOM','Emmegi','Elumatec','Pertici','Mecal','Comall','Graf Synergy','Ozgenc','Yilmaz'].map(x=>`<option value="${x}">`).join('')}</datalist>`);
-const macFields=()=>[{k:'clientId',label:'Cliente',type:'select',opts:[['','— nessuno / in generale —'],...S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>[c.id,c.name])],full:true},{k:'maker',label:'Produttore',lst:'macMaker'},{k:'model',label:'Modello'},{k:'cannotto',label:'Tipo cannotto',lst:'macCann',full:true},{k:'notes',label:'Note',type:'textarea',full:true}];
+let macFields=()=>[{k:'clientId',label:'Cliente',type:'select',opts:[['','— nessuno / in generale —'],...S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>[c.id,c.name])],full:true},{k:'maker',label:'Produttore',lst:'macMaker'},{k:'model',label:'Modello'},{k:'cannotto',label:'Tipo cannotto',lst:'macCann',full:true},{k:'notes',label:'Note',type:'textarea',full:true}];
 const macDl=()=>macFields().forEach(f=>{const el=f.lst&&$('#f_'+f.k);if(el){el.setAttribute('list',f.lst);el.setAttribute('autocomplete','off')}});
 const macIsDefo=c=>/defo/i.test(c.name||'')||S.machines.some(m=>m.companyId===c.id);
 function macTable(L,showCl){if(!L.length)return '<p class="muted">Nessuna macchina. Aggiungi le intestatrici dei clienti con produttore, modello e tipo di cannotto.</p>';
@@ -8809,8 +8811,54 @@ Object.assign(ACT,{
 if(!ACT.openClient)ACT.openClient=d=>{setView('clienti');ui.sel=d.id;render()};
 {const _c=companyDetail;companyDetail=function(c){const h=_c(c);if(!macIsDefo(c))return h;const L=S.machines.filter(m=>m.companyId===c.id),i=h.lastIndexOf('</div>');
   return h.slice(0,i)+`<section class="sec"><header><h3>Macchine intestatrici dei clienti (${L.length})</h3><button class="btn sm pri" data-act="macNew" data-co="${c.id}">+ Aggiungi macchina</button></header>${macTable(L,true)}</section>`+h.slice(i)}}
-{const _c=clientDetail;clientDetail=function(c){const h=_c(c),L=S.machines.filter(m=>m.clientId===c.id),D=S.companies.find(x=>/defo/i.test(x.name||''));if(!L.length&&!D)return h;const i=h.lastIndexOf('</div>');
-  return h.slice(0,i)+`<section class="sec"><header><h3>Macchine intestatrici (${L.length})</h3><button class="btn sm" data-act="macNew" data-cl="${c.id}" data-co="${D?D.id:''}">+ Aggiungi macchina</button></header>${macTable(L,false)}</section>`+h.slice(i)}}
+/* macchine: elenco modelli, senza cliente */
+
+</script>
+<script>
+/* ---------- Gruppi frese (GA…) · macchine con cannotto · listino compatto e «a chi l'ho proposto/venduto» ---------- */
+const isGA=l=>/^GA/i.test(String(l&&l.code||''));
+/* macchine: modelli con tipo cannotto (Manuale / Rapido / altro), altezza e foto */
+const macCann=m=>[m.cannType&&m.cannType!=='Altro'?m.cannType:'',m.cannotto].filter(Boolean).join(' – ');
+const macLabel=m=>[[m.maker,m.model].filter(Boolean).join(' '),macCann(m)?'cannotto '+macCann(m):'',m.height?'h '+String(m.height).replace('.',',')+' mm':''].filter(Boolean).join(' · ');
+macFields=()=>[{k:'maker',label:'Produttore',lst:'macMaker'},{k:'model',label:'Modello'},{k:'cannType',label:'Tipo cannotto',type:'select',opts:[['Manuale','Manuale'],['Rapido','Rapido'],['Altro','Altro (scrivo io)']]},{k:'cannotto',label:'Cannotto: descrizione (o altro tipo)',ph:'es. Ø 27 universale / attacco rapido foro 25'},{k:'height',label:'Altezza cannotto (mm)',type:'number'},{k:'photo',label:'Foto',type:'image'},{k:'notes',label:'Note',type:'textarea',full:true}];
+async function macSave(old,o){const m={...(old||{}),...o,id:old?old.id:uid()};delete m.clientId;if(o.photo&&typeof o.photo!=='string'){try{const p=await storePhoto(o.photo);delete m.photo;delete m.photoId;Object.assign(m,p)}catch(e){toast('Foto non valida');delete m.photo}}else if(old){m.photo=old.photo;m.photoId=old.photoId;if(!m.photo)delete m.photo;if(!m.photoId)delete m.photoId}else delete m.photo;
+  if(!m.companyId)m.companyId=(S.companies.find(macIsDefo)||{}).id||'';await save('machines',m,true);render()}
+ACT.macNew=d=>{openForm('Nuova macchina (intestatrice)',macFields(),{cannType:'Manuale'},o=>macSave(null,{...o,companyId:d.co||(S.companies.find(macIsDefo)||{}).id||''}));macDl()};
+ACT.macEdit=d=>{const m=byId('machines',d.id);openForm('Modifica macchina',macFields(),{...m,cannType:m.cannType||'Altro',_img:photoSrc(m)},o=>macSave(m,o));macDl()};
+macTable=function(L){if(!L.length)return '<p class="muted">Nessuna macchina. Aggiungi le intestatrici con produttore, modello, tipo di cannotto, altezza e foto: le sceglierai sulle righe dei gruppi frese (codici GA…).</p>';
+  return `<div class="tw"><table class="plt"><thead><tr><th>Foto</th><th>Produttore</th><th>Modello</th><th>Tipo cannotto</th><th class="num">Altezza</th><th>Note</th><th></th></tr></thead><tbody>${L.slice().sort((a,b)=>String(a.maker||'').localeCompare(String(b.maker||''),'it')||String(a.model||'').localeCompare(String(b.model||''),'it')).map(m=>`<tr><td style="width:56px">${photoSrc(m)?`<img src="${photoSrc(m)}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px">`:''}</td><td><b>${esc(m.maker||'')}</b></td><td>${esc(m.model||'')}</td><td>${esc(macCann(m))}</td><td class="num">${m.height?esc(String(m.height).replace('.',','))+' mm':'—'}</td><td class="muted" style="white-space:pre-line">${esc(m.notes||'')}</td><td style="white-space:nowrap"><button class="btn sm" data-act="macEdit" data-id="${m.id}">Modifica</button> <button class="btn sm ghost" data-act="macDel" data-id="${m.id}" title="Elimina">×</button></td></tr>`).join('')}</tbody></table></div>`};
+{const _c=companyDetail;companyDetail=function(c){return _c(c).replace('Macchine intestatrici dei clienti (','Macchine intestatrici (')}}
+/* righe GA: descrizione modificabile + riga macchina/cannotto (scelta dall'elenco e modificabile) */
+{const _lr=lineRow;lineRow=function(q,l,i){let h=_lr(q,l,i);if(!isGA(l))return h;const b='<b>'+esc(l.name)+'</b>';if(!h.includes(b))return h;
+  const ms=S.machines.filter(m=>!q.companyId||!m.companyId||m.companyId===q.companyId);
+  const ed=`<input data-gan="${i}" value="${esc(l.name||'')}" title="Descrizione del gruppo: puoi modificarla" style="width:100%;min-width:200px;font-weight:600">
+   <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;align-items:center"><select data-gams="${i}" title="Scegli la macchina: compila modello e cannotto" style="max-width:220px;font-size:12.5px;padding:4px"><option value="">🛠 Macchina / cannotto…</option>${ms.map(m=>`<option value="${m.id}" ${l.macId===m.id?'selected':''}>${esc(macLabel(m))}</option>`).join('')}</select>
+   <input data-gam="${i}" value="${esc(l.mac||'')}" placeholder="Modello macchina e cannotto (scrivi o scegli)" style="flex:1;min-width:180px;font-size:12.5px;padding:4px 7px"></div>${ms.length?'':'<div class="muted" style="font-size:11.5px">Nessuna macchina in elenco: aggiungile nella scheda azienda → Macchine intestatrici.</div>'}`;
+  return h.replace(b,ed)}}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;const k=t.dataset.gan!=null?'name':t.dataset.gam!=null?'mac':'';if(!k)return;const q=Q();if(!q)return;const l=q.lines[+(t.dataset.gan??t.dataset.gam)];if(!l)return;l[k]=t.value;if(k==='mac')l.macId=l.macId&&t.value?l.macId:'';saveQ()});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.gams==null)return;const q=Q();if(!q)return;const l=q.lines[+t.dataset.gams];if(!l)return;const m=byId('machines',t.value);l.macId=m?m.id:'';l.mac=m?'Macchina: '+macLabel(m):'';save('quotes',q,true);render()});
+/* in stampa/PDF: riga macchina sotto la descrizione */
+{const _pt=paperTable;paperTable=function(q){const M=[];const q2={...q,lines:(q.lines||[]).map(l=>{const m=String(l.mac||'').trim();if(!m)return l;M.push(m);return {...l,name:(l.name||'')+'\u0002'+(M.length-1)+'\u0002'}})};
+  return _pt(q2).replace(/\u0002(\d+)\u0002/g,(x,k)=>`<div style="font-size:.92em;margin-top:.6mm">${esc(M[+k])}</div>`)}}
+/* aggiungendo un gruppo GA: sconto e netto del preventivo caricato (se il cliente non ha condizioni proprie) */
+{const _lc=lineCond;lineCond=function(q,code,qty){const c=_lc(q,code,qty);if(!c||!c.itemId||!/^GA/i.test(c.code||''))return c;const it=byId('items',c.itemId);
+  if(it&&it.impSc&&!num(c.sc1)&&!num(c.sc2)&&!c.pl&&c.note!=='Netto personalizzato'){c.sc1=it.impSc;c.sc2=it.impSc2||'';c.note='Sconto del '+(it.added||'preventivo caricato')}return c}}
+/* listino azienda: più compatto, data del prezzo, e cercando un articolo: a chi l'ho proposto o venduto */
+function itUse(c,i){const k=nrm(i.code),Q2=S.quotes.filter(q=>q.companyId===c.id&&(q.lines||[]).some(l=>l.itemId===i.id||(k&&nrm(l.code)===k))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const SL=S.sales.filter(s=>s.companyId===c.id&&k&&nrm(s.code)===k),byC={};SL.forEach(s=>{const x=byC[s.clientId]=byC[s.clientId]||{n:s.clientName,d:'',q:0,id:s.clientId};x.q+=num(s.qty);if(s.date>x.d)x.d=s.date});
+  const cl=q=>{const x=byId('clients',clientIdOf(q));return x?x.name:'(senza cliente)'};
+  const a=Q2.slice(0,8).map(q=>`<a href="#" data-act="openQuote" data-id="${q.id}">${isOrd(q)?'Ord.':'Prev.'} ${esc(q.number)} · ${esc(cl(q))} · ${fdate(q.date)}</a>`).join(' · ')+(Q2.length>8?' …':'');
+  const b=Object.values(byC).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,8).map(x=>`<a href="#" data-act="gotoClient" data-id="${x.id}">${esc((byId('clients',x.id)||{}).name||x.n)}</a> (${fmtQty(x.q)} pz, ultimo ${fdate(x.d)})`).join(' · ');
+  return (a?`<div style="font-size:12px;margin-top:3px">📝 <b>Proposto in:</b> ${a}</div>`:'')+(b?`<div style="font-size:12px;margin-top:2px">✔ <b>Venduto a:</b> ${b}</div>`:'')+(!a&&!b?'<div class="muted" style="font-size:12px;margin-top:3px">Mai proposto né venduto.</div>':'')}
+{const _c=companyDetail;companyDetail=function(c){let h=_c(c);const q=(ui.itemQ||'').trim();
+  S.items.filter(i=>i.companyId===c.id).forEach(i=>{const a=`<td><b>${esc(i.name)}</b><div class="muted">${esc(i.description)}</div></td>`;if(!h.includes(a))return;
+    const pa=i.priceAt||i.added?`<div style="font-size:11.5px;color:#b45309;margin-top:2px">💶 Prezzo caricato${i.priceAt?' il '+fdate(i.priceAt):''}${i.added?' · '+esc(i.added):''}</div>`:'';
+    h=h.replace(a,`<td><b>${esc(i.name)}</b>${i.description?`<div class="muted" title="${esc(i.description)}" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px">${esc(i.description)}</div>`:''}${pa}${q?itUse(c,i):''}</td>`)});
+  return h.replace('<div class="tw"><table><thead><tr><th>Foto</th><th>Codice</th>','<div class="tw" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="itl"><thead><tr><th>Foto</th><th>Codice</th>')
+    .replace('placeholder="Cerca codice o descrizione"','placeholder="Cerca codice o descrizione (vedi a chi l\'hai proposto/venduto)"')}}
+document.head.insertAdjacentHTML('beforeend','<style>table.itl thead th{position:sticky;top:0;background:var(--card,#fff);z-index:1}table.itl td{padding-top:5px;padding-bottom:5px}table.itl .thumb,table.itl img{max-width:42px;max-height:42px}</style>');
+/* modifica a mano del prezzo dell'articolo: nuova data */
+{const _s=saveItem;saveItem=async function(companyId,old,o){if(old&&num(o.price)!==num(old.price)){old={...old,priceAt:today(),added:'Modificato a mano'}}else if(!old){o={...o}}const r=await _s(companyId,old,o);if(!old){const it=S.items.slice().reverse().find(i=>i.companyId===companyId&&i.code===o.code);if(it&&!it.priceAt){it.priceAt=today();it.added='Inserito a mano';await save('items',it,true)}}return r}}
 
 </script>
 <script>init();</script>
