@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 06/12/2026 · 98'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 07/12/2026 · 101'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 06/12/2026 · 98</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 07/12/2026 · 101</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8935,6 +8935,171 @@ Object.assign(ACT,{
 {const _lr=lineRow;lineRow=function(q,l,i){const h=_lr(q,l,i),it=l.itemId&&byId('items',l.itemId);if(!it)return h;const s=compSummary(it,2);if(!s)return h;return h.replace(/<\/td>(\s*<td class="num">)/,s+'</td>$1')}}
 {const _e=ACT.editItem;ACT.editItem=d=>{_e(d);const it=byId('items',d.id),f=$('#theForm');if(!it||!f)return;const s=compSummary(it,10);
   const ft=f.querySelector('footer');(ft||f).insertAdjacentHTML(ft?'beforebegin':'beforeend',`<div class="fld" style="grid-column:1/-1"><span>Concorrenti</span>${s||'<div class="muted" style="font-size:12.5px">Nessun concorrente collegato.</div>'}<button type="button" class="btn sm" data-act="itComp" data-id="${it.id}" style="margin-top:6px;width:auto">🥊 Gestisci concorrenti</button></div>`)}}
+
+</script>
+<script>
+/* ---------- Concorrenti: scheda semplificata + inserimento rapido (cliente, modello, prezzo, data) che alimenta la tabella comparativa ---------- */
+function secDrop(h,re){let i;while((i=h.search(re))>=0){let d=0,k=i;const R=/<section\b|<\/section>/g;R.lastIndex=i;let m;while((m=R.exec(h))){if(m[0]==='</section>'){d--;if(d===0){k=m.index+10;break}}else d++}if(k===i)break;h=h.slice(0,i)+h.slice(k)}return h}
+const cqDocs=id=>S.cdocs.filter(d=>d.quick&&d.competitorId===id).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b._t||'').localeCompare(String(a._t||'')));
+function cqSection(c){const L=cqDocs(c.id),cls=S.clients.filter(x=>!x.competitor).sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  const models=[...new Set(S.cdocs.filter(d=>d.competitorId===c.id).flatMap(d=>(d.rows||[]).map(r=>r.desc)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  const cl=d=>{const x=d.clientId&&byId('clients',d.clientId);return x?x.name:(d.clientName||'')},r0=d=>(d.rows||[])[0]||{};
+  return `<section class="sec" id="cqSec"><header><h3>⚡ Inserimento rapido prezzi (${L.length})</h3><div class="acts" style="margin:0"><input id="cqQ" placeholder="🔎 Cerca cliente o modello" style="min-width:200px"><button class="btn sm" data-act="cqXls" data-id="${c.id}">⬇ Esporta Excel</button></div></header>
+  <div style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr auto;gap:8px;align-items:end">
+   <label class="fld"><span>Cliente</span><input id="cqC" list="cqCl" placeholder="Scegli o scrivi" autocomplete="off"><datalist id="cqCl">${cls.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist></label>
+   <label class="fld"><span>Modello / articolo</span><input id="cqM" list="cqMl" placeholder="es. Gruppo frese AT72" autocomplete="off"><datalist id="cqMl">${models.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+   <label class="fld"><span>Prezzo €</span><input id="cqP" inputmode="decimal" placeholder="0,00"></label>
+   <label class="fld"><span>Data</span><input id="cqD" type="date" value="${today()}"></label>
+   <button class="btn pri" data-act="cqAdd" data-id="${c.id}" style="margin-bottom:2px">+ Aggiungi</button></div>
+  <p class="muted" style="font-size:12px;margin:4px 0 8px">Invio sull'ultimo campo aggiunge la riga. Ogni prezzo inserito entra subito nella <b>Tabella comparativa prezzi</b> qui sotto (minimo, massimo, medio e confronto con il tuo articolo collegato).</p>
+  ${L.length?`<div class="tw" style="max-height:48vh;overflow:auto"><table class="plt" id="cqT"><thead><tr><th>Data</th><th>Cliente</th><th>Modello</th><th class="num">Prezzo</th><th></th></tr></thead><tbody>${L.map(d=>`<tr data-cqs="${esc((cl(d)+' '+(r0(d).desc||'')+' '+(r0(d).code||'')).toLowerCase())}"><td>${fdate(d.date)}</td><td>${esc(cl(d))}</td><td><b>${esc(r0(d).desc||'')}</b>${r0(d).code?' <span class="muted mono">'+esc(r0(d).code)+'</span>':''}</td><td class="num"><b>${eurp(num(r0(d).price))}</b></td><td style="white-space:nowrap"><button class="btn sm" data-act="cdOpen" data-id="${d.id}">Modifica</button> <button class="btn sm ghost" data-act="cqDel" data-id="${d.id}" title="Elimina">×</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nessun prezzo inserito.</p>'}</section>`}
+{const _c=clientDetail;clientDetail=function(c){let h=_c(c);if(!c.competitor)return h;
+  h=secDrop(h,/<section class="sec"><header><h3>(?:Aziende trattate|Preventivi|Ordini|Riepilogo preventivi|Riepilogo ordini|Listini prezzi|Condizioni riservate)/);
+  cqDocs(c.id).forEach(d=>{h=h.replace(new RegExp('<button class="row" data-act="cdOpen" data-id="'+d.id+'">[\\s\\S]*?</button>'),'')});
+  h=secDrop(h,/<section class="sec"><header><h3>Invio listini ufficiali/);const a0=h.indexOf('<section class="sec"><header><h3>Anagrafica');if(a0>=0){const e=secDrop(h.slice(a0),/^<section/);const k=h.length-e.length;return h.slice(0,k)+cqSection(c)+h.slice(k)}
+  const i=h.lastIndexOf('</div>');return h.slice(0,i)+cqSection(c)+h.slice(i)}}
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='cqQ')return;const q=t.value.trim().toLowerCase();document.querySelectorAll('#cqT tbody tr').forEach(r=>{r.style.display=!q||q.split(/\s+/).every(w=>r.dataset.cqs.includes(w))?'':'none'})});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t&&['cqC','cqM','cqP','cqD'].includes(t.id)){e.preventDefault();const b=$('[data-act="cqAdd"]');if(t.id==='cqP'||t.id==='cqD'){b&&b.click()}else{const nx={cqC:'cqM',cqM:'cqP'}[t.id];$('#'+nx).focus()}}});
+Object.assign(ACT,{
+  cqAdd:async d=>{const cn=$('#cqC').value.trim(),m=$('#cqM').value.trim(),p=num($('#cqP').value),dt=$('#cqD').value||today();
+    if(!m){toast('Scrivi il modello');$('#cqM').focus();return}if(!(p>0)){toast('Scrivi il prezzo');$('#cqP').focus();return}
+    const cl=S.clients.find(x=>!x.competitor&&mzN(x.name)===mzN(cn));
+    await save('cdocs',{id:uid(),competitorId:d.id,type:'Rilevazione rapida',quick:true,no:'',date:dt,clientId:cl?cl.id:'',clientName:cl?'':cn,files:[],rows:[{code:'',desc:m,um:'',qty:1,price:p}]},true);
+    ui.cqLast={c:cn,d:dt};render();const c2=$('#cqC'),d2=$('#cqD');if(c2)c2.value=ui.cqLast.c;if(d2)d2.value=ui.cqLast.d;const mm=$('#cqM');if(mm)mm.focus();toast('Prezzo aggiunto: '+m+' '+eurp(p))},
+  cqDel:d=>{const x=byId('cdocs',d.id);confirmBox('Eliminare questa rilevazione?',async()=>{await remove('cdocs',x.id,true);render()})},
+  cqXls:async d=>{const c=byId('clients',d.id),q=(($('#cqQ')||{}).value||'').trim().toLowerCase();
+    const rows=cqDocs(d.id).map(x=>{const r=(x.rows||[])[0]||{},cl=x.clientId&&byId('clients',x.clientId);return {'Data':fdate(x.date),'Cliente':cl?cl.name:(x.clientName||''),'Modello':r.desc||'','Codice':r.code||'','Prezzo':num(r.price)}}).filter(r=>!q||q.split(/\s+/).every(w=>(r.Cliente+' '+r.Modello+' '+r.Codice).toLowerCase().includes(w)));
+    if(!rows.length){toast('Niente da esportare');return}
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Prezzi');
+    const A=cdArticles(d.id).map(a=>({'Modello':a.desc,'Codice':a.code,'Prezzo min':r2(a.min),'Prezzo max':r2(a.max),'Medio':r2(a.sum/a.n),'Rilevazioni':a.n,'Ultima data':fdate(a.last),'Ultimo prezzo':r2(a.lastP)}));if(A.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(A),'Riepilogo');
+    await DL.save({filename:'Prezzi_'+String(c.name).replace(/[^\w]+/g,'_')+'_'+today()+'.xlsx',data:new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))})}});
+
+</script>
+<script>
+/* ---------- Nuovo cliente / azienda / concorrente: carica i dati dal sito internet ---------- */
+const NW={};
+function nwBox(){const f=$('#theForm');if(!f||f.querySelector('#nwU'))return;const h=f.querySelector('header');
+  const box=`<div id="nwBox" style="grid-column:1/-1;border:1px solid #9cc3ff;background:#f2f7ff;border-radius:10px;padding:10px 12px;margin-bottom:10px">
+   <div style="font-weight:700;margin-bottom:6px">🌐 Ricerca internet o incolla l'indirizzo del sito</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="nwU" placeholder="https://www.sito-azienda.it  oppure il nome da cercare" style="flex:1;min-width:240px" autocomplete="off">
+   <button type="button" class="btn pri" data-act="nwRead">Carica dati</button><button type="button" class="btn" data-act="nwSearch">🔎 Cerca su Internet</button></div>
+   <div id="nwS" class="muted" style="font-size:12.5px;margin-top:6px">Incollo il link e compilo da solo ragione sociale, P.IVA, indirizzo, CAP, città, provincia, telefono, email, PEC, sito e logo (se li trovo). Poi controlli e premi Salva.</div><div id="nwL" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"></div></div>`;
+  if(h)h.insertAdjacentHTML('afterend',box);else f.insertAdjacentHTML('afterbegin',box);setTimeout(()=>{const u=$('#nwU');if(u)u.focus()},50)}
+const nwIsUrl=s=>/^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(s.trim())&&!/\s/.test(s.trim());
+async function nwRead(){const u0=(($('#nwU')||{}).value||'').trim(),st=$('#nwS');if(!u0){toast('Incolla l\'indirizzo del sito o scrivi il nome');return}
+  if(!nwIsUrl(u0)){ACT.nwSearch();return}
+  const url=/^https?:\/\//i.test(u0)?u0:'https://'+u0;st.innerHTML='⏳ Leggo il sito…';let R;
+  try{R=webParse(await webGet(url),url)}catch(e){st.innerHTML=`<span style="color:var(--bad)">Non riesco a leggere il sito (${esc(e.message||'errore')}). Prova con la pagina «Contatti» o «Chi siamo» del sito, oppure compila a mano.</span>`;return}
+  /* se mancano P.IVA o indirizzo provo le pagine contatti / chi siamo */
+  if(!R.vat||!R.address){for(const p of ['contatti','contacts','chi-siamo','azienda','about','contattaci','dove-siamo']){if(R.vat&&R.address)break;
+    try{const u2=new URL(p,url.replace(/\/?$/,'/')).href,R2=webParse(await webGet(u2),u2);Object.keys(R2).forEach(k=>{if(k==='logos')R.logos=[...new Set([...(R.logos||[]),...(R2.logos||[])])];else if(k!=='name'&&k!=='src'&&!R[k])R[k]=R2[k]})}catch(e){}}}
+  const set=(k,v)=>{const el=$('#f_'+k);if(!el||v==null||v==='')return 0;if(String(el.value||'').trim()&&k!=='web')return 0;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.style.background='#eaf7ee';return 1};
+  let n=0;const host=(()=>{try{return new URL(url).hostname.replace(/^www\./,'')}catch(e){return ''}})();
+  n+=set('name',R.name);n+=set('vat',R.vat?String(R.vat):'');n+=set('address',R.address);n+=set('zip',R.zip);n+=set('city',R.city);n+=set('prov',R.prov?String(R.prov).toUpperCase():'');
+  n+=set('phone',R.phone);n+=set('email',R.email);n+=set('pec',R.pec);n+=set('web',R.web&&!/facebook/i.test(R.web)?R.web:host);
+  let vt='';if(R.vat&&typeof pivaCheck==='function'){const ck=pivaCheck(R.vat);vt=` · P.IVA: <span style="color:${pivaCol[ck.st]||''}">${esc(ck.msg)}</span>`}
+  const miss=[['vat','P.IVA'],['address','indirizzo'],['phone','telefono'],['email','email']].filter(([k])=>!R[k]).map(x=>x[1]);
+  st.innerHTML=`${n?'✅ Compilati '+n+' campi (in verde): controllali e premi Salva.':'Nel sito non ho trovato dati utili.'}${vt}${miss.length?'<br>Non trovati: '+miss.join(', ')+'. Puoi cercarli con «🔎 Cerca su Internet» o compilarli a mano.':''}${R.stato?'<br>Stato attività: <b>'+esc(R.stato)+'</b>':''}`;
+  /* logo */
+  const L=(R.logos||[]).slice(0,6),lb=$('#nwL'),inp=$('#f_logo');if(!lb||!L.length||!inp)return;lb.innerHTML='<span class="muted" style="font-size:12px;width:100%">Logo trovato: clicca quello giusto (il primo è già scelto).</span>';NW.blobs={};let first=true;
+  for(let i=0;i<L.length;i++){try{const b=await webGet(L[i],'blob');if(!/^image\//.test(b.type)&&b.size<200)continue;if(b.size<300)continue;NW.blobs[i]=b;const u=URL.createObjectURL(b);
+    lb.insertAdjacentHTML('beforeend',`<button type="button" data-nwlogo="${i}" style="border:2px solid ${first?'#1d5fbf':'var(--line)'};border-radius:8px;background:#fff;padding:4px;width:96px;height:64px;cursor:pointer"><img src="${u}" alt="" style="max-width:86px;max-height:54px;object-fit:contain"></button>`);
+    if(first){first=false;nwLogo(i)}}catch(e){}}
+  if(first)lb.innerHTML=''}
+function nwLogo(i){const b=NW.blobs&&NW.blobs[i],inp=$('#f_logo');if(!b||!inp)return;const f=new File([b],'logo.'+((b.type.split('/')[1]||'png').replace('svg+xml','svg')),{type:b.type||'image/png'});
+  try{const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files}catch(e){}if(typeof imgSet==='function')imgSet(inp,f);else inp._file=f;
+  document.querySelectorAll('[data-nwlogo]').forEach(x=>x.style.borderColor=+x.dataset.nwlogo===+i?'#1d5fbf':'var(--line)')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nwlogo]');if(b){e.preventDefault();nwLogo(+b.dataset.nwlogo)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='nwU'){e.preventDefault();nwRead()}});
+document.addEventListener('paste',e=>{if(e.target&&e.target.id==='nwU')setTimeout(()=>{const v=e.target.value.trim();if(nwIsUrl(v))nwRead()},30)});
+Object.assign(ACT,{nwRead:()=>nwRead(),nwSearch:()=>{const v=(($('#nwU')||{}).value||'').trim()||(($('#f_name')||{}).value||'').trim();if(!v){toast('Scrivi il nome da cercare');return}
+  window.open('https://www.google.com/search?q='+encodeURIComponent(v+' sito ufficiale partita iva'),'_blank','noopener');const st=$('#nwS');if(st)st.innerHTML='Si è aperta la ricerca: copia l\'indirizzo del sito giusto e <b>incollalo qui sopra</b> (lo leggo da solo).'}});
+{const _n=ACT.newClient;ACT.newClient=d=>{_n(d);nwBox();if(ui.comp){const h=$('#theForm header h3');if(h)h.textContent='Nuovo concorrente'}}}
+{const _n=ACT.newCompany;ACT.newCompany=d=>{_n(d);nwBox()}}
+/* ---------- Concorrenti: cosa fa e di quali mie aziende è concorrente ---------- */
+function ccSection(c){const cos=S.companies.filter(x=>!x.inactive&&!coNotRep(x)).sort((a,b)=>a.name.localeCompare(b.name,'it')),sel=new Set(c.compOf||[]);
+  return `<section class="sec" id="ccSec"><header><h3>🎯 Cosa fa e di chi è concorrente</h3><button class="btn sm" data-act="ccEdit" data-id="${c.id}">Modifica</button></header>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div><div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.04em">Cosa produce / vende</div><div style="white-space:pre-line;margin-top:4px">${c.compWhat?esc(c.compWhat):'<span class="muted">Non indicato: es. «Produttore di meccanismi persiana e accessori in plastica».</span>'}</div></div>
+    <div><div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.04em">Concorrente di (aziende che rappresento)</div><div class="chips" style="margin-top:4px">${[...sel].map(id=>byId('companies',id)).filter(Boolean).map(x=>`<span class="chip" style="background:#fde8e8;color:#9b1c1c">${esc(x.name)}</span>`).join('')||'<span class="muted">Nessuna azienda selezionata.</span>'}</div></div></div></section>`}
+function ccModal(c){const cos=S.companies.filter(x=>!x.inactive&&!coNotRep(x)).sort((a,b)=>a.name.localeCompare(b.name,'it')),sel=new Set(c.compOf||[]);
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(760px,calc(100% - 24px))"><header><h3>🎯 ${esc(c.name)} · cosa fa e di chi è concorrente</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <label class="fld"><span>Cosa produce / vende</span><textarea id="ccW" rows="3" placeholder="es. Produttore di meccanismi persiana e accessori in plastica">${esc(c.compWhat||'')}</textarea></label>
+   <div class="fld"><span>È concorrente di (aziende che rappresento)</span><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:4px">${cos.map(x=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ccco="${x.id}" ${sel.has(x.id)?'checked':''} style="width:18px;height:18px">${esc(x.name)}</label>`).join('')}</div></div>
+   <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" data-act="ccSave" data-id="${c.id}">Salva</button></footer></div>`}
+Object.assign(ACT,{ccEdit:d=>ccModal(byId('clients',d.id)),ccSave:async d=>{const c=byId('clients',d.id);const of=[...document.querySelectorAll('[data-ccco]:checked')].map(x=>x.dataset.ccco);
+  await save('clients',{...c,compWhat:$('#ccW').value.trim(),compOf:of},true);closeModal();render();toast('Salvato')}});
+{const _c=clientDetail;clientDetail=function(c){const h=_c(c);if(!c.competitor)return h;const k=h.indexOf('<section class="sec"><header><h3>Settori');
+  if(k<0){const i=h.indexOf('<section class="sec" id="cqSec"');return i>=0?h.slice(0,i)+ccSection(c)+h.slice(i):h}
+  const rest=secDrop(h.slice(k),/^<section/),e=h.length-rest.length;
+  return h.slice(0,k)+'<div class="ccRow" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:start">'+h.slice(k,e)+ccSection(c)+'</div>'+h.slice(e)}}
+document.head.insertAdjacentHTML('beforeend','<style>.ccRow>.sec{margin:0 0 14px}@media(max-width:820px){.ccRow{grid-template-columns:1fr!important}}</style>');
+/* nella scheda azienda: i suoi concorrenti */
+{const _c=companyDetail;companyDetail=function(c){const h=_c(c),L=S.clients.filter(x=>x.competitor&&(x.compOf||[]).includes(c.id)).sort((a,b)=>a.name.localeCompare(b.name,'it'));if(!L.length)return h;const i=h.lastIndexOf('</div>');
+  return h.slice(0,i)+`<section class="sec"><header><h3>🎯 Concorrenti (${L.length})</h3></header><div class="list">${L.map(x=>`<button class="row" data-act="gotoComp" data-id="${x.id}"><div class="r2"><b>${esc(x.name)}</b><span class="muted">${esc(x.compWhat||'')}</span></div></button>`).join('')}</div></section>`+h.slice(i)}}
+
+ACT.gotoComp=d=>{ui.view='clienti';ui.comp=true;ui.sel=d.id;ui.q='';render()};
+
+</script>
+<script>
+/* ---------- Invio: A = referenti dell'azienda, CC = cliente (ordini); scelta libera per ciascun indirizzo ---------- */
+function coMails(co){const out=[],seen=new Set(),add=(a,l)=>{a=String(a||'').trim();if(!a.includes('@')||seen.has(a.toLowerCase()))return;seen.add(a.toLowerCase());out.push({addr:a,label:l})};
+  if(!co)return out;(co.contacts||[]).forEach(k=>{add(k.email,[k.name,k.role].filter(Boolean).join(' · ')||'Referente');add(k.emailPers,(k.name||'Referente')+' (personale)')});add(co.email,'Email azienda');return out}
+const shRole=k=>/ordin|commerc|vendit|back|ufficio|sales|order/i.test(String(k||''));
+function shRcInit(q){const co=byId('companies',q.companyId),cm=coMails(co),{mails}=shContacts(q);
+  if(isOrd(q)){const pick=(co&&(co.contacts||[]).filter(k=>k.email&&shRole(k.role)).map(k=>k.email))||[];SH.sel=pick.length?pick:cm.slice(0,1).map(m=>m.addr);SH.cc=mails.slice(0,1).map(m=>m.addr)}
+  else{SH.sel=mails.slice(0,1).map(m=>m.addr);SH.cc=[]}SH.ccx='';SH.rc=q.id}
+function shRcRow(m,grp){const v=SH.sel.includes(m.addr)?'to':(SH.cc||[]).includes(m.addr)?'cc':'';
+  return `<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><select data-shr="${esc(m.addr)}" style="width:72px;padding:3px;font-weight:700;${v==='to'?'border-color:#0b6b66;color:#0b6b66':v==='cc'?'border-color:#7c3aed;color:#7c3aed':''}"><option value="" ${!v?'selected':''}>—</option><option value="to" ${v==='to'?'selected':''}>A</option><option value="cc" ${v==='cc'?'selected':''}>CC</option></select><span><b>${esc(m.addr)}</b> <span class="muted">${esc(m.label)}</span></span></div>`}
+{const _sm=shModal;shModal=function(){const q=Q();if(!q)return _sm();const fresh=SH.qid!==q.id;_sm();if(fresh||SH.rc!==q.id){shRcInit(q);_sm()}
+  const m=$('#modal'),blk=m&&[...m.querySelectorAll('b')].find(b=>b.textContent==='Email a');if(!blk)return;const box=blk.parentElement,co=byId('companies',q.companyId),cm=coMails(co),{mails,c}=shContacts(q);
+  const ex=box.querySelector('[data-shx="extra"]'),exL=ex&&ex.closest('label');const keep=[...box.querySelectorAll('label.fld')].map(x=>x.outerHTML).join('');
+  box.innerHTML=`<b>Destinatari email</b> <span class="muted" style="font-size:12px">— per ogni indirizzo scegli <b style="color:#0b6b66">A</b>, <b style="color:#7c3aed">CC</b> o niente</span>
+   <div style="margin-top:6px;font-size:12.5px;font-weight:700;color:var(--muted)">🏢 ${esc(co?co.name:'Azienda')} – referenti</div>${cm.length?cm.map(x=>shRcRow(x)).join(''):'<p class="muted" style="margin:2px 0">Nessuna email nei referenti dell\'azienda: aggiungila nella scheda azienda.</p>'}
+   <div style="margin-top:6px;font-size:12.5px;font-weight:700;color:var(--muted)">👤 ${esc(c?c.name:'Cliente')}</div>${mails.length?mails.filter(x=>!cm.some(y=>y.addr===x.addr)).map(x=>shRcRow(x)).join(''):'<p class="muted" style="margin:2px 0">Nessuna email salvata per il cliente.</p>'}
+   ${keep.replace('<span>Altri indirizzi (separati da virgola)</span>','<span>Altri indirizzi in A (separati da virgola)</span>')}<label class="fld"><span>Altri indirizzi in CC</span><input data-shx="ccx" value="${esc(SH.ccx||'')}" placeholder="nome@cliente.it"></label>
+   ${isOrd(q)?'<p class="muted" style="font-size:12px;margin:0">Ordine: di norma <b>A</b> = referente in azienda, <b>CC</b> = cliente.</p>':''}`}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.shr==null)return;const a=t.dataset.shr;SH.sel=(SH.sel||[]).filter(x=>x!==a);SH.cc=(SH.cc||[]).filter(x=>x!==a);if(t.value==='to')SH.sel.push(a);else if(t.value==='cc')SH.cc.push(a);
+  t.style.borderColor=t.value==='to'?'#0b6b66':t.value==='cc'?'#7c3aed':'';t.style.color=t.style.borderColor});
+const shCcList=()=>[...new Set([...(SH.cc||[]),...String(SH.ccx||'').split(/[,;\s]+/).filter(x=>x.includes('@'))])].filter(x=>!(SH.sel||[]).includes(x));
+{const _u=shEmailUrl;shEmailUrl=function(){const u=_u();if(!u)return u;const cc=shCcList();return cc.length?u.replace('?subject=','?cc='+cc.map(encodeURIComponent).join(',').replace(/%40/g,'@')+'&subject='):u}}
+let _mailCc=null;
+{const _e=emlFile;emlFile=async function(o){const f=await _e(o);if(!_mailCc||!_mailCc.length)return f;const t=await f.text();return new File([t.replace(/^To: ([^\r\n]*)/,'To: $1\r\nCc: '+_mailCc.join(', '))],f.name,{type:'message/rfc822'})}}
+{const _o=outlookSend;outlookSend=async function(o){if(isMob()&&_mailCc&&_mailCc.length){try{await navigator.clipboard.writeText('A: '+(o.to||[]).join(', ')+'\nCC: '+_mailCc.join(', '))}catch(e){}toast('A e CC copiati: incollali in Outlook')}return _o(o)}}
+{const _s=ACT.shOutlook;ACT.shOutlook=async d=>{_mailCc=shCcList();try{return await _s(d)}finally{_mailCc=null}}}
+/* ---------- Firma email: nome, cellulare, mio logo + logo azienda, recapiti, «Think before printing» (per tutte le aziende) ---------- */
+async function sigEcoImg(){const me=ME();if(me.sigEco==='no')return null;
+  if(me.sigImgId||me.sigImg){const r=await mailImg({logoId:me.sigImgId,logo:me.sigImg},'sigFoot@pa');if(r)return r}
+  const c=document.createElement('canvas'),W=300,H=64;c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const leaf=(cx,cy,r,a)=>{x.save();x.translate(cx,cy);x.rotate(a);x.beginPath();x.ellipse(0,0,r*0.45,r,0,0,Math.PI*2);x.fillStyle='#e9f6d8';x.fill();x.strokeStyle='#7cb342';x.lineWidth=1.4;x.stroke();x.beginPath();x.moveTo(0,-r);x.lineTo(0,r);x.stroke();x.restore()};
+  x.strokeStyle='#7cb342';x.lineWidth=1.6;x.beginPath();x.moveTo(22,58);x.lineTo(22,22);x.moveTo(44,58);x.lineTo(44,14);x.stroke();
+  leaf(14,26,9,-0.7);leaf(30,20,9,0.7);leaf(36,14,10,-0.6);leaf(54,10,10,0.6);leaf(38,36,8,-0.8);leaf(52,32,8,0.8);
+  x.fillStyle='#7cb342';x.font='italic 22px "Segoe Print","Comic Sans MS",cursive';x.fillText('Think before printing',72,44);
+  const d=c.toDataURL('image/png').split(',')[1],bin=atob(d),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return {cid:'sigFoot@pa',mime:'image/png',bytes:b}}
+mailSigHtml=async function(coId,body){const co=(coId&&byId('companies',coId))||null,me=ME()||{},imgs=[];
+  const lc=await mailImg(co,'logoAzienda@pa');if(lc)imgs.push(lc);const lm=await mailImg(me,'logoMio@pa');if(lm)imgs.push(lm);const eco=await sigEcoImg();if(eco)imgs.push(eco);
+  let t=String(body||'').replace(/\s+$/,'');[me.person,me.name].filter(Boolean).forEach(nm=>{nm=String(nm).trim();if(nm&&t.endsWith(nm))t=t.slice(0,-nm.length).replace(/\s+$/,'')});
+  const F="font-family:'Copperplate Gothic Bold','Copperplate Gothic Light',Copperplate,'Times New Roman',serif;font-variant:small-caps;";
+  const person=me.person||me.name||'',tel=me.mobile||me.phone||'',city=[me.zip,me.city].filter(Boolean).join(' ')+(me.prov?' - '+me.prov:'');
+  const rows=[me.address,city,me.fax?'Fax. '+me.fax:'',me.phone&&me.mobile&&me.phone!==me.mobile?'Tel. '+me.phone:'',me.email?`E-mail: <a href="mailto:${esc(me.email)}" style="color:#333;font-style:italic">${esc(me.email)}</a>`:'',me.skype?'Skype: '+esc(me.skype):'',me.web?`<a href="https://${esc(String(me.web).replace(/^https?:\/\//,''))}" style="color:#333">${esc(String(me.web).replace(/^https?:\/\//,''))}</a>`:''].filter(Boolean).map(x=>/<a /.test(x)?x:esc(x));
+  const html=`<!doctype html><html><head><meta charset="utf-8"></head><body style="font-family:Calibri,Arial,sans-serif;font-size:14px;color:#222">
+<div>${mH(t)}</div><br>
+<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">
+<tr><td colspan="2" style="${F}font-weight:bold;font-size:17px;color:#222;padding:0">${esc(person)}</td></tr>
+${tel?`<tr><td colspan="2" style="${F}font-weight:bold;font-size:16px;color:#222;padding:2px 0 6px">${esc(tel)}</td></tr>`:''}
+${lm||lc?`<tr>${lm?`<td style="padding:4px 22px 6px 0;vertical-align:middle"><img src="cid:logoMio@pa" alt="${esc(me.name||'')}" height="80" style="max-height:80px;max-width:110px"></td>`:''}${lc?`<td style="padding:4px 0 6px;vertical-align:middle"><img src="cid:logoAzienda@pa" alt="${esc(co.name)}" height="70" style="max-height:70px;max-width:300px"></td>`:''}</tr>`:''}
+${rows.length?`<tr><td colspan="2" style="${F}font-size:11.5px;color:#333;line-height:1.35;padding:0">${rows.join('<br>')}</td></tr>`:''}
+${eco?`<tr><td colspan="2" style="padding-top:10px"><img src="cid:sigFoot@pa" alt="Think before printing" width="300" style="width:300px;max-width:300px"></td></tr>`:''}
+</table></body></html>`;
+  return {html,imgs}};
+const SIG_F=[{k:'person',label:'Nome e cognome'},{k:'mobile',label:'Cellulare',type:'tel'},{k:'fax',label:'Fax'},{k:'skype',label:'Skype'},
+  {k:'sigEco',label:'Immagine in fondo («Think before printing»)',type:'select',opts:[['','Sì'],['no','No']]},{k:'sigImg',label:'La tua immagine di fondo firma (facoltativa: sostituisce quella automatica)',type:'image',full:true}];
+ACT.sigEdit=()=>{const me=ME();openForm('Firma email (uguale per tutte le aziende)',SIG_F,{...me,sigImg:undefined,_img:me.sigImgId?blobSrc(me.sigImgId):(me.sigImg||'')},async o=>{const d={...me,id:'me',person:o.person,mobile:o.mobile,fax:o.fax,skype:o.skype,sigEco:o.sigEco};
+  if(o.sigImg&&typeof o.sigImg!=='string'){try{const p=await storePhoto(o.sigImg);delete d.sigImg;delete d.sigImgId;if(p.photoId)d.sigImgId=p.photoId;else d.sigImg=p.photo}catch(e){toast('Immagine non valida')}}
+  await save('settings',d);toast('Firma salvata');const c=S.companies[0];if(ui.view==='aziende'&&ui.sel)ACT.sigPrev({id:ui.sel})},
+  'Indirizzo, CAP, città, email e telefono fisso sono quelli di «La mia azienda». Il primo logo è il tuo (La mia azienda), il secondo è quello dell\'azienda per cui scrivi.')};
+{const _p=ACT.sigPrev;ACT.sigPrev=async d=>{await _p(d);const m=$('#modal');if(!m)return;const p=m.querySelector('p.muted');if(p)p.textContent='La firma è uguale per tutte le aziende: cambia solo il secondo logo. Nome, cellulare, fax, Skype e immagine finale li modifichi con «Modifica firma»; indirizzo, email e il tuo logo da «La mia azienda».';
+  const f=m.querySelector('footer');if(f)f.insertAdjacentHTML('afterbegin','<button class="btn pri" data-act="sigEdit">✏️ Modifica firma</button><button class="btn" data-act="editMe">La mia azienda</button>');const fr=m.querySelector('iframe');if(fr)fr.style.height='440px'}}
 
 </script>
 <script>init();</script>
