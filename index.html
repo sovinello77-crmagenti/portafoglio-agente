@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 07/12/2026 · 101'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 07/12/2026 · 103'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 07/12/2026 · 101</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 07/12/2026 · 103</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -9046,7 +9046,7 @@ ACT.gotoComp=d=>{ui.view='clienti';ui.comp=true;ui.sel=d.id;ui.q='';render()};
 function coMails(co){const out=[],seen=new Set(),add=(a,l)=>{a=String(a||'').trim();if(!a.includes('@')||seen.has(a.toLowerCase()))return;seen.add(a.toLowerCase());out.push({addr:a,label:l})};
   if(!co)return out;(co.contacts||[]).forEach(k=>{add(k.email,[k.name,k.role].filter(Boolean).join(' · ')||'Referente');add(k.emailPers,(k.name||'Referente')+' (personale)')});add(co.email,'Email azienda');return out}
 const shRole=k=>/ordin|commerc|vendit|back|ufficio|sales|order/i.test(String(k||''));
-function shRcInit(q){const co=byId('companies',q.companyId),cm=coMails(co),{mails}=shContacts(q);
+var shRcInit=function(q){const co=byId('companies',q.companyId),cm=coMails(co),{mails}=shContacts(q);
   if(isOrd(q)){const pick=(co&&(co.contacts||[]).filter(k=>k.email&&shRole(k.role)).map(k=>k.email))||[];SH.sel=pick.length?pick:cm.slice(0,1).map(m=>m.addr);SH.cc=mails.slice(0,1).map(m=>m.addr)}
   else{SH.sel=mails.slice(0,1).map(m=>m.addr);SH.cc=[]}SH.ccx='';SH.rc=q.id}
 function shRcRow(m,grp){const v=SH.sel.includes(m.addr)?'to':(SH.cc||[]).includes(m.addr)?'cc':'';
@@ -9100,6 +9100,91 @@ ACT.sigEdit=()=>{const me=ME();openForm('Firma email (uguale per tutte le aziend
   'Indirizzo, CAP, città, email e telefono fisso sono quelli di «La mia azienda». Il primo logo è il tuo (La mia azienda), il secondo è quello dell\'azienda per cui scrivi.')};
 {const _p=ACT.sigPrev;ACT.sigPrev=async d=>{await _p(d);const m=$('#modal');if(!m)return;const p=m.querySelector('p.muted');if(p)p.textContent='La firma è uguale per tutte le aziende: cambia solo il secondo logo. Nome, cellulare, fax, Skype e immagine finale li modifichi con «Modifica firma»; indirizzo, email e il tuo logo da «La mia azienda».';
   const f=m.querySelector('footer');if(f)f.insertAdjacentHTML('afterbegin','<button class="btn pri" data-act="sigEdit">✏️ Modifica firma</button><button class="btn" data-act="editMe">La mia azienda</button>');const fr=m.querySelector('iframe');if(fr)fr.style.height='440px'}}
+
+</script>
+<script>
+/* ---------- Email per le comunicazioni: in anagrafica segni quali indirizzi usi (commerciale / tecnica / amministrativa);
+             nell'invio: due colonne (azienda | cliente), solo gli indirizzi segnati, pulsanti A e CC ---------- */
+const MU=[['com','💼','Commerciale'],['tec','🔧','Tecnica'],['amm','🧾','Amministrativa']];
+const muKey=a=>String(a||'').trim().toLowerCase();
+const muOf=(r,a)=>((r&&r.mailUse)||{})[muKey(a)]||[];
+const muAny=r=>Object.values((r&&r.mailUse)||{}).some(x=>x&&x.length);
+const partyMails=(kind,r)=>!r?[]:kind==='co'?coMails(r):clMails(r);
+function muSection(kind,r){const L=partyMails(kind,r);if(!L.length)return '';
+  return `<section class="sec" id="muSec"><header><h3>📧 Email per le comunicazioni</h3></header>
+   <p class="muted" style="margin:0 0 8px;font-size:12.5px">Segna gli indirizzi che usi davvero e per cosa. Nell'invio di preventivi e ordini compaiono solo questi (gli altri restano nascosti).</p>
+   <div style="display:flex;flex-direction:column;gap:6px">${L.map(m=>{const u=muOf(r,m.addr);return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:8px;${u.length?'':'opacity:.6'}">
+    <div style="flex:1;min-width:200px"><b>${esc(m.addr)}</b> <span class="muted" style="font-size:12.5px">${esc(m.label)}</span></div>
+    ${MU.map(([k,ic,l])=>`<button class="btn sm${u.includes(k)?' pri':''}" data-act="muTog" data-kind="${kind}" data-id="${r.id}" data-a="${esc(m.addr)}" data-t="${k}" title="Usa per comunicazioni ${l.toLowerCase()}">${ic} ${l}</button>`).join('')}</div>`}).join('')}</div></section>`}
+ACT.muTog=async d=>{const col=d.kind==='co'?'companies':'clients',r=byId(col,d.id);if(!r)return;const mu={...(r.mailUse||{})},k=muKey(d.a),s=new Set(mu[k]||[]);s.has(d.t)?s.delete(d.t):s.add(d.t);mu[k]=[...s];if(!mu[k].length)delete mu[k];await save(col,{...r,mailUse:mu},true);render()};
+const muIns=(h,sec)=>{if(!sec)return h;const k=h.indexOf('<section class="sec"><header><h3>Contatti di riferimento');if(k>=0)return h.slice(0,k)+sec+h.slice(k);const i=h.lastIndexOf('</div>');return h.slice(0,i)+sec+h.slice(i)};
+{const _c=clientDetail;clientDetail=function(c){const h=_c(c);return c.competitor?h:muIns(h,muSection('cl',c))}}
+{const _c=companyDetail;companyDetail=function(c){return muIns(_c(c),muSection('co',c))}}
+/* --- finestra di invio --- */
+function shList(kind,r){const L=partyMails(kind,r);if(SH.all||!muAny(r))return L;return L.filter(m=>muOf(r,m.addr).includes(SH.mt||'com'))}
+shRcInit=function(q){const co=byId('companies',q.companyId),c=byId('clients',clientIdOf(q));SH.mt=SH.mt||'com';SH.all=false;SH.ccx='';SH.extra='';SH.ext=[];
+  const cl=shList('cl',c),cm=shList('co',co);
+  const coDef=muAny(co)?cm.map(m=>m.addr):(()=>{const p=((co&&co.contacts)||[]).filter(k=>k.email&&shRole(k.role)).map(k=>k.email);return p.length?p:cm.slice(0,1).map(m=>m.addr)})();
+  const clDef=muAny(c)?cl.map(m=>m.addr):cl.slice(0,1).map(m=>m.addr);
+  if(isOrd(q)){SH.sel=coDef;SH.cc=clDef}else{SH.sel=clDef;SH.cc=[]}SH.rc=q.id};
+function shPartyCol(kind,r,title){const L=shList(kind,r),hidden=partyMails(kind,r).length-L.length;
+  const row=m=>{const a=SH.sel.includes(m.addr),c=(SH.cc||[]).includes(m.addr);return `<div style="display:flex;gap:6px;align-items:center;padding:5px 6px;border-radius:8px;${a?'background:#e6f4f1':c?'background:#f3eeff':''}">
+    <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(m.addr)}</div><div class="muted" style="font-size:11.5px">${esc(m.label)}</div></div>
+    <button type="button" class="btn sm" data-act="shPick" data-a="${esc(m.addr)}" data-w="to" style="min-width:38px;${a?'background:#0b6b66;color:#fff;border-color:#0b6b66':''}">A</button>
+    <button type="button" class="btn sm" data-act="shPick" data-a="${esc(m.addr)}" data-w="cc" style="min-width:38px;${c?'background:#7c3aed;color:#fff;border-color:#7c3aed':''}">CC</button></div>`};
+  return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div style="font-weight:700;margin-bottom:4px">${title}</div>
+   ${L.length?L.map(row).join(''):`<p class="muted" style="margin:4px 0;font-size:12.5px">${partyMails(kind,r).length?'Nessun indirizzo segnato per questo tipo di comunicazione.':'Nessuna email in anagrafica.'}</p>`}
+   ${hidden>0?`<div class="muted" style="font-size:11.5px;margin-top:4px">${hidden} indirizz${hidden>1?'i':'o'} non usat${hidden>1?'i':'o'} nascost${hidden>1?'i':'o'}</div>`:''}
+   ${r&&!muAny(r)&&partyMails(kind,r).length?`<div style="font-size:11.5px;margin-top:4px;color:#b45309">Suggerimento: nella scheda, sezione «📧 Email per le comunicazioni», segna gli indirizzi che usi: qui vedrai solo quelli.</div>`:''}</div>`}
+{const _sm=shModal;shModal=function(){_sm();const q=Q(),m=$('#modal');if(!q||!m)return;const s=m.querySelector('[data-shx="subj"]');if(!s)return;const box=s.closest('label').parentElement;
+  const co=byId('companies',q.companyId),c=byId('clients',clientIdOf(q)),subj=s.value;
+  const ext=(SH.ext||[]).map((x,i)=>`<span class="chip" style="background:${x.w==='to'?'#e6f4f1':'#f3eeff'}"><b>${x.w==='to'?'A':'CC'}</b> ${esc(x.a)} <button type="button" class="x" data-act="shExtDel" data-i="${i}" aria-label="Togli">×</button></span>`).join(' ');
+  const recap=`<div style="font-size:13px;margin:8px 0 2px;line-height:1.6"><b style="color:#0b6b66">A:</b> ${SH.sel.length?SH.sel.map(esc).join(', '):'<span class="muted">nessuno</span>'}<br><b style="color:#7c3aed">CC:</b> ${shCcList().length?shCcList().map(esc).join(', '):'<span class="muted">nessuno</span>'}</div>`;
+  box.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>Email · tipo di comunicazione:</b>${MU.map(([k,ic,l])=>`<button type="button" class="btn sm${(SH.mt||'com')===k?' pri':''}" data-act="shMt" data-t="${k}">${ic} ${l}</button>`).join('')}
+    <label style="display:flex;gap:5px;align-items:center;font-size:12.5px;margin-left:auto"><input type="checkbox" data-shall ${SH.all?'checked':''}> mostra tutti gli indirizzi</label></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">${shPartyCol('co',co,'🏢 '+esc(co?co.name:'Azienda'))}${shPartyCol('cl',c,'👤 '+esc(c?c.name:'Cliente'))}</div>
+   ${recap}
+   <details style="margin:4px 0" ${(SH.ext||[]).length?'open':''}><summary class="muted" style="cursor:pointer;font-size:13px">+ Altro indirizzo (non in anagrafica)</summary>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="shOx" placeholder="nome@dominio.it" style="flex:1;min-width:200px"><button type="button" class="btn sm" data-act="shExtAdd" data-w="to">Aggiungi in A</button><button type="button" class="btn sm" data-act="shExtAdd" data-w="cc">Aggiungi in CC</button></div>${ext?'<div style="margin-top:6px">'+ext+'</div>':''}</details>
+   <label class="fld"><span>Oggetto</span><input data-shx="subj" value="${esc(subj)}"></label>`;
+  const wa=m.querySelector('[data-shx="wa"]');const waBox=wa&&wa.closest('label').parentElement;if(waBox&&waBox.parentElement)waBox.parentElement.style.gridTemplateColumns='1fr';}}
+Object.assign(ACT,{
+  shPick:d=>{const a=d.a;const inTo=SH.sel.includes(a),inCc=(SH.cc||[]).includes(a);SH.sel=SH.sel.filter(x=>x!==a);SH.cc=(SH.cc||[]).filter(x=>x!==a);if(d.w==='to'&&!inTo)SH.sel.push(a);if(d.w==='cc'&&!inCc)SH.cc.push(a);shModal()},
+  shMt:d=>{SH.mt=d.t;const q=Q();shRcInit(q);SH.mt=d.t;shModal()},
+  shExtAdd:d=>{const v=(($('#shOx')||{}).value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast('Indirizzo non valido');return}SH.ext=(SH.ext||[]).filter(x=>x.a!==v);SH.ext.push({a:v,w:d.w});SH.sel=SH.sel.filter(x=>x!==v);SH.cc=(SH.cc||[]).filter(x=>x!==v);(d.w==='to'?SH.sel:SH.cc).push(v);shModal()},
+  shExtDel:d=>{const x=(SH.ext||[])[+d.i];if(!x)return;SH.ext.splice(+d.i,1);SH.sel=SH.sel.filter(y=>y!==x.a);SH.cc=(SH.cc||[]).filter(y=>y!==x.a);shModal()}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.shall!=null){SH.all=t.checked;shModal()}});
+
+</script>
+<script>
+/* ---------- Nuovo cliente / azienda / concorrente: dati anche da immagine (screenshot, foto biglietto, visura) ---------- */
+function nwTextParse(txt){const R=webParse('<html><body><pre>'+esc(txt)+'</pre></body></html>','https://immagine.local/');
+  const L=txt.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const nm=L.find(l=>/\b(S\.?\s?R\.?\s?L\.?S?|S\.?\s?P\.?\s?A\.?|S\.?\s?N\.?\s?C\.?|S\.?\s?A\.?\s?S\.?|SOC(?:IETA)?\.?\s+COOP|S\.?\s?C\.?\s?A\.?\s?R\.?\s?L\.?)\b/i.test(l)&&l.length<80)||L.find(l=>/^[A-Z0-9 .&'\-]{4,60}$/.test(l)&&/[A-Z]{3}/.test(l)&&!/(VIA|TEL|FAX|P\.?\s?IVA|EMAIL|WWW|CAP)/.test(l));
+  R.name=nm?nm.replace(/^(ragione sociale|denominazione)\s*:?\s*/i,'').trim():(/immagine\.local/.test(R.web||'')?'':R.name);
+  if(/immagine\.local|^immagine/.test(R.web||'')||R.name==='immagine.local')R.web='';
+  const w=txt.match(/\b(?:https?:\/\/)?(www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+)\b/i)||txt.match(/\b([a-z0-9-]+\.(?:it|com|eu|net|biz|info))\b/i);if(w&&!/@/.test(w[0]))R.web=w[1].toLowerCase();
+  R.logos=[];return R}
+async function nwImg(files){const st=$('#nwS');if(!files||!files.length)return;st.innerHTML='⏳ Leggo il testo dell\'immagine (5-15 secondi)…';let txt='';
+  try{for(const f of files)txt+='\n'+(await svImgText(f))}catch(e){st.innerHTML='<span style="color:var(--bad)">Non riesco a leggere l\'immagine: il lettore si carica da Internet aprendo l\'app dal suo link. Riprova con connessione attiva.</span>';return}
+  const R=nwTextParse(txt);const set=(k,v)=>{const el=$('#f_'+k);if(!el||v==null||v==='')return 0;if(String(el.value||'').trim())return 0;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.style.background='#eaf7ee';return 1};
+  let n=0;n+=set('name',R.name);n+=set('vat',R.vat?String(R.vat):'');n+=set('address',R.address);n+=set('zip',R.zip);n+=set('city',R.city);n+=set('prov',R.prov?String(R.prov).toUpperCase():'');n+=set('phone',R.phone);n+=set('email',R.email);n+=set('pec',R.pec);n+=set('web',R.web);
+  let vt='';if(R.vat&&typeof pivaCheck==='function'){const ck=pivaCheck(R.vat);vt=` · P.IVA: <span style="color:${pivaCol[ck.st]||''}">${esc(ck.msg)}</span>`}
+  const miss=[['name','ragione sociale'],['vat','P.IVA'],['address','indirizzo'],['phone','telefono'],['email','email']].filter(([k])=>!R[k]).map(x=>x[1]);
+  st.innerHTML=`${n?'✅ Dall\'immagine ho compilato '+n+' campi (in verde): controllali bene (la lettura da immagine può sbagliare qualche carattere) e premi Salva.':'Dall\'immagine non ho ricavato dati utili.'}${vt}${miss.length?'<br>Non trovati: '+miss.join(', ')+'.':''}<details style="margin-top:4px"><summary style="cursor:pointer">Testo letto</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:160px;overflow:auto;margin:4px 0">${esc(txt.trim().slice(0,3000))}</pre></details>`;
+  if(R.web&&!$('#nwU').value)$('#nwU').value=R.web}
+{const _b=nwBox;nwBox=function(){_b();const b=$('#nwBox');if(!b||b.querySelector('[data-act="nwPaste"]'))return;
+  b.querySelector('div[style*="display:flex"]').insertAdjacentHTML('afterend',`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center"><span class="muted" style="font-size:12.5px">Oppure da un'immagine con i dati (screenshot, biglietto, visura):</span>
+   <button type="button" class="btn sm" data-act="nwPaste">📋 Incolla immagine (Ctrl+V)</button><label class="btn sm" style="cursor:pointer">🖼 Scegli / 📷 foto<input type="file" accept="image/*" multiple data-nwimg style="display:none"></label></div>`);
+  const t=b.querySelector('.muted#nwS');if(t)t.innerHTML+=' Se il sito non si legge, fai uno screenshot della pagina «Contatti» o della visura e incollalo con <b>Ctrl+V</b> qui.'}}
+ACT.nwPaste=async()=>{try{const its=await navigator.clipboard.read(),fs=[];for(const it of its){const ty=it.types.find(x=>/^image\//.test(x));if(ty){const bl=await it.getType(ty);fs.push(new File([bl],'incollata.'+ty.split('/')[1],{type:ty}))}}
+  if(!fs.length){toast('Negli appunti non c\'è un\'immagine: fai uno screenshot e riprova (o premi Ctrl+V)');return}nwImg(fs)}catch(e){toast('Il browser non permette di leggere gli appunti: clicca nel riquadro blu e premi Ctrl+V')}};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.nwimg!=null){const fs=[...t.files];t.value='';nwImg(fs)}});
+/* Ctrl+V: se sei nel riquadro blu (o in un campo vuoto della scheda) l'immagine diventa dati; nel campo logo resta il logo */
+document.addEventListener('paste',e=>{const box=$('#nwBox');if(!box)return;const t=e.target,inBox=box.contains(t)||(document.activeElement&&box.contains(document.activeElement));
+  const inLogo=t&&t.closest&&t.closest('.fld')&&t.closest('.fld').querySelector('input[type="file"]');if(!inBox&&inLogo)return;
+  const items=[...((e.clipboardData&&e.clipboardData.items)||[])].filter(x=>x.kind==='file'&&/^image\//.test(x.type));if(!items.length)return;
+  if(!inBox&&!(t===document.body||t.closest&&t.closest('#theForm')))return;e.preventDefault();e.stopImmediatePropagation();nwImg(items.map(x=>x.getAsFile()))},true);
 
 </script>
 <script>init();</script>
