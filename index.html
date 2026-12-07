@@ -353,7 +353,7 @@ const TR_OPTS=['Franco destino','Franco partenza','Porto franco','Porto assegnat
 function trOpts(){return [...new Set([...S.quotes.map(x=>String(x.transport||'').trim()).filter(Boolean),...TR_OPTS])]}
 /* ---------- PREVENTIVI ---------- */
 const isOrd=q=>!!q&&q.kind==='ordine',qView=q=>isOrd(q)?'ordini':'preventivi',QS=()=>S.quotes.filter(q=>!isOrd(q)),OS=()=>S.quotes.filter(isOrd),qWord=q=>isOrd(q)?'ORDINE':'PREVENTIVO';
-const ORD_ST=['Da evadere','In lavorazione','Spedito','Evaso','Annullato'];
+const ORD_ST=['Da evadere','Inviato','In lavorazione','Spedito','Evaso','Annullato'];
 const QST=['Bozza','Inviato','Accettato','Rifiutato'];
 const qCls=s=>(s==='Accettato'||s==='Evaso')?'ok':(s==='Rifiutato'||s==='Annullato')?'bad':(s==='Inviato'||s==='In lavorazione'||s==='Spedito')?'warn':'';
 function qTotals(q){
@@ -4940,9 +4940,9 @@ function mqKitNotes(q){if(MQT[q.tpl]&&MQT[q.tpl].sliding)return [];const st=q.nl
   (q.rows||[]).forEach(r=>{if(r.t!=='m'||!r.code)return;String(r.code).split(/\s*\+\s*/).forEach(c=>{if(!c||seen.has(c))return;seen.add(c);const d=mqKitDesc(c);if(d)L.push({...st,t:'Cod. '+c+' '+d,auto:1,kit:1})})});
   return L}
 const MQ_OLDA=/^Automazione per larghezza massima foro/i;
-const mqAllNotes=q=>{const K=mqKitNotes(q);return [...K,...mqNotes(q).filter(n=>!(K.length&&MQ_OLDA.test(String(n.t||'')))),...mqAutoNotes(q)].filter(n=>String(n.t||'').trim())};
+const mqAllNotes=q=>{const K=mqKitNotes(q),seen=new Set(K.map(n=>mzN(n.t)));return [...K,...mqNotes(q).filter(n=>{const k=mzN(n.t);if(!k||seen.has(k))return false;seen.add(k);return true}),...mqAutoNotes(q)].filter(n=>String(n.t||'').trim())};
 const mqNoteStyle=n=>`color:${n.c};font-family:'${n.f}',Arial,sans-serif;font-size:${n.s}px;font-weight:${n.b?'bold':'normal'};line-height:1.35;margin:0 0 5px`;
-function mqNotesHtml(q){return `<div style="font:bold 12px Arial;margin-bottom:6px">NOTE:</div>`+mqAllNotes(q).map(n=>`<div style="${mqNoteStyle(n)}">${esc(n.t)}</div>`).join('')}
+function mqNotesHtml(q){return `<div style="font:bold 12px Arial;margin-bottom:6px;color:#111">NOTE:</div>`+mqAllNotes(q).map(n=>`<div style="${mqNoteStyle(n)}">${esc(n.t)}</div>`).join('')}
 function mqNlRow(n,i){return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input data-nl="t" data-i="${i}" value="${esc(n.t)}" style="flex:1;min-width:240px"><input type="color" data-nl="c" data-i="${i}" value="${esc(n.c)}" style="width:40px;padding:0;height:30px" title="Colore"><select data-nl="f" data-i="${i}" title="Carattere">${MQ_FONTS.map(f=>`<option ${n.f===f?'selected':''}>${f}</option>`).join('')}</select><input type="number" data-nl="s" data-i="${i}" min="7" max="40" value="${n.s}" style="width:58px" title="Grandezza"><label style="display:flex;gap:3px;align-items:center" title="Grassetto"><input type="checkbox" data-nl="b" data-i="${i}" ${n.b?'checked':''}><b>G</b></label><button class="x" data-act="mqNlDel" data-i="${i}" aria-label="Elimina nota">×</button></div>`}
 function mqNlPrev(q){const e=$('#mqNlPrev');if(e)e.innerHTML=mqNotesHtml(q)}
 document.addEventListener('input',e=>{const t=e.target,q=MQ();if(!q||!t.dataset||!t.dataset.nl)return;const n=mqNotes(q)[+t.dataset.i];if(!n)return;const k=t.dataset.nl;
@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 07/12/2026 · 105'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 07/12/2026 · 108'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 07/12/2026 · 105</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 07/12/2026 · 108</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8216,8 +8216,8 @@ const DUP_F=()=>CLIENT_F.filter(f=>f.k!=='notes');
 const dHas=v=>v!=null&&String(v).trim()!=='';
 function dScore(c){return DUP_F().filter(f=>dHas(c[f.k])).length*3+(c.links||[]).length*4+(c.contacts||[]).length+(c.sites||[]).length+(dHas(c.vat)?6:0)+(c.logoId?1:0)+S.quotes.filter(q=>q.clientId===c.id).length}
 const DM={};
-function dupModal(id,otherId){const a=byId('clients',id),o=otherId?byId('clients',otherId):dupOf(a)[0];if(!a||!o){toast('Nessun doppione da unire');return}
-  const [M,B]=dScore(a)>=dScore(o)?[a,o]:[o,a];DM.m=M.id;DM.b=B.id;DM.ch={};
+function dupModal(id,otherId,mainId){const a=byId('clients',id),o=otherId?byId('clients',otherId):dupOf(a)[0];if(!a||!o){toast('Nessun doppione da unire');return}
+  const [M,B]=mainId?(mainId===a.id?[a,o]:[o,a]):dScore(a)>=dScore(o)?[a,o]:[o,a];DM.m=M.id;DM.b=B.id;DM.ch={};
   const rows=DUP_F().map(f=>{const vm=M[f.k],vb=B[f.k],hm=dHas(vm),hb=dHas(vb);if(!hm&&!hb)return '';
     const same=hm&&hb&&mzN(vm)===mzN(vb),pick=hm?'m':'b';DM.ch[f.k]=pick;
     const st=same?'<span class="pill ok">uguale</span>':(hm&&hb)?'<span class="pill warn">diverso: scegli</span>':hm?'<span class="pill">solo nella principale</span>':'<span class="pill" style="background:#dfeaff;color:#1d5fbf">in più dall\'altra</span>';
@@ -9240,6 +9240,97 @@ ACT.mpUnlink=async()=>{const comp=byId('clients',MP.compId),map={...(comp.cmpMap
   r.net=net;if(r.list==null&&!m.fam)r.list=num(row.price)||null;if(!r.name)r.name=row.desc||'';
   r.co={...(r.co||{}),name:((r.co&&r.co.name)||'')+' · listino pers. '+(cl?cl.name:'')+(m.fam?' (famiglia '+(m.famDesc||m.plCode)+(sc?' '+sc:'')+')':(sc?' ('+sc+')':''))+(net!=null?' · netto cliente '+eurp(net).replace(/\s/g,' '):'')};return r}}
 {const _d=cdDiff;cdDiff=function(a,m){if(!m||m.net==null)return _d(a,m);const avg=a.sum/a.n,d=r2((avg/m.net-1)*100);return `<span style="color:${d<0?'var(--bad)':'var(--ok)'};font-weight:600" title="rispetto al netto del cliente">${d>0?'+':''}${String(d).replace('.',',')}%</span>`}}
+
+</script>
+<script>
+/* ---------- Unisci una scheda accorpata nella scheda ufficiale (scegli tu quale resta) ---------- */
+ACT.mergeInto=d=>{const b=byId('clients',d.id);if(!b)return;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(640px,calc(100% - 24px))"><header><h3>🔗 ${esc(b.name)} è stata unita a…</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <p class="muted" style="margin-top:0">Scegli la scheda <b>ufficiale</b> (quella attiva). Preventivi, ordini, venduto, listini personalizzati, condizioni e contatti di <b>${esc(b.name)}</b> passano lì; questa scheda va nel Cestino e non compare più nelle ricerche e nei suggerimenti. Il vecchio nome resta tra i «nomi precedenti».</p>
+   <input id="miQ" placeholder="Cerca la scheda ufficiale…" autocomplete="off" style="width:100%"><div id="miL" style="max-height:50vh;overflow:auto;margin-top:8px"></div></div>`;
+  const draw=()=>{const q=mzN($('#miQ').value);const L=S.clients.filter(c=>c.id!==b.id&&!c.competitor&&(!q||mzN(c.name+' '+(c.city||'')+' '+(c.vat||'')).includes(q))).sort((x,y)=>x.name.localeCompare(y.name,'it')).slice(0,40);
+    $('#miL').innerHTML=L.map(c=>`<button type="button" class="row" data-mi="${c.id}" style="width:100%;margin-bottom:4px"><b>${esc(c.name)}</b><span class="muted">${esc([c.city,c.vat?'P.IVA '+c.vat:'',c.status].filter(Boolean).join(' · '))}</span></button>`).join('')||'<p class="muted">Nessuna scheda.</p>'};
+  $('#miQ').oninput=draw;draw();$('#miQ').value=String(b.name).split(/\s+/)[0];draw();$('#miQ').focus();
+  $('#miL').onclick=e=>{const x=e.target.closest('[data-mi]');if(x)dupModal(x.dataset.mi,b.id,x.dataset.mi)}};
+{const _sd=svDecorate;svDecorate=function(){_sd();if(ui.view!=='clienti'||!ui.sel)return;const c=byId('clients',ui.sel),a=document.querySelector('#app .dhead .acts');
+  if(c&&!c.competitor&&a&&!a.querySelector('[data-act="mergeInto"]'))a.insertAdjacentHTML('beforeend',`<button class="btn" data-act="mergeInto" data-id="${c.id}" title="Questa scheda è stata accorpata in un'altra: unisci e tieni solo quella ufficiale">🔗 Unita a…</button>`)}}
+/* ---------- Collega: anche le condizioni dei listini (es. listini persiane ESINPLAST: gruppo, tipo, colore, sconti) ---------- */
+const condKey=r=>[r.group,r.tipo,r.colore].map(x=>String(x==null?'':x).trim()).join('|');
+function mpConds(cl,co){const c=byId('clients',cl);if(!c||!co)return [];const out=[];
+  const L=(c.links||[]).find(l=>l.companyId===co);(L&&L.cond||[]).forEach(r=>out.push({r,where:L.condTitle||'Condizioni listini'}));
+  (c.sites||[]).forEach(s=>{const l=(s.links||[]).find(x=>x.companyId===co);(l&&l.cond||[]).forEach(r=>{if(!out.some(o=>condKey(o.r)===condKey(r)))out.push({r,where:(l.condTitle||'Condizioni listini')+' · sede '+(s.fromName||s.name)})})});return out}
+{const _d=mpDraw;mpDraw=function(){
+  /* clienti con listino personalizzato O condizioni listini per l'azienda */
+  _d();const sel=$('#modal [data-mp="cl"]');if(sel&&MP.co){const have=new Set([...sel.options].map(o=>o.value));
+    S.clients.filter(c=>!c.competitor&&!have.has(c.id)&&mpConds(c.id,MP.co).length).sort((a,b)=>a.name.localeCompare(b.name,'it')).forEach(c=>sel.insertAdjacentHTML('beforeend',`<option value="${c.id}" ${MP.cl===c.id?'selected':''}>${esc(c.name)}</option>`))}
+  if(MP.src!=='pl'||MP.famRow||!MP.cl||!MP.co)return;const C=mpConds(MP.cl,MP.co);if(!C.length)return;const box=$('#mpL');if(!box)return;
+  const q=MP.q.trim().toLowerCase(),hit=s=>!q||q.split(/\s+/).every(w=>s.toLowerCase().includes(w)),f=v=>v===''||v==null?'':String(v).replace('.',',');
+  const R=C.map((o,i)=>({...o,i})).filter(o=>hit([o.r.group,o.r.tipo,o.r.colore,o.where].join(' ')));if(!R.length)return;
+  const grp={};R.forEach(o=>(grp[o.where]=grp[o.where]||[]).push(o));
+  box.insertAdjacentHTML('afterbegin',Object.keys(grp).map(w=>`<div style="padding:6px 6px 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">${esc(w)}</div>`+grp[w].map(o=>{const r=o.r,sc=[r.sc1,r.sc2].filter(x=>num(x)).map(x=>'−'+f(x)+'%').join(' ');
+    return `<div style="display:flex;gap:8px;align-items:center;padding:6px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${esc(r.group||'')}</b>${r.tipo!==''&&r.tipo!=null?' · tipo '+esc(r.tipo):''}${r.colore?' · '+esc(r.colore):''}<div class="muted" style="font-size:12px">${num(r.base)?'prezzo base '+f(r.base)+' · ':''}${num(r.incr)?'increm. '+f(r.incr)+' · ':''}${sc||'nessuno sconto'}</div></div>
+     <button type="button" class="btn sm" data-mpcond="${o.i}" title="Condizione di famiglia: poi cerchi l'articolo">Famiglia → cerca articolo</button></div>`}).join('')).join('')+(MP.q?'':'<div style="padding:6px 6px 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Listino personalizzato (articoli)</div>'));
+  const p=box.querySelector('p.muted');if(p&&/Scegli il cliente|Nessuna riga/.test(p.textContent))p.remove()}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mpcond]');if(!b||!$('#mpL'))return;e.preventDefault();const o=mpConds(MP.cl,MP.co)[+b.dataset.mpcond];if(!o)return;const r=o.r;
+  MP.famRow={code:condKey(r),desc:[r.group,r.tipo!==''&&r.tipo!=null?'tipo '+r.tipo:'',r.colore].filter(Boolean).join(' · '),sc1:r.sc1,sc2:r.sc2,cond:true};MP.q='';
+  const g=String(r.group||'').replace(/^\d+\s*-\s*/,'');MP.fam=itFams(MP.co).find(f=>mzN(f)===mzN(g)||mzN(g).includes(mzN(f)))||'';mpDraw()},true);
+/* salvataggio e prezzo: per le condizioni il riferimento è la chiave gruppo|tipo|colore */
+{const _s=mpSave;mpSave=function(m){if(MP.famRow&&MP.famRow.cond)m={...m,cond:true};return _s(m)}}
+{const _m=cdMine;cdMine=function(comp,key){const m=(comp.cmpMap||{})[key]||{};if(!m.cond)return _m(comp,key);const r=_m({...comp,cmpMap:{...comp.cmpMap,[key]:{...m,clientId:''}}},key);if(!r)return r;
+  const o=mpConds(m.clientId,m.companyId).find(x=>condKey(x.r)===m.plCode),cl=byId('clients',m.clientId),it=S.items.find(i=>i.companyId===m.companyId&&nrm(i.code)===nrm(m.code));if(!o)return r;
+  const c=o.r,net=it?num(it.price)*(1-num(c.sc1)/100)*(1-num(c.sc2)/100):null,sc=[c.sc1,c.sc2].filter(x=>num(x)).map(x=>'-'+x+'%').join(' ');r.net=net;
+  r.co={...(r.co||{}),name:((r.co&&r.co.name)||'')+' · '+(cl?cl.name:'')+' ('+(m.famDesc||m.plCode)+(sc?' '+sc:'')+')'+(net!=null?' · netto cliente '+eurp(net).replace(/\s/g,' '):'')};return r}}
+
+</script>
+<script>
+/* ---------- tema scuro: mai più testo chiaro su sfondo chiaro ---------- */
+document.head.insertAdjacentHTML('beforeend',`<style id="darkSafe">
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is([style*="background:#fff"],[style*="background: #fff"],[style*="background:#FFF"],[style*="background:white"],[style*="background:#f"],[style*="background: #f"],[style*="background:#e"],[style*="background-color:#fff"],[style*="background-color:#f"]):not(button):not(.btn){color:#1b1f24}
+ :root:not([data-theme="light"]) :is([style*="background:#fff"],[style*="background:#f"],[style*="background:#e"]) .muted{color:#555!important}}
+:root[data-theme="dark"] :is([style*="background:#fff"],[style*="background: #fff"],[style*="background:#FFF"],[style*="background:white"],[style*="background:#f"],[style*="background: #f"],[style*="background:#e"],[style*="background-color:#fff"],[style*="background-color:#f"]):not(button):not(.btn){color:#1b1f24}
+:root[data-theme="dark"] :is([style*="background:#fff"],[style*="background:#f"],[style*="background:#e"]) .muted{color:#555!important}
+</style>`);
+{const _o=outlookHelp;outlookHelp=function(n){_o(n);const b=$('#olHelp');if(b){b.style.background='var(--surface)';b.style.color='var(--ink)'}}}
+/* ---------- la pagina non salta in cima quando si aggiorna (es. cancellando una nota) ---------- */
+{const _r=render;let busy=false;render=function(){const key=[ui.view,ui.sel,ui.qid,ui.mq,ui.comp].join('|'),w=document.querySelector('.work'),y=w?w.scrollTop:0,wy=window.scrollY;
+  _r.apply(this,arguments);if(busy)return;busy=true;try{if(render._k===key){const w2=document.querySelector('.work');if(w2&&w2.scrollTop!==y)w2.scrollTop=y;if(window.scrollY!==wy)window.scrollTo(0,wy)}render._k=key}finally{busy=false}}}
+/* ---------- destinatari A / CC anche per i moduli (Antamatic ante a battente, legate, …) ---------- */
+const MS={};
+function rcList(R,kind,r){const L=partyMails(kind,r);if(R.all||!muAny(r))return L;return L.filter(m=>muOf(r,m.addr).includes(R.mt||'com'))}
+function rcInit(R,coId,clId,ord,id){const co=byId('companies',coId),c=byId('clients',clId);R.mt=R.mt||'com';R.all=false;R.ext=[];
+  const cl=rcList(R,'cl',c),cm=rcList(R,'co',co);
+  const coDef=muAny(co)?cm.map(m=>m.addr):(()=>{const p=((co&&co.contacts)||[]).filter(k=>k.email&&shRole(k.role)).map(k=>k.email);return p.length?p:cm.slice(0,1).map(m=>m.addr)})();
+  const clDef=muAny(c)?cl.map(m=>m.addr):cl.slice(0,1).map(m=>m.addr);
+  if(ord){R.sel=coDef;R.cc=clDef}else{R.sel=clDef;R.cc=[]}R.id=id}
+function rcHtml(R,ctx,coId,clId){const co=byId('companies',coId),c=byId('clients',clId);
+  const col=(kind,r,title)=>{const L=rcList(R,kind,r),hid=partyMails(kind,r).length-L.length;
+    const row=m=>{const a=R.sel.includes(m.addr),k=R.cc.includes(m.addr);return `<div style="display:flex;gap:6px;align-items:center;padding:5px 6px;border-radius:8px;${a?'background:rgba(13,148,136,.20)':k?'background:rgba(124,58,237,.18)':''}"><div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(m.addr)}</div><div class="muted" style="font-size:11.5px">${esc(m.label)}</div></div>
+      <button type="button" class="btn sm" data-act="rcPick" data-ctx="${ctx}" data-a="${esc(m.addr)}" data-w="to" style="min-width:38px;${a?'background:#0b6b66;color:#fff;border-color:#0b6b66':''}">A</button><button type="button" class="btn sm" data-act="rcPick" data-ctx="${ctx}" data-a="${esc(m.addr)}" data-w="cc" style="min-width:38px;${k?'background:#7c3aed;color:#fff;border-color:#7c3aed':''}">CC</button></div>`};
+    return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div style="font-weight:700;margin-bottom:4px">${title}</div>${L.length?L.map(row).join(''):`<p class="muted" style="margin:4px 0;font-size:12.5px">${partyMails(kind,r).length?'Nessun indirizzo segnato per questo tipo di comunicazione.':'Nessuna email in anagrafica.'}</p>`}${hid>0?`<div class="muted" style="font-size:11.5px;margin-top:4px">${hid} indirizz${hid>1?'i':'o'} non usat${hid>1?'i':'o'} nascost${hid>1?'i':'o'}</div>`:''}</div>`};
+  const ext=(R.ext||[]).map((x,i)=>`<span class="chip"><b>${x.w==='to'?'A':'CC'}</b> ${esc(x.a)} <button type="button" class="x" data-act="rcExtDel" data-ctx="${ctx}" data-i="${i}" aria-label="Togli">×</button></span>`).join(' ');
+  return `<div id="rc_${ctx}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>Email · tipo di comunicazione:</b>${MU.map(([k,ic,l])=>`<button type="button" class="btn sm${(R.mt||'com')===k?' pri':''}" data-act="rcMt" data-ctx="${ctx}" data-t="${k}">${ic} ${l}</button>`).join('')}<label style="display:flex;gap:5px;align-items:center;font-size:12.5px;margin-left:auto"><input type="checkbox" data-rcall="${ctx}" ${R.all?'checked':''}> mostra tutti</label></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${col('co',co,'🏢 '+esc(co?co.name:'Azienda'))}${col('cl',c,'👤 '+esc(c?c.name:'Cliente'))}</div>
+   <div style="font-size:13px;margin:8px 0 2px;line-height:1.6"><b style="color:#14b8a6">A:</b> ${R.sel.length?R.sel.map(esc).join(', '):'<span class="muted">nessuno</span>'}<br><b style="color:#a78bfa">CC:</b> ${R.cc.length?R.cc.map(esc).join(', '):'<span class="muted">nessuno</span>'}</div>
+   <details style="margin:4px 0" ${(R.ext||[]).length?'open':''}><summary class="muted" style="cursor:pointer;font-size:13px">+ Altro indirizzo (non in anagrafica)</summary><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="rcOx_${ctx}" placeholder="nome@dominio.it" style="flex:1;min-width:200px"><button type="button" class="btn sm" data-act="rcExtAdd" data-ctx="${ctx}" data-w="to">Aggiungi in A</button><button type="button" class="btn sm" data-act="rcExtAdd" data-ctx="${ctx}" data-w="cc">Aggiungi in CC</button></div>${ext?'<div style="margin-top:6px">'+ext+'</div>':''}</details></div>`}
+const RC={ms:{R:MS,redraw:()=>mqOutModal(),q:()=>{const q=MQ();return q?{co:q.companyId,cl:q.clientId,ord:q.kind==='ordine',id:q.id}:null}}};
+Object.assign(ACT,{
+  rcPick:d=>{const R=RC[d.ctx].R,a=d.a,inA=R.sel.includes(a),inC=R.cc.includes(a);R.sel=R.sel.filter(x=>x!==a);R.cc=R.cc.filter(x=>x!==a);if(d.w==='to'&&!inA)R.sel.push(a);if(d.w==='cc'&&!inC)R.cc.push(a);RC[d.ctx].redraw()},
+  rcMt:d=>{const X=RC[d.ctx],o=X.q();X.R.mt=d.t;rcInit(X.R,o.co,o.cl,o.ord,o.id);X.R.mt=d.t;X.redraw()},
+  rcExtAdd:d=>{const R=RC[d.ctx].R,v=(($('#rcOx_'+d.ctx)||{}).value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast('Indirizzo non valido');return}R.ext=(R.ext||[]).filter(x=>x.a!==v);R.ext.push({a:v,w:d.w});R.sel=R.sel.filter(x=>x!==v);R.cc=R.cc.filter(x=>x!==v);(d.w==='to'?R.sel:R.cc).push(v);RC[d.ctx].redraw()},
+  rcExtDel:d=>{const R=RC[d.ctx].R,x=(R.ext||[])[+d.i];if(!x)return;R.ext.splice(+d.i,1);R.sel=R.sel.filter(y=>y!==x.a);R.cc=R.cc.filter(y=>y!==x.a);RC[d.ctx].redraw()}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.rcall){const X=RC[t.dataset.rcall];X.R.all=t.checked;X.redraw()}if(t&&t.name==='mqVer')ui.mqVer=t.value});
+{const _mo=mqOutModal;mqOutModal=function(){_mo();const q=MQ(),m=$('#modal');if(!q||!m)return;if(MS.id!==q.id)rcInit(MS,q.companyId,q.clientId,q.kind==='ordine',q.id);
+  const h=[...m.querySelectorAll('h5')].find(x=>x.textContent==='Invia');if(h)h.insertAdjacentHTML('afterend',rcHtml(MS,'ms',q.companyId,q.clientId));m.querySelector('.sheet').style.width='min(820px,calc(100% - 24px))'}}
+{const _g=ACT.mqGo;ACT.mqGo=async d=>{const q=MQ();if(!q)return _g(d);
+  if(d.w==='mail'){const m=$('#mqOutMsg'),say=t=>{if(m)m.textContent=t};try{const r0=document.querySelector('[name=mqVer]:checked'),ver=r0?r0.value:(ui.mqVer||'both');const f=await mqPdfFile(q,ver);await DL.save({filename:f.name,data:f});
+      const subj=(q.kind==='ordine'?'Ordine ':'Preventivo ')+q.number+' – Antamatic '+((MQT[q.tpl]||{}).name||'').toLowerCase();
+      location.href='mailto:'+MS.sel.map(encodeURIComponent).join(',').replace(/%40/g,'@')+'?'+(MS.cc.length?'cc='+MS.cc.map(encodeURIComponent).join(',').replace(/%40/g,'@')+'&':'')+'subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(mqMsg(q));say('File scaricato: allegalo alla mail ('+f.name+').')}catch(e){if(!(e&&e.code==='declined'))say('Non riesco a creare il file: '+(e.message||e))}return}
+  if(d.w!=='outlook')return _g(d);
+  const m=$('#mqOutMsg'),say=t=>{if(m)m.textContent=t};
+  try{say('Preparo il PDF…');const r0=document.querySelector('[name=mqVer]:checked'),ver=r0?r0.value:(ui.mqVer||'both');ui.mqVer=ver;const f=await mqPdfFile(q,ver);
+    const subj=(q.kind==='ordine'?'Ordine ':'Preventivo ')+q.number+' – Antamatic '+((MQT[q.tpl]||{}).name||'').toLowerCase();
+    _mailCc=[...MS.cc];const r=await outlookSend({to:[...MS.sel],subj,body:mqMsg(q),file:f,coId:q.companyId});_mailCc=null;
+    say(r==='eml'?'Apri il file .eml scaricato: si apre Outlook con A, CC e il PDF allegato.':r==='shared'?'Inviato.':'')}catch(e){_mailCc=null;console.error(e);say('Non riesco a creare il file: '+(e.message||e))}}}
 
 </script>
 <script>init();</script>
