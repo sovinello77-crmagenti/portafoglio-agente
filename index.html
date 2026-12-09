@@ -5801,8 +5801,8 @@ function gGrid(g,mode){
       const q=gRowTot(g,r,'q'),d=gRowTot(g,r,'d');if(onlyTodo&&!(q>d))return '';nVis++;
       const cells=cols.map(c=>{const qv=gN((r.q||{})[c.id]),dv=gN((r.d||{})[c.id]);
         if(!cons)return `<td style="text-align:center"><input data-gq="${si}|${ri}|${c.id}" value="${qv||''}" inputmode="decimal" style="width:40px;text-align:center;padding:4px 2px"></td>`;
-        const bg=!qv&&!dv?'':!qv?'background:#dfeaff':dv>=qv?'background:var(--ok-soft)':dv>0?'background:var(--warn-soft)':'background:var(--bad-soft)';
-        return `<td style="text-align:center;${bg}" ${!qv?'title="Fuori programma: scrivi la quantità consegnata in più"':''}><div style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="${qv?'0':'+'}" class="${qv||dv?'':'gdx'}" style="width:32px;text-align:center;font-size:14px;font-weight:bold;padding:3px 1px${!qv&&dv?';color:#1d5fbf':''}">${qv?`<span style="font-size:13px;font-weight:bold;color:var(--ink)">/${qv}</span>`:''}${qv&&dv>qv?`<small style="color:#1d5fbf;font-weight:bold">+${gFmt(dv-qv)}</small>`:''}</div></td>`}).join('');
+        const bg=!qv&&!dv?'':!qv?'background:rgba(80,180,240,.30)':dv>=qv?'background:var(--ok-soft)':dv>0?'background:var(--warn-soft)':'background:var(--bad-soft)';
+        return `<td style="text-align:center;${bg}" ${!qv?'title="Fuori programma: scrivi la quantità consegnata in più"':''}><div style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input data-gd="${si}|${ri}|${c.id}" value="${dv||''}" inputmode="decimal" placeholder="${qv?'0':'+'}" class="${qv||dv?'':'gdx'}" style="width:32px;text-align:center;font-size:14px;font-weight:bold;padding:3px 1px${!qv&&dv?';color:var(--ink)':''}">${qv?`<span style="font-size:13px;font-weight:bold;color:var(--ink)">/${qv}</span>`:''}${qv&&dv>qv?`<small style="color:#1d5fbf;font-weight:bold">+${gFmt(dv-qv)}</small>`:''}</div></td>`}).join('');
       if(!cons)return `<tr><td><input data-gr="${si}|${ri}|c" list="gCliDL" value="${esc(r.c||'')}" placeholder="(stesso cliente)" style="width:160px;font-weight:${r.c?'bold':'normal'}"></td>${cells}<td style="text-align:center"><b>${gFmt(q)}</b></td><td><input data-gr="${si}|${ri}|nt" value="${esc(r.nt||'')}" style="width:150px"></td><td style="white-space:nowrap"><button class="x" data-act="gRowAdd" data-s="${si}" data-r="${ri}" title="Aggiungi riga sotto">+</button><button class="x" data-act="gRowDel" data-s="${si}" data-r="${ri}" title="Elimina riga">×</button></td></tr>`;
       if(r.x)return `<tr><td style="max-width:190px"><input data-gr="${si}|${ri}|c" list="gCliDL" value="${esc(r.c||'')}" placeholder="Cliente fuori programma" style="width:170px;font-weight:bold;color:#1d5fbf"><div class="muted" style="font-size:11px;color:#1d5fbf">fuori programma <button class="x" data-act="gRowDel" data-s="${si}" data-r="${ri}" title="Elimina riga">×</button></div></td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b></td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:118px;font-size:13px;padding:3px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:110px;font-size:13px;padding:3px"></td><td></td></tr>`;
       return `<tr><td style="max-width:190px;white-space:normal"><b>${esc(r.c||(gq&&last?last:''))}</b>${r.nt?`<div class="muted" style="font-size:12px">${esc(r.nt)}</div>`:''}</td>${cells}<td style="text-align:center;white-space:nowrap"><b>${gFmt(d)||0}</b>/${gFmt(q)||0}</td><td><input type="date" data-gr="${si}|${ri}|dd" value="${esc(r.dd||'')}" style="width:118px;font-size:13px;padding:3px"></td><td><input data-gr="${si}|${ri}|dn" value="${esc(r.dn||'')}" placeholder="note consegna" style="width:110px;font-size:13px;padding:3px"></td><td>${q>d?`<button class="btn sm" data-act="gAllDone" data-s="${si}" data-r="${ri}" title="Segna tutto consegnato oggi">✓ tutto</button>`:(q?'<span style="color:var(--ok)">✓</span>':'')}</td></tr>`;
@@ -5815,7 +5815,7 @@ function gGrid(g,mode){
       :`<tr class="tt"><td>TOTALE</td>${tq.map(v=>`<td style="text-align:center">${gFmt(v)}</td>`).join('')}<td style="text-align:center">${gFmt(tq.reduce((a,b)=>a+b,0))}</td><td colspan="2"></td></tr>`;
     const head=cons?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(s.n)}</h3><button class="btn sm" data-act="gXRow" data-s="${si}" title="Aggiungi un cliente non programmato a cui hai consegnato">+ Cliente fuori programma</button></div>`:`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input data-gsec="${si}" value="${esc(s.n)}" style="font-weight:bold;font-size:15px;min-width:260px"><button class="btn sm" data-act="gRowAdd" data-s="${si}" data-r="${R.length-1}">+ Riga</button><button class="btn sm" data-act="gSecMv" data-s="${si}" data-d="-1" ${si?'':'disabled'}>↑</button><button class="btn sm" data-act="gSecMv" data-s="${si}" data-d="1" ${si<g.secs.length-1?'':'disabled'}>↓</button><button class="btn sm" data-act="gSecDel" data-s="${si}" style="color:var(--bad)">Elimina sezione</button></div>`;
     if(gq&&!rows)return '';
-    return `<section class="sec"><header>${head}</header><div class="gwrap"><table class="tbl gft"><thead><tr><th style="text-align:left">Cliente</th>${colH}<th>${cons?'Consegnati':'Tot.'}</th>${cons?'<th>Data consegna</th><th>Note</th><th></th>':'<th>Note</th><th></th>'}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length+5}" class="muted">${onlyTodo?'Tutto consegnato in questa sezione.':'Nessuna riga.'}</td></tr>`}${foot}</tbody></table></div></section>`;
+    return `<section class="sec" data-gsecid="${s.id}" ${ui.gSec&&ui.gSec!==s.id?'hidden':''}><header>${head}</header><div class="gwrap"><table class="tbl gft"><thead><tr><th style="text-align:left">Cliente</th>${colH}<th>${cons?'Consegnati':'Tot.'}</th>${cons?'<th>Data consegna</th><th>Note</th><th></th>':'<th>Note</th><th></th>'}</tr></thead><tbody>${rows||`<tr><td colspan="${cols.length+5}" class="muted">${onlyTodo?'Tutto consegnato in questa sezione.':'Nessuna riga.'}</td></tr>`}${foot}</tbody></table></div></section>`;
   }).join('');
   return (cons?`<datalist id="gCliDL">${gActiveCli().map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist>`:'')+(gq&&!nVis?`<div class="empty"><span>Nessun cliente trovato per «${esc(ui.gQ)}».</span></div>`:'')+secs+(cons?'':`<datalist id="gCliDL">${gActiveCli().map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist>`)+(cons?'':`<div class="acts" style="margin:8px 0 16px"><button class="btn" data-act="gSecAdd">+ Nuova sezione</button><button class="btn" data-act="gColAdd">+ Nuova colonna (tipo di regalo)</button></div>`);
 }
@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 07/12/2026 · 118'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 09/12/2026 · 119'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 07/12/2026 · 118</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 09/12/2026 · 119</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -9490,7 +9490,7 @@ function ftData(y){const d=ftDoc(y),A=ftAuto(y),amt={},src={},names={...((d&&d.n
   Object.keys(A.amt).forEach(k=>{amt[k]=A.amt[k];src[k]=A.src[k]});
   if(d)Object.keys(d.amt||{}).forEach(k=>{if(Object.keys(d.amt[k]||{}).length){amt[k]=d.amt[k];src[k]=/Importato/.test(d.note||'')&&!(d.man||{})[k]?'file del commercialista':'inserito a mano'}});
   return Object.keys(amt).length?{id:String(y),amt,src,names,note:d?d.note:'',auto:A}:null}
-const ftAutoYears=()=>[...new Set([...S.esstat.filter(d=>!d.meta).map(d=>+String(d.k).slice(0,4)),...(S.vveline||[]).map(x=>+x.anno),...(S.sales||[]).map(s=>+String(s.date||'').slice(0,4))])].filter(x=>x>2000);
+const ftAutoYears=()=>[...new Set([...S.esstat.filter(d=>!d.meta).map(d=>+String(d.k).slice(0,4)),...(S.vveline||[]).map(x=>+x.anno),...(S.cstat||[]).map(d=>+d.year),...(S.sales||[]).map(s=>+String(s.date||'').slice(0,4))])].filter(x=>x>2000);
 /* sezione: fonte per azienda + impostazione regioni fuori zona */
 {const _s=ftSection;ftSection=function(){let h=_s();const d=ftData(+ui.ftY);if(!d)return h;
   Object.keys(d.amt).forEach(k=>{const nm=`<td><b>${esc(ftCoName(d,k))}</b>`;h=h.replace(nm,nm+`<div class="muted" style="font-size:11px">${esc(d.src[k]||'')}</div>`)});
@@ -9554,6 +9554,148 @@ const velZReg=n=>{const m=String(n||'').match(/\(([^)]+)\)/);return m?m[1]:''};
 {const _fa=ftAuto;ftAuto=function(y){y=String(y);const cos=[...new Set((S.vveline||[]).map(v=>v.coId))].filter(co=>!S.esstat.some(d=>!d.meta&&d.companyId===co&&String(d.k||'').slice(0,4)===y));
   const keep=S.sales;let A;try{if(cos.length)S.sales=(S.sales||[]).filter(s=>!(cos.includes(s.companyId)&&velFattOf(s.companyId).some(f=>f.d.startsWith(y))));A=_fa(y)}finally{S.sales=keep}
   cos.forEach(co=>{const F=velFattOf(co).filter(f=>f.d.startsWith(y));if(!F.length)return;const R={};F.forEach(f=>{const cl=f.c&&S.clients.find(c=>(c.links||[]).some(l=>l.companyId===co&&l.code===f.c));let r=velZReg(f.zn);r=r?ftMapR(ftReg(r)):(cl&&regOf(cl))||'Senza regione';if(r==='__x')return;R[r]=Math.round(((R[r]||0)+(+f.mer||0))*100)/100});Object.keys(R).forEach(r=>{if(!R[r])delete R[r]});A.amt[co]=R;A.src[co]='veline provvigioni'});return A}}
+</script>
+<script>
+/* ---------- v119: «Carica statistiche» in Report aziende: Monticelli (Excel per cliente e zona), Esinplast (Excel «Tutto <mese>»), PBA (PDF veline) ---------- */
+COLS.push('cstat');S.cstat=[];
+const ST_ZONE={ABR:'Abruzzo',MAR:'Marche',MOL:'Molise',SAR:'Sardegna',UMB:'Umbria',LAZ:'Lazio',TOS:'Toscana',CAM:'Campania',PUG:'Puglia',BAS:'Basilicata',CAL:'Calabria',SIC:'Sicilia',EMI:'Emilia-Romagna',EMR:'Emilia-Romagna',ROM:'Emilia-Romagna',LOM:'Lombardia',VEN:'Veneto',PIE:'Piemonte',LIG:'Liguria',FRI:'Friuli-Venezia Giulia',FVG:'Friuli-Venezia Giulia',TRE:'Trentino-Alto Adige',TAA:'Trentino-Alto Adige',VDA:"Valle d'Aosta",EST:'Estero'};
+const stZReg=z=>{const s=String(z||'').trim();if(!s)return '';return ST_ZONE[s.toUpperCase().slice(0,3)]||ftReg(s)||s};
+const stNum=v=>{if(typeof v==='number')return v;let s=String(v??'').trim().replace(/[€\s]/g,'');if(!s)return 0;if(/,\d{1,5}$/.test(s)||/\.\d{3},/.test(s))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');const n=parseFloat(s);return isFinite(n)?n:0};
+const stR2=n=>Math.round((+n||0)*100)/100;
+const stDate=v=>{const s=String(v??'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return s.slice(0,10);m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return ''};
+const stCoGuess=re=>S.companies.find(c=>re.test(c.name||''));
+
+/* Monticelli: righe cliente, poi la riga con il codice ZONA e il totale della zona; colonne «FATT. aaaa» */
+function stParseZoneXls(aoa){
+  const T=v=>String(v??'').trim();let h=-1,nameC=0,zoneC=-1;const yc=[];
+  for(let r=0;r<Math.min(aoa.length,15)&&h<0;r++){const row=aoa[r]||[];const ys=[];row.forEach((v,c)=>{const m=T(v).match(/fatt\w*\.?\s*(\d{4})/i);if(m)ys.push({c,y:+m[1]})});
+    if(ys.length&&row.some(v=>/^cliente/i.test(T(v)))){h=r;yc.push(...ys);nameC=row.findIndex(v=>/^cliente/i.test(T(v)));zoneC=row.findIndex(v=>/^zona$/i.test(T(v)))}}
+  if(h<0||zoneC<0)return null;
+  let period='';const p=aoa[h+1]||[];yc.forEach(o=>{const t=T(p[o.c]);if(t&&!/^%$/.test(t)&&!period&&typeof p[o.c]!=='number')period=t.toUpperCase()});
+  const rows=[],zt=[];let pend=[],grand=null;
+  for(let r=h+1;r<aoa.length;r++){const row=aoa[r]||[],n=T(row[nameC]),z=T(row[zoneC]);const vals=yc.map(o=>stNum(row[o.c]));
+    if(/^totale/i.test(n)){grand=vals;continue}
+    if(z&&!n){const reg=stZReg(z);pend.forEach(x=>{x.z=z;x.reg=reg});rows.push(...pend);zt.push({z,reg,vals,sum:yc.map((o,i)=>stR2(pend.reduce((s,x)=>s+x.vals[i],0)))});pend=[];continue}
+    if(n&&yc.some((o,i)=>typeof row[o.c]==='number'||vals[i]))pend.push({n,z:z||'',reg:stZReg(z),vals})}
+  if(pend.length){rows.push(...pend.map(x=>({...x,reg:x.reg||'Senza regione'})))}
+  if(!rows.length)return null;
+  return {kind:'zone',period,years:yc.map((o,i)=>({year:o.y,rows:rows.filter(x=>x.vals[i]).map(x=>({n:x.n,z:x.z,reg:x.reg||'Senza regione',v:stR2(x.vals[i])}))})),zt,grand,yc};
+}
+
+/* PDF veline «Liquidazione agenti» (PBA): stessa lettura del modulo Veline, qui solo per le statistiche */
+async function stPdfItems(file){const lib=await pdfLoadLib(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pages=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(),k=842/vp.width;
+    const its=tc.items.filter(i=>String(i.str).trim()).map(i=>({t:String(i.str).replace(/[-]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xF000)).trim(),x:i.transform[4]*k,r:(i.transform[4]+i.width)*k,y:i.transform[5]}));
+    its.sort((a,b)=>b.y-a.y||a.x-b.x);const L=[];its.forEach(i=>{const l=L.find(z=>Math.abs(z.y-i.y)<=2.5);if(l)l.it.push(i);else L.push({y:i.y,it:[i]})});
+    pages.push(L.sort((a,b)=>b.y-a.y).map(l=>l.it.sort((a,b)=>a.x-b.x)))}
+  return pages}
+function stParseLiq(pages,file){const flat=pages.flat(),txt=flat.map(l=>l.map(i=>i.t).join(' ')).join('\n');
+  if(!/Liquidazione/i.test(txt)||!/Totali agente/i.test(txt))return null;
+  const col=r=>r<=335?'tot':r>=440&&r<505?'imp':r>=505&&r<565?'mer':r>=565&&r<630?'pv':r>=630&&r<695?'D':r>=695&&r<745?'M':r>=745&&r<795?'L':'';
+  const isD=s=>/^\d{2}-\d{2}-\d{2,4}$/.test(s),isN=s=>/^-?[\d.]+,\d{2}$/.test(s);
+  const rows=[],ag=[],tot=[];let z='',last=null;
+  for(const L of flat){const s=L.map(i=>i.t).join(' ');
+    const a=s.match(/Agente:\s*\[(\w+)\]\s*(.+)$/);if(a){z=a[1];if(!ag.find(x=>x.z===z))ag.push({z,nome:a[2].replace(/\s+di\s+.*$/,'').trim()});last=null;continue}
+    if(/^Totali agente/i.test(s)){const t={z,nome:(ag.find(x=>x.z===z)||{}).nome||'',merce:0,pv:0,dam:0,mat:0};L.forEach(i=>{if(!isN(i.t))return;const c=col(i.r),v=stNum(i.t);if(c==='mer')t.merce=v;else if(c==='pv')t.pv=v;else if(c==='D')t.dam=v;else if(c==='M')t.mat=v});tot.push(t);last=null;continue}
+    const f=L[0],isCli=f&&/^\[[^\]]+\]/.test(f.t)&&f.x<120,isCont=f&&f.x>300&&f.x<340&&/^[A-Z]$/.test(f.t);
+    if(!isCli&&!isCont)continue;
+    const sc={d:'',p:'',imp:0,pv:0,st:'D',ins:/\*/.test(s)};let r=last;
+    if(isCli){const m=f.t.match(/^\[([^\]]+)\]\s*(.*)$/);r={z,c:m[1].replace(/[\[\]\s]/g,''),n:m[2].trim(),t:'FT',nr:'',d:'',tot:0,mer:0,pv:0,s:[]};
+      L.slice(1).forEach(i=>{if(/^(FT|NC|ND|NA)$/.test(i.t)&&i.x<200)r.t=i.t==='NC'||i.t==='NA'?'NC':'FT';else if(i.x>=195&&i.r<=225&&!isN(i.t)&&!isD(i.t))r.nr=i.t;else if(isD(i.t)&&i.x>=220&&i.x<265)r.d=stDate(i.t)});
+      rows.push(r);last=r}
+    if(!r)continue;
+    L.forEach(i=>{if(isD(i.t)){if(i.x>=330&&i.x<375)sc.d=stDate(i.t);else if(i.x>=375&&i.x<430)sc.p=stDate(i.t)}else if(isN(i.t)){const c=col(i.r),v=stNum(i.t);if(c==='tot'&&isCli)r.tot=v;else if(c==='imp')sc.imp=v;else if(c==='mer')r.mer=stR2(r.mer+v);else if(c==='pv')sc.pv=v;else if(c==='D'||c==='M'||c==='L')sc.st=c}});
+    r.s.push(sc);r.pv=stR2(r.pv+sc.pv)}
+  let anno=0,trim=0;const pm=(txt+' '+file).match(/(\d)\s*°?\s*[_\s-]*trim\w*\.?[_\s-]*(\d{4})/i);if(pm){trim=+pm[1];anno=+pm[2]}
+  if(!anno){const e=txt.match(/Eseguito da .*? il (\d{2})-(\d{2})-(\d{2,4})/);if(e){const d=new Date(+(e[3].length===2?'20'+e[3]:e[3]),+e[2]-1,+e[1]);d.setMonth(d.getMonth()-3);anno=d.getFullYear();trim=(d.getMonth()/3|0)+1}}
+  const titolo=(flat[0]||[]).map(i=>i.t).join(' '),dm=txt.match(/Ditta\s*:\s*([A-Za-z0-9.&' -]{2,40})/);
+  return {kind:'vel',anno,trim,titolo,ditta:dm?dm[1].trim():'',agenti:ag,totali:tot.map(t=>({...t,nome:(ag.find(a=>a.z===t.z)||{}).nome||t.nome})),rows:rows.filter(r=>r.n&&r.nr)}}
+
+/* ---------- interfaccia ---------- */
+let STL=null;
+function stLoadOpen(){STL={items:[]};esBox(`<header><h3>📥 Carica statistiche</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p style="margin-top:0">Scegli uno o più file, anche di anni diversi. Il programma riconosce da solo il formato:</p>
+  <ul style="margin:0 0 8px 18px;padding:0;font-size:14px"><li><b>Monticelli</b>: Excel del fatturato per cliente e zona (colonne «FATT. anno»);</li><li><b>Esinplast</b>: Excel delle statistiche vendite («Tutto &lt;mese&gt; &lt;anno&gt;»);</li><li><b>PBA</b>: PDF delle veline («Liquidazione agenti»): conta il totale merce della colonna provvigioni.</li></ul>
+  <input type="file" id="stlF" multiple accept=".xlsx,.xls,.csv,.pdf"><div id="stlM" class="muted" style="margin-top:8px"></div><div id="stlP"></div>`,780);
+  $('#stlF').onchange=e=>stLoadFiles([...e.target.files])}
+async function stLoadFiles(files){const m=$('#stlM'),es=[];STL={items:[]};
+  for(const f of files){m.textContent='Leggo '+f.name+'…';
+    try{if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){const o=stParseLiq(await stPdfItems(f),f.name);if(o&&o.rows.length){const co=(o.ditta&&ftMatchCo(o.ditta))||stCoGuess(/\bpba\b/i);STL.items.push({...o,file:f.name,co:co?co.id:''})}else STL.items.push({kind:'err',file:f.name,msg:'PDF non riconosciuto (non è una velina «Liquidazione agenti»).'});continue}
+      if(typeof XLSX==='undefined')throw new Error('lettore Excel non disponibile: controlla la connessione');
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let o=null;
+      for(const n of wb.SheetNames){o=stParseZoneXls(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}));if(o)break}
+      if(o){const co=ftMatchCo(f.name.replace(/[_\d.-]+/g,' '))||stCoGuess(/monticelli/i);STL.items.push({...o,file:f.name,co:co?co.id:''});continue}
+      es.push(f)}catch(err){STL.items.push({kind:'err',file:f.name,msg:String(err.message||err)})}}
+  m.textContent='';
+  if(es.length&&!STL.items.length){stToEsinplast(es);return}
+  STL.es=es;stLoadPreview()}
+function stCoSel(i,co){const L=S.companies.filter(c=>!c.inactive||c.id===co).sort((a,b)=>a.name.localeCompare(b.name,'it'));return `<select data-stlco="${i}"><option value="">— scegli l'azienda —</option>${L.map(c=>`<option value="${c.id}" ${c.id===co?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`}
+function stLoadPreview(){const P=$('#stlP');if(!P)return;
+  const h=STL.items.map((o,i)=>{
+    if(o.kind==='err')return `<div class="card" style="margin:8px 0;border-color:var(--bad)"><b>${esc(o.file)}</b><br><span style="color:var(--bad)">${esc(o.msg)}</span></div>`;
+    if(o.kind==='zone'){const ok=o.zt.every(z=>z.vals.every((v,k)=>Math.abs(v-z.sum[k])<1));
+      return `<div class="card" style="margin:8px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><b>📊 ${esc(o.file)}</b>${stCoSel(i,o.co)}</div>
+      <p class="muted" style="margin:4px 0;font-size:13px">Fatturato per cliente e zona${o.period?' · periodo <b>'+esc(o.period)+'</b>':''} · ${o.years.map(y=>y.year).join(', ')} · ${new Set(o.years.flatMap(y=>y.rows.map(r=>r.n+'|'+r.z))).size} righe cliente ${ok?'<span class="pill ok">totali per zona ✓</span>':'<span class="pill warn">controlla i totali</span>'}</p>
+      <div style="overflow:auto"><table class="tbl"><thead><tr><th>Zona</th>${o.yc.map(y=>`<th style="text-align:right">${y.y}</th>`).join('')}</tr></thead><tbody>${o.zt.map(z=>`<tr><td>${esc(z.reg)} <span class="muted">(${esc(z.z)})</span></td>${z.sum.map((v,k)=>`<td style="text-align:right">${eur(v)}${Math.abs(v-z.vals[k])<1?'':' ⚠'}</td>`).join('')}</tr>`).join('')}
+      <tr class="tt"><td>Totale</td>${o.yc.map((y,k)=>`<td style="text-align:right">${eur(o.years[k].rows.reduce((s,r)=>s+r.v,0))}</td>`).join('')}</tr></tbody></table></div></div>`}
+    const zs=o.totali.map(t=>`${esc(stVelReg(t.nome)||t.z)}: ${eur(t.merce)}`).join(' · ');
+    return `<div class="card" style="margin:8px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><b>📄 ${esc(o.file)}</b>${stCoSel(i,o.co)}</div>
+      <p style="margin:6px 0 0;font-size:14px">Velina · <label>trimestre <select data-stlt="${i}">${[1,2,3,4].map(q=>`<option ${q===o.trim?'selected':''}>${q}</option>`).join('')}</select></label> <label>anno <input data-stla="${i}" value="${o.anno||''}" inputmode="numeric" style="width:70px"></label></p>
+      <p class="muted" style="margin:4px 0;font-size:13px">Totale merce: ${zs}</p></div>`}).join('');
+  const ok=STL.items.some(o=>o.kind!=='err');
+  P.innerHTML=h+(STL.es&&STL.es.length?`<p class="muted">${STL.es.length} file Excel nel formato Esinplast: dopo il salvataggio li passo alle «Statistiche vendite» Esinplast.</p>`:'')+`<footer><button class="btn ghost" data-act="closeModal">Annulla</button>${ok||(STL.es||[]).length?'<button class="btn pri" id="stlSave">Salva statistiche</button>':''}</footer>`;
+  P.querySelectorAll('[data-stlco]').forEach(s=>s.onchange=()=>STL.items[+s.dataset.stlco].co=s.value);
+  P.querySelectorAll('[data-stlt]').forEach(s=>s.onchange=()=>STL.items[+s.dataset.stlt].trim=+s.value);
+  P.querySelectorAll('[data-stla]').forEach(s=>s.oninput=()=>STL.items[+s.dataset.stla].anno=+s.value);
+  const b=$('#stlSave');if(b)b.onclick=stLoadSave}
+const stVelReg=n=>{const m=String(n||'').match(/\(([^)]+)\)/);return m?ftReg(m[1]):''};
+async function stLoadSave(){const I=STL.items.filter(o=>o.kind!=='err');
+  if(I.some(o=>!o.co)){toast('Scegli l\'azienda per ogni file');return}
+  if(I.some(o=>o.kind==='vel'&&(!(o.anno>2000)||!(o.trim>=1&&o.trim<=4)))){toast('Controlla anno e trimestre delle veline');return}
+  const now=Date.now(),dt=new Date().toLocaleDateString('it-IT');let ny=0,nv=0;
+  for(const o of I){
+    if(o.kind==='zone'){for(const y of o.years){if(!y.rows.length)continue;await save('cstat',{id:o.co+'|'+y.year,companyId:o.co,year:y.year,period:o.period,file:o.file,at:now,rows:y.rows},true);ny++}}
+    else{await save('vveline',{id:o.co+'~'+o.anno+'~'+o.trim,coId:o.co,anno:+o.anno,trim:+o.trim,titolo:o.titolo,file:o.file,agenti:o.agenti,totali:o.totali,rows:o.rows,at:dt},true);nv++}}
+  const es=STL.es||[];closeModal();render();
+  toast([ny?ny+' anni di statistiche salvati':'',nv?nv+' veline salvate':''].filter(Boolean).join(' · ')||'Fatto');
+  if(es.length)stToEsinplast(es)}
+/* Excel Esinplast: li passa al modulo «Statistiche vendite» qui sotto (stessa lettura di sempre) */
+async function stToEsinplast(files){const co=stCoGuess(/esinplast/i)||byId('companies',ui.esCo);if(co)ui.esCo=co.id;closeModal();ui.view='statistiche';ui.stTab='rep';render();
+  let f=null;for(let i=0;i<60;i++){f=document.getElementById('esFrame');const inp=f&&f.contentDocument&&f.contentDocument.getElementById('file');if(inp&&f.contentWindow.XLSX){const dt=new DataTransfer();files.forEach(x=>dt.items.add(x));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));f.scrollIntoView({behavior:'smooth'});toast('File passati alle Statistiche vendite '+(co?co.name:''));return}await new Promise(r=>setTimeout(r,250))}
+  toast('Statistiche vendite non pronte: riprova tra un attimo')}
+
+/* elenco statistiche caricate (per cliente e zona) */
+function stCstatSection(){const D=S.cstat.slice().sort((a,b)=>String(a.companyId).localeCompare(String(b.companyId))||b.year-a.year);
+  const cos=[...new Set(D.map(d=>d.companyId))];
+  return `<section class="sec"><header><h3>📥 Statistiche dalle aziende</h3><button class="btn pri sm" data-act="stLoad">Carica statistiche</button></header>
+  <p class="muted" style="margin:0 0 8px;font-size:12.5px">Un solo punto per caricare le statistiche: Excel Monticelli (per cliente e zona), Excel Esinplast, PDF veline PBA. Il fatturato finisce nello schema del commercialista qui sopra, diviso per regione.</p>
+  ${cos.map(co=>{const c=byId('companies',co),Y=D.filter(d=>d.companyId===co),regs=[...new Set(Y.flatMap(d=>d.rows.map(r=>r.reg)))].sort((a,b)=>a.localeCompare(b,'it'));
+    const tot=(d,rg)=>d.rows.filter(r=>!rg||r.reg===rg).reduce((s,r)=>s+r.v,0);
+    const cl=[...new Set(Y.flatMap(d=>d.rows.map(r=>r.n+'\u0001'+r.reg)))].map(k=>{const [n,rg]=k.split('\u0001');return {n,rg,v:Y.map(d=>stR2(d.rows.filter(r=>r.n===n&&r.reg===rg).reduce((s,r)=>s+r.v,0)))}}).sort((a,b)=>a.rg.localeCompare(b.rg,'it')||b.v[0]-a.v[0]);
+    return `<div class="card" style="margin-bottom:10px"><b>${esc(c?c.name:co)}</b> <span class="muted" style="font-size:13px">${Y.map(d=>d.year+(d.period?' ('+esc(d.period)+')':'')).join(' · ')}</span>
+    <div style="overflow:auto"><table class="tbl"><thead><tr><th>Regione</th>${Y.map(d=>`<th style="text-align:right">${d.year}</th>`).join('')}</tr></thead><tbody>${regs.map(rg=>`<tr><td>${esc(rg)}</td>${Y.map(d=>`<td style="text-align:right">${eur(tot(d,rg))}</td>`).join('')}</tr>`).join('')}
+    <tr class="tt"><td>Totale</td>${Y.map(d=>`<td style="text-align:right">${eur(tot(d))}</td>`).join('')}</tr><tr><td></td>${Y.map(d=>`<td style="text-align:right"><button class="x" data-act="stCDel" data-id="${esc(d.id)}" title="Elimina le statistiche ${d.year}">×</button></td>`).join('')}</tr></tbody></table></div>
+    <details><summary class="muted">Dettaglio per cliente (${cl.length})</summary><div style="overflow:auto;max-height:60vh"><table class="tbl"><thead><tr><th>Cliente</th><th>Regione</th>${Y.map(d=>`<th style="text-align:right">${d.year}</th>`).join('')}</tr></thead><tbody>${cl.map(x=>`<tr><td>${esc(x.n)}</td><td>${esc(x.rg)}</td>${x.v.map(v=>`<td style="text-align:right">${v?eur(v):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></div>`}).join('')||'<p class="muted">Nessuna statistica caricata.</p>'}</section>`}
+ACT.stLoad=()=>stLoadOpen();
+ACT.stCDel=d=>{const x=byId('cstat',d.id);if(!x)return;confirmBox('Eliminare le statistiche '+x.year+' di <b>'+esc((byId('companies',x.companyId)||{}).name||'')+'</b>?',()=>remove('cstat',x.id))};
+{const _r=stReports;stReports=function(){const h=_r();return h.replace(/(<\/section>)/,'$1'+stCstatSection())}}
+
+/* fatturato per regione nello schema del commercialista: statistiche caricate (dopo Esinplast, prima delle veline) */
+{const _fa=ftAuto;ftAuto=function(y){const A=_fa(y);y=+y;S.cstat.filter(d=>+d.year===y&&!S.esstat.some(e=>!e.meta&&e.companyId===d.companyId&&String(e.k||'').slice(0,4)===String(y))).forEach(d=>{const R={};d.rows.forEach(r=>{let g=r.reg&&r.reg!=='Senza regione'?ftMapR(ftReg(r.reg)):'Senza regione';if(g==='__x')return;R[g]=stR2((R[g]||0)+r.v)});A.amt[d.companyId]=R;A.src[d.companyId]='statistiche caricate'+(d.period?' ('+d.period+')':'')});return A}}
+</script>
+<script>
+/* ---------- v119: regali — schede delle sezioni in ordine, celeste sui fuori programma, la tabella non torna all'inizio ---------- */
+const G_ORD=[/marche|umbria|sardegna/i,/abruzzo|molise/i,/lazio/i,/aziende|varie/i];
+const gOrdK=s=>{const i=G_ORD.findIndex(re=>re.test(s.n||''));return i<0?G_ORD.length:i};
+function gSortSecs(g){if(!g||g.so)return;const S0=(g.secs||[]).map((s,i)=>[s,i]);S0.sort((a,b)=>gOrdK(a[0])-gOrdK(b[0])||a[1]-b[1]);g.secs=S0.map(x=>x[0]);g.so=1;save('gifts',g,true)}
+function gSecBar(g){const S0=g.secs||[];if(S0.length<2)return '';if(ui.gSec&&!S0.some(s=>s.id===ui.gSec))ui.gSec='';
+  const miss=s=>(s.rows||[]).reduce((t,r)=>t+(g.cols||[]).reduce((u,c)=>u+Math.max(0,gN((r.q||{})[c.id])-gN((r.d||{})[c.id])),0),0);
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">${[['','Tutte']].concat(S0.map(s=>[s.id,s.n])).map(([id,n])=>{const s=S0.find(x=>x.id===id),m=s&&ui.gtab==='cons'?miss(s):0;return `<button class="btn sm ${(ui.gSec||'')===id?'pri':''}" data-act="gSecTab" data-id="${id}">${esc(n)}${m?` <span style="opacity:.75">(${gFmt(m)})</span>`:''}</button>`}).join('')}</div>`}
+ACT.gSecTab=d=>{ui.gSec=d.id;render();const w=document.querySelector('.work');if(w)w.scrollTop=0};
+{const _gg=gGrid;gGrid=function(g,mode){gSortSecs(g);return gSecBar(g)+_gg(g,mode)}}
+/* scorrimento orizzontale delle tabelle conservato dopo ogni modifica */
+{let gk='';const _r=render;render=function(){const k=[ui.view,ui.mk,ui.gf,ui.gtab,ui.gSec].join('|'),L=[...document.querySelectorAll('.gwrap')].map(e=>e.scrollLeft);
+  const out=_r.apply(this,arguments);if(gk===k)document.querySelectorAll('.gwrap').forEach((e,i)=>{if(L[i])e.scrollLeft=L[i]});gk=k;return out}}
 </script>
 <script>init();</script>
 
