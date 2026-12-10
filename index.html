@@ -5477,7 +5477,7 @@ function fmList(){
   const tpls=Object.keys(FMT);
   if(ui.fmF){const T=FMT[ui.fmF],L=S.cforms.filter(f=>f.tpl===ui.fmF).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     return `<div class="detail"><button class="back" data-act="fmFolder" data-tpl="">← Tutte le cartelle</button><div class="dhead"><div class="t"><h2>📁 ${esc(T.folder)}</h2></div><div class="acts"><button class="btn pri" data-act="fmNew" data-tpl="${ui.fmF}">+ Nuova ${esc(T.name.toLowerCase())}</button></div></div>
-    <section class="sec"><header><h3>${esc(T.name)}</h3></header>${L.length?`<div class="list">${L.map(f=>`<button class="row" data-act="fmOpen" data-id="${f.id}"><b>${esc(f.a.rs||'Senza ragione sociale')}</b><span>${esc([fdate(f.date),f.a.citta,f.a.regione,f.sentTo?'Inviata '+f.sentTo:''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`:'<p class="muted">Ancora nessuna scheda in questa cartella.</p>'}</section></div>`}
+    <section class="sec"><header><h3>${esc(T.name)}</h3></header>${L.length?`<div class="list">${L.map(f=>`<button class="row" data-act="fmOpen" data-id="${f.id}"><b>${esc(f.a.rs||'Senza ragione sociale')} ${fmSentPill(f)}</b><span>${esc([fdate(f.date),f.a.citta,f.a.regione].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`:'<p class="muted">Ancora nessuna scheda in questa cartella.</p>'}</section></div>`}
   return `<div class="detail"><div class="dhead"><div class="t"><h2>Moduli</h2></div></div><p class="muted">Ogni cartella contiene i moduli tipo da compilare con i dati del cliente e inviare all'azienda (o al cliente).</p>
   <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${tpls.map(t=>`<button class="card" data-act="fmFolder" data-tpl="${t}" style="cursor:pointer;text-align:left"><b style="font-size:16px">📁 ${esc(FMT[t].folder)}</b><span>${esc(FMT[t].name)}</span><span class="muted">${S.cforms.filter(f=>f.tpl===t).length} schede compilate</span></button>`).join('')}</div></div>`;
 }
@@ -5491,7 +5491,7 @@ function fmEditor(f){
   const scRows=BF_SC.map((r,i)=>{const c=fmCls(f,r[1]),prevG=i&&BF_SC[i-1][0]===r[0];return `<tr${!prevG&&i?' style="border-top:2px solid var(--line)"':''}><td class="muted" style="font-size:11px">${prevG?'':esc(r[0])}</td><td><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-fmsc="${r[1]}" ${c?'checked':''} style="width:17px;height:17px">${esc(r[2])}</label></td>${BF_CLS.map((k,j)=>`<td style="text-align:center"><button type="button" class="btn sm ${c===k?'pri':''}" data-act="fmSc" data-k="${r[1]}" data-c="${k}" style="min-width:58px">${esc(r[3][j])}</button></td>`).join('')}<td style="text-align:center"><b>${c?esc(fmVal(r,c))+' ('+c+')':''}</b></td></tr>`}).join('');
   const zn=trZone(a.regione);
   return `<div class="detail"><button class="back" data-act="fmFolder" data-tpl="${f.tpl}">← Cartella ${esc(FMT[f.tpl].folder)}</button>
-  <div class="dhead"><div class="t"><h2>${esc(FMT[f.tpl].name)}</h2><span class="pill">${esc(a.rs||'nuovo cliente')}</span></div><div class="acts"><button class="btn pri" data-act="fmOut">PDF / Invia</button>${f.clientId?`<button class="btn" data-act="fmReload" title="Ricarica i dati dalla scheda cliente">Ricarica dati cliente</button>`:''}<button class="btn" data-act="fmDup">Duplica</button><button class="btn" data-act="fmDel" style="color:var(--bad)">Elimina</button></div></div>
+  <div class="dhead"><div class="t"><h2>${esc(FMT[f.tpl].name)}</h2><span class="pill">${esc(a.rs||'nuovo cliente')}</span></div><div class="acts">${fmSentCtl(f)}<button class="btn pri" data-act="fmOut">PDF / Invia</button>${f.clientId?`<button class="btn" data-act="fmReload" title="Ricarica i dati dalla scheda cliente">Ricarica dati cliente</button>`:''}<button class="btn" data-act="fmDup">Duplica</button><button class="btn" data-act="fmDel" style="color:var(--bad)">Elimina</button></div></div>
   <section class="sec"><header><h3>Dati anagrafici azienda</h3></header><div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
    ${inp('rs','Ragione sociale (scrivi o scegli un cliente attivo)',2,'fmCliDL')}<datalist id="fmCliDL">${S.clients.filter(c=>!isComp(c)&&c.status!=='Inattivo').sort((x,y)=>String(x.name).localeCompare(String(y.name),'it')).map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist><datalist id="fmBrDL">${brands.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>${inp('ref','Referente',2)}${inp('ind','Indirizzo sede legale',2)}${inp('email1','Email 1',2)}${inp('cap','CAP')}${inp('citta','Città')}${inp('email2','Email 2',2)}
    ${inp('prov','Provincia')}<label class="fld"><span>Regione</span><select data-fma="regione"><option value=""></option>${FM_REG.map(r=>`<option ${a.regione===r?'selected':''}>${r}</option>`).join('')}</select></label>${inp('cell','Cellulare',2)}
@@ -5616,12 +5616,12 @@ Object.assign(ACT,{
   fmScFam:d=>{const f=FM();f.sc={...(f.sc||{})};BF_SC.filter(r=>r[4]===d.fam).forEach(r=>{if(d.c)f.sc[r[1]]=d.c;else delete f.sc[r[1]]});save('cforms',f,true);render()},
   fmScAll:d=>{const f=FM(),sel=Object.keys(f.sc||{});if(!d.c){f.sc={};}else{if(!sel.length)return toast('Spunta prima le linee di prodotto');sel.forEach(k=>f.sc[k]=d.c)}save('cforms',f,true);render()},
   fmReload:()=>{const f=FM(),c=byId('clients',f.clientId);if(!c)return;const n=fmFromClient(c);Object.keys(n).forEach(k=>{if(n[k])f.a[k]=n[k]});save('cforms',f,true);render();toast('Dati del cliente ricaricati')},
-  fmDup:async()=>{const f=JSON.parse(JSON.stringify(FM()));f.id=uid();f.date=today();delete f.sentTo;await save('cforms',f,true);ui.fm=f.id;render();toast('Scheda duplicata')},
+  fmDup:async()=>{const f=JSON.parse(JSON.stringify(FM()));f.id=uid();f.date=today();delete f.sentTo;delete f.sent;delete f.sentDate;await save('cforms',f,true);ui.fm=f.id;render();toast('Scheda duplicata')},
   fmDel:()=>{const f=FM();if(!confirm('Eliminare questa scheda cliente?'))return;remove('cforms',f.id,true);ui.fm=null;ui.fmF=f.tpl;render()},
   fmOut:()=>fmOutModal(),
   fmGo:async d=>{const f=FM(),m=$('#fmOutMsg'),say=t=>{if(m)m.textContent=t};say('Preparo il PDF…');
     try{const file=await fmPdfFile(f),o=f.out||{},az=(o.dest||'azienda')==='azienda',co=byId('companies',f.companyId)||fmCo(f.tpl)||{},msg='Scheda cliente Batflex – '+(f.a.rs||'')+(f.a.regione?' ('+f.a.regione+')':'');
-      f.sentTo=(az?'azienda':'cliente')+' il '+fdate(today());save('cforms',f,true);
+      if(d.w!=='dl'){f.sentTo=(az?'azienda':'cliente')+' il '+fdate(today());if(!fmSent(f)){f.sent=true;f.sentDate=today()}save('cforms',f,true);const sc=document.querySelector('[data-act=fmSentTg]');if(sc)sc.parentElement.outerHTML=fmSentCtl(f)}
       if(d.w==='share'){try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:file.name,text:msg});say('Inviata.');return}}catch(e){if(e&&e.name==='AbortError'){say('');return}}}
       fmDl(file);
       if(d.w==='mail'){const to=az?(co.email||((co.contacts||[]).find(c=>c.email&&!c.gone)||{}).email||''):(f.a.email1||'');location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(msg)+'&body='+encodeURIComponent('Buongiorno,\nin allegato la scheda cliente.\n\nCordiali saluti\n'+(f.a.agente||''));say('PDF scaricato: allegalo alla mail che si è aperta.')}
@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 09/12/2026 · 119'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 10/12/2026 · 121'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 09/12/2026 · 119</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 10/12/2026 · 121</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -9696,6 +9696,57 @@ ACT.gSecTab=d=>{ui.gSec=d.id;render();const w=document.querySelector('.work');if
 /* scorrimento orizzontale delle tabelle conservato dopo ogni modifica */
 {let gk='';const _r=render;render=function(){const k=[ui.view,ui.mk,ui.gf,ui.gtab,ui.gSec].join('|'),L=[...document.querySelectorAll('.gwrap')].map(e=>e.scrollLeft);
   const out=_r.apply(this,arguments);if(gk===k)document.querySelectorAll('.gwrap').forEach((e,i)=>{if(L[i])e.scrollLeft=L[i]});gk=k;return out}}
+</script>
+<script>
+/* v120: moduli — «Inviata» con la data */
+function fmSent(f){if(f.sent!==undefined)return !!f.sent;return !!f.sentTo}
+function fmSentDate(f){if(f.sentDate)return f.sentDate;const m=String(f.sentTo||'').match(/(\d{2})\/(\d{2})\/(\d{2,4})/);return m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2]+'-'+m[1]:''}
+function fmSentPill(f){return fmSent(f)?`<span class="pill" style="background:var(--ok-soft);color:var(--ok);font-weight:600">✓ Inviata${fmSentDate(f)?' il '+fdate(fmSentDate(f)):''}</span>`:`<span class="pill" style="background:var(--warn-soft);color:var(--warn)">Da inviare</span>`}
+function fmSentCtl(f){const s=fmSent(f);return `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="fmSentTg" style="${s?'background:var(--ok-soft);color:var(--ok);border-color:var(--ok);font-weight:600':''}" title="Segna se l'hai inviata">${s?'✓ Inviata':'☐ Inviata?'}</button>${s?`<input type="date" id="fmSentD" value="${esc(fmSentDate(f))}" title="Data di invio" style="padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface)">`:''}</span>`}
+ACT.fmSentTg=()=>{const f=FM();if(!f)return;if(fmSent(f)){f.sent=false;delete f.sentDate}else{f.sent=true;f.sentDate=fmSentDate(f)||today()}save('cforms',f,true);render()};
+document.addEventListener('change',e=>{if(e.target.id==='fmSentD'){const f=FM();if(!f)return;f.sentDate=e.target.value||today();f.sent=true;save('cforms',f,true);toast('Data di invio: '+fdate(f.sentDate))}});
+</script>
+<script>
+/* v121: statistiche caricate — clienti per nome, confronto tra due anni a scelta con differenza e variazione % */
+ui.stc=ui.stc||{};
+const stPct=(a,b)=>b?((a-b)/Math.abs(b))*100:(a?null:0);
+const stPctH=(a,b)=>{const p=stPct(a,b);if(p===null)return '<span class="muted">nuovo</span>';const c=p>0.05?'var(--ok)':p<-0.05?'var(--bad)':'var(--muted)';return `<span style="color:${c};font-weight:600">${p>0?'+':''}${p.toLocaleString('it-IT',{maximumFractionDigits:1,minimumFractionDigits:1})}%</span>`};
+const stDiffH=(a,b)=>{const d=stR2(a-b),c=d>0?'var(--ok)':d<0?'var(--bad)':'var(--muted)';return `<span style="color:${c}">${d>0?'+':''}${eur(d)}</span>`};
+stCstatSection=function(){const D=S.cstat.slice();const cos=[...new Set(D.map(d=>d.companyId))];
+  return `<section class="sec"><header><h3>📥 Statistiche dalle aziende</h3><button class="btn pri sm" data-act="stLoad">Carica statistiche</button></header>
+  <p class="muted" style="margin:0 0 8px;font-size:12.5px">Un solo punto per caricare le statistiche: Excel Monticelli (per cliente e zona), Excel Esinplast, PDF veline PBA. Il fatturato finisce nello schema del commercialista qui sopra, diviso per regione.</p>
+  ${cos.map(co=>{const c=byId('companies',co),Y=D.filter(d=>d.companyId===co).sort((a,b)=>b.year-a.year),ys=Y.map(d=>+d.year);
+    const st=ui.stc[co]=ui.stc[co]||{};if(!ys.includes(+st.a))st.a=ys[0];if(!ys.includes(+st.b))st.b=ys[1]||ys[0];
+    const A=Y.find(d=>+d.year===+st.a),B=Y.find(d=>+d.year===+st.b);
+    const regs=[...new Set(Y.flatMap(d=>d.rows.map(r=>r.reg)))].sort((x,y)=>x.localeCompare(y,'it'));
+    const sum=(d,f)=>stR2((d?d.rows:[]).filter(f).reduce((s,r)=>s+r.v,0));
+    const ysel=(k)=>`<select data-stcy="${esc(co)}|${k}">${Y.map(d=>`<option value="${d.year}" ${+d.year===+st[k]?'selected':''}>${d.year}${d.period?' ('+esc(d.period)+')':''}</option>`).join('')}</select>`;
+    const q=(st.q||'').toLowerCase(),rf=st.reg||'';
+    let cl=[...new Set(Y.flatMap(d=>d.rows.map(r=>r.n+'\u0001'+r.reg)))].map(k=>{const [n,rg]=k.split('\u0001');const f=r=>r.n===n&&r.reg===rg;return {n,rg,a:sum(A,f),b:sum(B,f)}}).filter(x=>(x.a||x.b)&&(!rf||x.rg===rf)&&(!q||x.n.toLowerCase().includes(q)));
+    const so=st.so||'a';cl.sort((x,y)=>so==='n'?x.n.localeCompare(y.n,'it'):so==='d'?(y.a-y.b)-(x.a-x.b):so==='dd'?(x.a-x.b)-(y.a-y.b):so==='p'?((stPct(y.a,y.b)??1e9)-(stPct(x.a,x.b)??1e9)):so==='b'?y.b-x.b:y.a-x.a);
+    const groups=rf||so!=='a'?[[null,cl]]:regs.map(rg=>[rg,cl.filter(x=>x.rg===rg)]).filter(g=>g[1].length);
+    const th=(k,l,r)=>`<th style="${r?'text-align:right;':''}cursor:pointer;white-space:nowrap" data-act="stcSort" data-co="${esc(co)}" data-k="${k}">${l}${so===k?' ▾':''}</th>`;
+    const rowH=x=>`<tr><td>${esc(x.n)}</td>${rf?'':`<td class="muted">${esc(x.rg)}</td>`}<td style="text-align:right">${x.a?eur(x.a):'—'}</td><td style="text-align:right">${x.b?eur(x.b):'—'}</td><td style="text-align:right">${stDiffH(x.a,x.b)}</td><td style="text-align:right">${stPctH(x.a,x.b)}</td></tr>`;
+    const totA=stR2(cl.reduce((s,x)=>s+x.a,0)),totB=stR2(cl.reduce((s,x)=>s+x.b,0));
+    return `<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><b style="font-size:16px">${esc(c?c.name:co)}</b>
+      <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Confronta ${ysel('a')} con ${ysel('b')}</span></div>
+    <h5 style="margin:10px 0 4px">Per regione</h5><div style="overflow:auto"><table class="tbl"><thead><tr><th>Regione</th><th style="text-align:right">${st.a}</th><th style="text-align:right">${st.b}</th><th style="text-align:right">Differenza</th><th style="text-align:right">Var. %</th></tr></thead><tbody>
+    ${regs.map(rg=>{const a=sum(A,r=>r.reg===rg),b=sum(B,r=>r.reg===rg);return `<tr><td>${esc(rg)}</td><td style="text-align:right">${eur(a)}</td><td style="text-align:right">${eur(b)}</td><td style="text-align:right">${stDiffH(a,b)}</td><td style="text-align:right">${stPctH(a,b)}</td></tr>`}).join('')}
+    ${(()=>{const a=sum(A,()=>1),b=sum(B,()=>1);return `<tr class="tt"><td>Totale</td><td style="text-align:right">${eur(a)}</td><td style="text-align:right">${eur(b)}</td><td style="text-align:right">${stDiffH(a,b)}</td><td style="text-align:right">${stPctH(a,b)}</td></tr>`})()}</tbody></table></div>
+    <h5 style="margin:14px 0 4px">Per cliente</h5>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><input data-stcq="${esc(co)}" value="${esc(st.q||'')}" placeholder="🔍 Cerca cliente…" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface)">
+      <select data-stcr="${esc(co)}"><option value="">Tutte le regioni</option>${regs.map(rg=>`<option ${rg===rf?'selected':''}>${esc(rg)}</option>`).join('')}</select>
+      <select data-stcs="${esc(co)}">${[['a','Ordina: fatturato '+st.a],['b','Ordina: fatturato '+st.b],['d','Ordina: crescita maggiore'],['dd','Ordina: calo maggiore'],['p','Ordina: variazione %'],['n','Ordina: nome']].map(([k,l])=>`<option value="${k}" ${so===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div style="overflow:auto;max-height:70vh"><table class="tbl"><thead><tr>${th('n','Cliente')}${rf?'':'<th>Regione</th>'}${th('a',st.a,1)}${th('b',st.b,1)}${th('d','Differenza',1)}${th('p','Var. %',1)}</tr></thead><tbody>
+    ${groups.map(([rg,L])=>L.map(rowH).join('')+(rg?(()=>{const a=stR2(L.reduce((s,x)=>s+x.a,0)),b=stR2(L.reduce((s,x)=>s+x.b,0));return `<tr class="tt"><td>Totale ${esc(rg)}</td><td></td><td style="text-align:right">${eur(a)}</td><td style="text-align:right">${eur(b)}</td><td style="text-align:right">${stDiffH(a,b)}</td><td style="text-align:right">${stPctH(a,b)}</td></tr>`})():'')).join('')||`<tr><td colspan="6" class="muted">Nessun cliente.</td></tr>`}
+    ${(groups.length>1||rf||q)?`<tr class="tt"><td>Totale${q||rf?' (filtrato)':''}</td>${rf?'':'<td></td>'}<td style="text-align:right">${eur(totA)}</td><td style="text-align:right">${eur(totB)}</td><td style="text-align:right">${stDiffH(totA,totB)}</td><td style="text-align:right">${stPctH(totA,totB)}</td></tr>`:''}</tbody></table></div>
+    <p class="muted" style="font-size:12.5px;margin:6px 0 0">${cl.length} clienti · «nuovo» = nessun fatturato nell'anno di confronto. Elimina un anno: ${Y.map(d=>`<button class="btn ghost sm" data-act="stCDel" data-id="${esc(d.id)}" style="color:var(--bad)">× ${d.year}</button>`).join(' ')}</p></div>`}).join('')||'<p class="muted">Nessuna statistica caricata.</p>'}</section>`};
+ACT.stcSort=d=>{const st=ui.stc[d.co]=ui.stc[d.co]||{};st.so=d.k;render()};
+document.addEventListener('change',e=>{const t=e.target;let k;
+  if((k=t.dataset.stcy)){const [co,w]=k.split('|');(ui.stc[co]=ui.stc[co]||{})[w]=+t.value;render()}
+  else if((k=t.dataset.stcr)!==undefined){(ui.stc[k]=ui.stc[k]||{}).reg=t.value;render()}
+  else if((k=t.dataset.stcs)!==undefined){(ui.stc[k]=ui.stc[k]||{}).so=t.value;render()}});
+{let tq;document.addEventListener('input',e=>{const k=e.target.dataset.stcq;if(k===undefined)return;(ui.stc[k]=ui.stc[k]||{}).q=e.target.value;clearTimeout(tq);tq=setTimeout(()=>{const pos=e.target.selectionStart;render();const i=document.querySelector(`[data-stcq="${CSS.escape(k)}"]`);if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}}},250)})}
 </script>
 <script>init();</script>
 
