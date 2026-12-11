@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 10/12/2026 · 121'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 11/12/2026 · 122'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 10/12/2026 · 121</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 122</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -9747,6 +9747,79 @@ document.addEventListener('change',e=>{const t=e.target;let k;
   else if((k=t.dataset.stcr)!==undefined){(ui.stc[k]=ui.stc[k]||{}).reg=t.value;render()}
   else if((k=t.dataset.stcs)!==undefined){(ui.stc[k]=ui.stc[k]||{}).so=t.value;render()}});
 {let tq;document.addEventListener('input',e=>{const k=e.target.dataset.stcq;if(k===undefined)return;(ui.stc[k]=ui.stc[k]||{}).q=e.target.value;clearTimeout(tq);tq=setTimeout(()=>{const pos=e.target.selectionStart;render();const i=document.querySelector(`[data-stcq="${CSS.escape(k)}"]`);if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}}},250)})}
+</script>
+<script>
+/* ---------- v122: fatture provvigioni — carica le copie di cortesia in PDF, trova ed elimina le doppie ---------- */
+const pvN=s=>{const m=String(s||'').match(/-?[\d.]*\d,\d{2}|-?\d+(?:\.\d{2})?/g);if(!m)return null;let t=m[m.length-1];return t.includes(',')?+t.replace(/\./g,'').replace(',','.'):+t};
+function pvParseCort(lines,file){
+  const T=lines.map(l=>l.map(c=>c.t).join('  ')),all=T.join('\n');
+  const m=all.match(/Fattura\s*(?:n[°.]?\s*)?([A-Za-z0-9]+(?:\/[A-Za-z0-9]+)?)\s+del\s+(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/i);
+  if(!m)return null;
+  const y=m[4].length===2?'20'+m[4]:m[4],date=y+'-'+m[3].padStart(2,'0')+'-'+m[2].padStart(2,'0');
+  let num=m[1];if(!/\//.test(num))num=num+'/'+y;
+  const di=T.findIndex(t=>/^Destinatario/i.test(t));let dest='',piva='';
+  if(di>=0){const P=[];for(let i=di+1;i<Math.min(T.length,di+8);i++){const cs=lines[i].filter(c=>c.xs<lines[di][0].xs+150&&!/copia di cortesia|fattura\s/i.test(c.t));const t=cs.map(c=>c.t).join(' ').trim();if(/^Sede\b|P\.?\s*IVA|^Via\b|^\d{5}\b/i.test(t))break;if(t)P.push(t)}dest=P.join(' ').replace(/\s+/g,' ').trim();
+    for(let i=di;i<Math.min(T.length,di+14);i++){const pm=T[i].match(/P\.?\s*IVA\s*:?\s*(?:IT)?\s*(\d{11})/i);if(pm){piva=pm[1];break}}}
+  const hi=lines.findIndex(l=>l.some(c=>/^Descrizione/i.test(c.t))),ei=T.findIndex((t,i)=>i>hi&&/^Aliquot|Totale righe|^Imponibile/i.test(t.trim()));
+  let desc='';if(hi>=0){const dx=lines[hi].find(c=>/^Descrizione/i.test(c.t)).xs,nx=(lines[hi].find(c=>c.xs>dx+20)||{xs:dx+150}).xs;
+    desc=lines.slice(hi+1,ei>0?ei:hi+12).map(l=>l.filter(c=>c.xs>=dx-6&&c.xs<nx-4).map(c=>c.t).join(' ')).filter(Boolean).join(' ').replace(/\s+/g,' ').trim()}
+  const val=re=>{for(const l of lines){const t=l.map(c=>c.t).join(' ');if(re.test(t.trim())){const v=pvN(l[l.length-1].t);if(v!=null)return v}}return null};
+  const imp=val(/^Imponibile\s*€?/i)??val(/^Totale righe/i),ivaA=val(/^Totale IVA/i),tot=val(/^Totale\s*€?\s*[\d.,]*$/i)??val(/^Totale documento/i),net=val(/^Netto a pagare/i);
+  const raA=Math.abs(val(/ritenuta\s+d.?acconto/i)||0),enA=Math.abs(val(/enasarco/i)||0),ivp=(all.match(/Aliquota\s*(\d+(?:[.,]\d+)?)\s*%/i)||[])[1];
+  const sc=[];const si=T.findIndex(t=>/^Scadenz/i.test(t));if(si>=0)for(let i=si+1;i<Math.min(T.length,si+8);i++){const s=T[i].match(/(\d{2})[-\/](\d{2})[-\/](\d{4})\s*-?\s*€?\s*([\d.,]+)/);if(s)sc.push({d:s[3]+'-'+s[2]+'-'+s[1],v:pvN(s[4])});else if(sc.length)break}
+  let q=0,yr=+y;const tq=all.match(/\b(IV|III|II|I|[1-4])\s*°?\s*TRIM\w*\.?\s*(\d{4})?/i);
+  if(tq){q={I:1,II:2,III:3,IV:4}[tq[1].toUpperCase()]||+tq[1];if(tq[2])yr=+tq[2]}
+  else{const mo=+date.slice(5,7),dd=+date.slice(8,10);q=Math.floor((mo-1)/3)+1;if((mo-1)%3===0&&dd<=25){q--;if(!q){q=4;yr--}}}
+  return {file,num,date,dest,piva,desc,imp:imp||0,ivaA:ivaA||0,iva:ivp?+String(ivp).replace(',','.'):(imp&&ivaA?Math.round(ivaA/imp*100):22),tot:tot||0,net:net||tot||0,raA,enA,scad:sc,year:yr,q}}
+const pvNumK=n=>String(n||'').toUpperCase().replace(/\s+/g,'').replace(/^0+/,'');
+function pvCoFind(o){const pn=String(o.piva||'').replace(/\D/g,'');let c=pn&&S.companies.find(c=>String(c.piva||c.vat||'').replace(/\D/g,'').endsWith(pn));
+  if(!c&&o.dest){const k=s=>String(s||'').toLowerCase().replace(/s\.?\s*(n|a|r)\.?\s*c\.?|s\.?\s*r\.?\s*l\.?|s\.?\s*p\.?\s*a\.?|s\.?\s*a\.?\s*s\.?|[^a-z0-9]/g,'');const d=k(o.dest.split(/\s+di\s+/i)[0]);c=S.companies.find(x=>{const n=k(x.name);return n&&d&&(n.startsWith(d)||d.startsWith(n))})||(typeof ftMatchCo==='function'?ftMatchCo(o.dest):null)}
+  return c?c.id:''}
+function pvMandFor(o,coId){const st=pvSet(),cs=pvCoSet(byId('companies',coId));if(o.raA||o.enA)return cs.mand||((st.mt||[]).find(m=>m.ra||m.en)||{}).k||'';
+  const L=st.mt||[];const m=L.find(m=>!m.ra&&!m.en&&/cons/i.test(m.k+' '+m.l))||L.find(m=>!m.ra&&!m.en);return m?m.k:cs.mand}
+/* le fatture caricate da PDF valgono per gli importi scritti nella fattura */
+{const _c=pvCalc;pvCalc=function(p){const c=_c(p);if(p&&p.pdf){const d=p.pdf;c.ivaA=pvR(d.ivaA);c.tot=pvR(d.tot||c.imp+d.ivaA);c.raA=pvR(d.raA||0);c.enA=pvR(d.enA||0);c.net=pvR(d.net||c.tot-c.raA-c.enA)}return c}}
+/* doppie: stesso numero nello stesso anno, oppure stessa azienda, trimestre e imponibile */
+function pvDupGroups(){const G=new Map(),add=(k,x)=>{if(!G.has(k))G.set(k,[]);G.get(k).push(x)};
+  S.pvinv.forEach(x=>{if(x.status==='Annullata')return;if(x.num)add('n|'+pvNumK(x.num)+'|'+String(x.date||'').slice(0,4)+'|'+x.coId,x);add('q|'+x.coId+'|'+x.year+'|'+x.q+'|'+Math.round(num(x.imp)*100),x)});
+  const seen=new Set(),out=[];for(const L of G.values()){if(L.length<2)continue;const ids=L.map(x=>x.id).sort().join(',');if(seen.has(ids))continue;seen.add(ids);out.push(L)}return out}
+const pvKeepRank=x=>(x.status==='Pagata'?0:x.status==='Inviata'?1:2)*10+(x.pdf?0:1);
+function pvDupBox(){const D=pvDupGroups();if(!D.length)return '';const n=D.reduce((s,L)=>s+L.length-1,0);
+  return `<section class="sec" style="border-color:var(--warn)"><header><h3>⚠ ${n===1?'1 fattura doppia':n+' fatture doppie'}</h3><button class="btn sm" data-act="pvDupDel" style="color:var(--bad)">Elimina le doppie</button></header>
+  <p class="muted" style="margin:0 0 6px;font-size:13px">Stesso numero, oppure stessa azienda, trimestre e imponibile: contano due volte nei totali e nel riepilogo. «Elimina le doppie» tiene la più completa (pagata, poi inviata, poi quella caricata da PDF) e toglie le altre; puoi anche eliminarle una per una con 🗑 nell'elenco.</p>
+  ${D.map(L=>`<div style="font-size:13px;margin:2px 0">• ${L.map(x=>`N. ${esc(x.num)} del ${fdate(x.date)} · ${esc((byId('companies',x.coId)||{}).name||'')} · ${eur(num(x.imp))} <span class="pill ${pvSt(x.status)}">${esc(x.status||'Bozza')}</span>${x.pdf?' <span class="muted">PDF</span>':''}`).join(' &nbsp;↔&nbsp; ')}</div>`).join('')}</section>`}
+{const _l=pvList;pvList=function(){const dup=new Set(pvDupGroups().flatMap(L=>L.map(x=>x.id)));let h=_l();
+  h=h.replace(/<section class="sec"><header><h3>Proforme fatte<\/h3>/,`${pvDupBox()}<section class="sec"><header><h3>📥 Fatture emesse in PDF</h3><button class="btn pri sm" data-act="pvPdfLoad">Carica fatture PDF</button></header><p class="muted" style="margin:0;font-size:13px">Carica le copie di cortesia delle fatture (vecchie e nuove), anche più insieme: numero, data, azienda, imponibile, IVA, ritenute e netto si leggono dal PDF. Se una fattura c'è già non viene caricata due volte.</p></section><section class="sec"><header><h3>Proforme e fatture</h3>`);
+  h=h.replace(/<button class="row" data-act="pvOpen" data-id="([^"]+)"><div class="r2"><b>([\s\S]*?)<\/b>/g,(all,id,b)=>`<button class="row" data-act="pvOpen" data-id="${id}"${dup.has(id)?' style="border-color:var(--warn);background:var(--warn-soft)"':''}><div class="r2"><b>${b}${byId('pvinv',id)&&byId('pvinv',id).pdf?' <span class="pill">PDF</span>':''}${dup.has(id)?' <span class="pill warn">⚠ doppia</span>':''}</b><span role="button" tabindex="0" data-act="pvDelRow" data-id="${id}" title="Elimina" style="padding:0 6px;font-size:16px;cursor:pointer">🗑</span>`);
+  return h}}
+let PVL=[];
+ACT.pvPdfLoad=()=>{PVL=[];$('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="max-width:900px;width:96vw"><header><h3>📥 Carica fatture PDF</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p style="margin-top:0">Scegli una o più copie di cortesia (PDF), anche di anni passati.</p><input type="file" id="pvlF" multiple accept=".pdf,application/pdf"><div id="pvlM" class="muted" style="margin:8px 0"></div><div id="pvlP"></div></div>`;
+  $('#pvlF').onchange=async e=>{const F=[...e.target.files],m=$('#pvlM');PVL=[];
+    for(const f of F){m.textContent='Leggo '+f.name+'…';try{const o=pvParseCort(await pdfLines(f),f.name);if(!o){PVL.push({file:f.name,err:'Non trovo «Fattura N. … del …»: non sembra una copia di fattura.'});continue}
+      o.coId=pvCoFind(o);const ex=S.pvinv.find(x=>x.status!=='Annullata'&&((pvNumK(x.num)===pvNumK(o.num)&&String(x.date||'').slice(0,4)===o.date.slice(0,4)&&(!o.coId||x.coId===o.coId))));
+      const dl=PVL.find(x=>!x.err&&pvNumK(x.num)===pvNumK(o.num)&&x.date===o.date);
+      o.dup=ex?'già nell\'elenco (N. '+ex.num+' del '+fdate(ex.date)+')':dl?'scelta due volte in questo caricamento':'';o.on=!o.dup;
+      const last=(o.scad[o.scad.length-1]||{}).d||'';o.status=last&&last<today()?'Pagata':'Inviata';PVL.push(o)}catch(err){PVL.push({file:f.name,err:String(err.message||err)})}}
+    m.textContent='';pvlRender()}};
+function pvlRender(){const P=$('#pvlP');if(!P)return;const cos=S.companies.slice().sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  P.innerHTML=PVL.map((o,i)=>o.err?`<div class="card" style="margin:6px 0"><b>${esc(o.file)}</b> <span style="color:var(--bad)">${esc(o.err)}</span></div>`:
+  `<div class="card" style="margin:6px 0;${o.dup?'border-color:var(--warn)':''}"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-pvl="${i}|on" ${o.on?'checked':''} style="width:18px;height:18px"><b>Fattura N. ${esc(o.num)} del ${fdate(o.date)}</b> <span class="muted">${esc(o.file)}</span></label>
+   ${o.dup?`<div style="color:var(--warn);font-size:13px;margin:3px 0">⚠ Doppia: ${esc(o.dup)}. Non verrà caricata, a meno che tu non la spunti.</div>`:''}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:14px"><select data-pvl="${i}|coId"><option value="">— azienda —</option>${cos.map(c=>`<option value="${c.id}" ${c.id===o.coId?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+    <select data-pvl="${i}|q">${[1,2,3,4].map(q=>`<option value="${q}" ${q===o.q?'selected':''}>${QROM[q-1]}° trim.</option>`).join('')}</select><input data-pvl="${i}|year" value="${o.year}" style="width:66px" inputmode="numeric">
+    <select data-pvl="${i}|status">${['Inviata','Pagata'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+   <div class="muted" style="font-size:13px;margin-top:4px">${esc(o.dest||'')}${o.piva?' · P.IVA '+esc(o.piva):''}<br>${esc(o.desc||'')}<br>Imponibile <b>${eur(o.imp)}</b> · IVA ${eur(o.ivaA)} · Totale ${eur(o.tot)}${o.raA?' · rit. d\'acconto '+eur(o.raA):''}${o.enA?' · Enasarco '+eur(o.enA):''} · <b>netto ${eur(o.net)}</b>${o.scad.length?' · scadenza '+o.scad.map(s=>fdate(s.d)).join(', '):''}</div></div>`).join('')+
+  `<footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="pvlGo">${(n=>n===1?'Carica 1 fattura':'Carica '+n+' fatture')(PVL.filter(o=>!o.err&&o.on).length)}</button></footer>`;
+  P.querySelectorAll('[data-pvl]').forEach(el=>el.onchange=()=>{const [i,k]=el.dataset.pvl.split('|'),o=PVL[+i];o[k]=k==='on'?el.checked:(k==='q'||k==='year')?+el.value:el.value;if(k==='on')pvlRender()});
+  $('#pvlGo').onclick=async()=>{const L=PVL.filter(o=>!o.err&&o.on);if(L.some(o=>!o.coId)){toast('Scegli l\'azienda per ogni fattura');return}
+    for(const o of L){const st=pvSet(),mand=pvMandFor(o,o.coId),mt=pvMT(mand);
+      await save('pvinv',{id:uid(),coId:o.coId,mand,num:o.num,date:o.date,year:+o.year,q:+o.q,desc:o.desc,imp:o.imp,iva:o.iva,ra:mt.ra?st.ra:0,raBase:mt.ra?st.raBase:0,en:st.en,enOn:!!o.enA,enBaseMan:'',pag:'',status:o.status,note:'Caricata da PDF: '+o.file,src:'pdf',file:o.file,pdf:{ivaA:o.ivaA,tot:o.tot,raA:o.raA,enA:o.enA,net:o.net,scad:o.scad,dest:o.dest,piva:o.piva}},true)}
+    closeModal();render();toast(L.length+(L.length===1?' fattura caricata':' fatture caricate'))}}
+ACT.pvDelRow=d=>{const x=byId('pvinv',d.id);if(!x)return;confirmBox(`Eliminare la ${x.pdf?'fattura':'proforma'} N. ${esc(x.num)} del ${fdate(x.date)} (${eur(num(x.imp))})? Il suo importo viene tolto dai totali e dal riepilogo.`,async()=>{await remove('pvinv',x.id,true);render()},'Elimina')};
+ACT.pvDupDel=()=>{const D=pvDupGroups();const del=new Set();D.forEach(L=>{const k=L.slice().sort((a,b)=>pvKeepRank(a)-pvKeepRank(b)||String(a.date).localeCompare(String(b.date)))[0];L.forEach(x=>{if(x.id!==k.id)del.add(x.id)})});
+  const X=[...del].map(id=>byId('pvinv',id)).filter(Boolean);if(!X.length)return;
+  confirmBox(`Elimino ${X.length===1?'questa doppia':'queste '+X.length+' doppie'}?<br>${X.map(x=>`N. ${esc(x.num)} del ${fdate(x.date)} · ${eur(num(x.imp))} (${esc(x.status||'Bozza')})`).join('<br>')}<br>Gli importi vengono tolti dai totali e dal riepilogo.`,async()=>{for(const x of X)await remove('pvinv',x.id,true);render();toast(X.length+' doppie eliminate')},'Elimina')};
 </script>
 <script>init();</script>
 
