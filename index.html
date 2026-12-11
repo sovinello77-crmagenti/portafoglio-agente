@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 11/12/2026 · 124'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 11/12/2026 · 126'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 124</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 126</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -9893,6 +9893,89 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='callForm')return;
   return h.replace('<button class="btn ghost danger"',b+'<button class="btn ghost danger"')}}
 
 {const _cf=calForm;calForm=function(v){_cf(v);if(v&&v.gkey){const g=document.querySelector('#calForm .grid2');if(g)g.insertAdjacentHTML('beforebegin',gBox(v)+'<p class="muted" style="font-size:13px;margin:4px 0 8px">Scrivi nelle note di cosa avete parlato e spunta qui sotto le aziende di cui avete parlato.</p>')}}}
+</script>
+<script>
+/* ---------- v125: ricerca del cliente in anagrafica dai nomi abbreviati (senza srl, spa, puntini…) ---------- */
+const CM_LEG=/\b(s\s*\.?\s*r\s*\.?\s*l\s*\.?\s*s?|s\s*\.?\s*p\s*\.?\s*a|s\s*\.?\s*n\s*\.?\s*c|s\s*\.?\s*a\s*\.?\s*s|s\s*\.?\s*c\s*\.?\s*a\s*\.?\s*r\s*\.?\s*l|srl|srls|spa|snc|sas|unipersonale|uninominale|soc(?:ieta)?\.?\s*coop(?:erativa)?|in liquidazione|& c\.?|e c\.?)(?=\s|$|[.,])/gi;
+function cmBase(s){let t=String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[:;"“”«»()]/g,' ');
+  t=t.replace(/\s+di\s+[a-z].*$/,'').replace(/\s+-\s+.*$/,'');t=t.replace(CM_LEG,' ').replace(/[.,'’&\/-]+/g,' ').replace(/\s+/g,' ').trim();return t}
+const cmComp=s=>cmBase(s).replace(/[^a-z0-9]/g,'');
+function cmLev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+let CM_IDX=null,CM_N=-1;
+function cmIndex(){if(CM_IDX&&CM_N===S.clients.length)return CM_IDX;CM_N=S.clients.length;CM_IDX=S.clients.filter(c=>!c.deleted).map(c=>{const b=cmBase(c.name);return {c,b,k:b.replace(/[^a-z0-9]/g,''),w:b.split(' ').filter(Boolean)}});return CM_IDX}
+/* {sure:cliente|null, cand:[clienti]} */
+function cmFind(name){const b=cmBase(name),k=b.replace(/[^a-z0-9]/g,''),w=b.split(' ').filter(Boolean);if(k.length<2)return {sure:null,cand:[]};
+  const I=cmIndex(),ex=I.filter(x=>x.k===k);if(ex.length===1)return {sure:ex[0].c,cand:[]};if(ex.length>1)return {sure:null,cand:ex.map(x=>x.c)};
+  const sc=[];I.forEach(x=>{let s=0;
+    if(x.k.startsWith(k)&&k.length>=3)s=x.w[0]===w[0]||x.k.length-k.length<=3?0.9:0.75;
+    else if(k.startsWith(x.k)&&x.k.length>=4)s=0.7;
+    else if(w.length&&w.every(t=>x.w.includes(t))&&k.length>=4)s=0.65;
+    else{const L=Math.max(k.length,x.k.length);if(L>=4&&Math.abs(k.length-x.k.length)<=3){const r=1-cmLev(k,x.k)/L;if(r>=0.8)s=r*0.8}}
+    if(s)sc.push([s,x.c])});
+  sc.sort((a,b)=>b[0]-a[0]);return {sure:null,cand:sc.slice(0,5).map(x=>x[1])}}
+/* fra più clienti con lo stesso nome: tiene quello attivo o con il nome identico */
+{const _f=cmFind;cmFind=function(name){const r=_f(name);if(r.sure||!r.cand.length)return r;const k=cmComp(name),ex=r.cand.filter(c=>cmComp(c.name)===k);
+  if(ex.length>1){const same=ex.filter(c=>String(c.name).trim().toLowerCase()===String(name).trim().toLowerCase());if(same.length===1)return {sure:same[0],cand:[]};const act=ex.filter(c=>c.status!=='Inattivo');if(act.length===1)return {sure:act[0],cand:[]}}
+  return r}}
+function cmCo(name){const k=cmComp(name);if(k.length<3)return null;return S.companies.find(c=>cmComp(c.name)===k)||S.companies.find(c=>{const x=cmComp(c.name);return x.length>=4&&(x.startsWith(k)||k.startsWith(x))})||null}
+/* consegne regali: abbinamento al cliente */
+calGiftEvents=function(){const out=new Map(),memo={};
+  (S.gifts||[]).forEach(g=>{const cn={};(g.cols||[]).forEach(c=>cn[c.id]=c.n);
+    (g.secs||[]).forEach(s=>{let lastC='',lastCid='';(s.rows||[]).forEach(r=>{const c0=String(r.c||'').trim().replace(/[:;]+$/,'');if(c0){lastC=c0;lastCid=r.cid||''}
+      if(!r.dd)return;const it=Object.entries(r.d||{}).filter(([k,q])=>+q>0&&cn[k]).map(([k,q])=>q+' × '+cn[k]);if(!it.length)return;
+      const who=c0||lastC||String(r.nt||'').trim()||'Senza nome',cid=c0?(r.cid||''):(r.cid||lastCid),k=g.id+'|'+r.dd+'|'+who.toLowerCase();
+      if(!out.has(k)){let cl=cid&&cid!=='-'?byId('clients',cid):null,cand=[],co=null;
+        if(!cl&&cid!=='-'){const f=memo[who]||(memo[who]=cmFind(who));cl=f.sure;if(!cl){co=cmCo(who);if(!co)cand=f.cand.map(c=>c.id)}}
+        out.set(k,{id:'gift|'+k,gift:true,gid:g.id,gname:g.name,sec:s.n,date:r.dd,who,type:'Regali',status:'Fatta',clientId:'',gcl:cl?cl.id:'',gco:co?co.id:'',gcand:cand,gnone:cid==='-',clientName:'🎁 '+(cl?cl.name:who),title:'🎁 '+(g.name||'Regali')+' – '+who,lines:[]})}
+      const e=out.get(k);e.lines.push((r.nt?r.nt+': ':'')+it.join(', ')+(r.dn?' — '+r.dn:''))})})});
+  return [...out.values()].map(e=>({...e,notes:e.lines.join('\n')}))};
+/* allinea le visite già create: cliente sicuro, azienda, candidati da verificare */
+{const _s=calGiftSync;calGiftSync=async function(){const ch=await _s();if(GSYNC)return ch;GSYNC=true;let n=0;try{const E=new Map(calGiftEvents().map(e=>[e.id,e]));
+  for(const v of S.visits.filter(x=>x.gkey)){const e=E.get(v.gkey);if(!e)continue;const u={};
+    if(e.gcl&&v.clientId!==e.gcl&&(!v.clientId||v.gauto!==false)){u.clientId=e.gcl;u.clientName=''}
+    if(!e.gcl&&v.clientId&&e.gnone){u.clientId='';u.clientName=e.who}
+    if(!e.gcl&&!v.clientId&&v.clientName!==e.who)u.clientName=e.who;
+    if(e.gco&&!(v.companyIds||[]).includes(e.gco)&&!v.gcoSet){u.companyIds=[...(v.companyIds||[]),e.gco];u.companyId=u.companyIds[0];u.gcoSet=1;if(!v.clientId)u.clientName=''}
+    const gc=v.clientId||u.clientId?[]:e.gcand;if(JSON.stringify(v.gcand||[])!==JSON.stringify(gc))u.gcand=gc;
+    const ti='🎁 Regali '+(e.gname||'')+' – '+(e.gcl?(byId('clients',e.gcl)||{}).name||e.who:e.who);if(v.title!==ti&&/^🎁 Regali/.test(v.title||''))u.title=ti;
+    if(Object.keys(u).length){await save('visits',{...v,...u},true);n++}}}finally{GSYNC=false}return ch||n>0}}
+async function gSetCid(v,cid){const who=String(v.title||'').replace(/^.*? – /,'').trim().toLowerCase();let n=0;
+  for(const g of S.gifts||[]){let ch=false;(g.secs||[]).forEach(s=>(s.rows||[]).forEach(r=>{if(String(r.c||'').trim().replace(/[:;]+$/,'').toLowerCase()===who){r.cid=cid;ch=true;n++}}));if(ch)await save('gifts',g,true)}return n}
+ACT.gMatch=async d=>{const v=byId('visits',d.id);if(!v)return;const c=d.cl&&byId('clients',d.cl);
+  await gSetCid(v,c?c.id:'-');await save('visits',{...v,clientId:c?c.id:'',clientName:c?'':v.clientName,gcand:[]},true);closeModal();render();toast(c?'Abbinato a '+c.name:'Segnato come non in anagrafica')};
+ACT.gMatchPick=d=>{const v=byId('visits',d.id);if(!v)return;$('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="max-width:520px"><header><h3>Abbina a un cliente</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p style="margin-top:0">Consegna regali a <b>${esc(v.clientName||'')}</b>: scrivi il nome come è in anagrafica.</p><input id="gmq" list="gmdl" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface)" placeholder="Cerca cliente…"><datalist id="gmdl">${S.clients.map(c=>`<option value="${esc(c.name)}">${esc([c.city,c.prov].filter(Boolean).join(' '))}</option>`).join('')}</datalist>
+  <div id="gmr" style="margin-top:8px"></div><footer><button class="btn ghost" data-act="gMatch" data-id="${v.id}" data-cl="">Non è in anagrafica</button><button class="btn ghost" data-act="closeModal">Annulla</button></footer></div>`;
+  const show=()=>{const q=$('#gmq').value.trim(),c=S.clients.find(c=>c.name===q),f=c?{cand:[c]}:cmFind(q||v.clientName);$('#gmr').innerHTML=(f.sure?[f.sure]:f.cand).slice(0,8).map(c=>`<button class="btn" style="display:block;width:100%;text-align:left;margin:3px 0" data-act="gMatch" data-id="${v.id}" data-cl="${c.id}"><b>${esc(c.name)}</b> <span class="muted">${esc([c.city,c.prov].filter(Boolean).join(' '))}${c.status==='Inattivo'?' · inattivo':''}</span></button>`).join('')||'<p class="muted">Nessun cliente trovato.</p>'};
+  $('#gmq').oninput=show;show();$('#gmq').focus()};
+{const _vc=vCard;vCard=function(v){let h=_vc(v);if(!v.gkey||v.clientId)return h;
+  if((v.gcand||[]).length){const C=v.gcand.map(id=>byId('clients',id)).filter(Boolean);
+    h=h.replace(/<span class="pill warn">non in anagrafica<\/span> <button class="btn sm" data-act="calSaveCli"[^>]*>Salva in anagrafica<\/button>/,'<span class="pill warn">❓ da verificare</span>');
+    h=h.replace('<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">',`<div style="border:1px dashed var(--warn);border-radius:8px;padding:6px 9px;margin:4px 0"><b>❓ Non sono sicuro del cliente: è uno di questi?</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${C.map(c=>`<button class="btn sm" data-act="gMatch" data-id="${v.id}" data-cl="${c.id}">${esc(c.name)}${c.city?' <span class="muted">· '+esc(c.city)+'</span>':''}</button>`).join('')}<button class="btn sm ghost" data-act="gMatchPick" data-id="${v.id}">Un altro…</button><button class="btn sm ghost" data-act="gMatch" data-id="${v.id}" data-cl="">Nessuno: non è in anagrafica</button></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">`)}
+  else if(v.clientName)h=h.replace(/(<button class="btn sm" data-act="calSaveCli"[^>]*>Salva in anagrafica<\/button>)/,`$1 <button class="btn sm" data-act="gMatchPick" data-id="${v.id}">🔍 Cerca in anagrafica</button>`);
+  return h}}
+</script>
+<script>
+/* v126: abbinamento clienti — esclude i non attivi (salvo sblocco) e mostra i codici cliente delle aziende */
+let CM_ALL=false;
+cmIndex=function(){const key=S.clients.length+'|'+CM_ALL;if(CM_IDX&&CM_N===key)return CM_IDX;CM_N=key;CM_IDX=S.clients.filter(c=>!c.deleted&&(CM_ALL||c.status!=='Inattivo')).map(c=>{const b=cmBase(c.name);return {c,b,k:b.replace(/[^a-z0-9]/g,''),w:b.split(' ').filter(Boolean)}});return CM_IDX};
+const cmCodes=c=>(c.links||[]).filter(l=>l.code).map(l=>{const co=byId('companies',l.companyId);return `<span class="pill" style="font-size:11.5px">${esc(co?String(co.name).split(/\s+/)[0]:'')} ${esc(l.code)}</span>`}).join(' ');
+const cmByCode=q=>{const k=String(q||'').trim().toUpperCase().replace(/\s+/g,'');if(k.length<3)return [];return S.clients.filter(c=>(CM_ALL||c.status!=='Inattivo')&&(c.links||[]).some(l=>String(l.code||'').toUpperCase().replace(/\s+/g,'')===k||String(l.code||'').toUpperCase().replace(/\s+/g,'').endsWith(k)&&k.length>=4))};
+/* candidati: nome, città e codici delle aziende */
+{const _vc=vCard;vCard=function(v){let h=_vc(v);if(!v.gkey||v.clientId||!(v.gcand||[]).length)return h;
+  v.gcand.forEach(id=>{const c=byId('clients',id);if(!c)return;const re=new RegExp('(<button class="btn sm" data-act="gMatch" data-id="'+v.id+'" data-cl="'+id+'">)([\\s\\S]*?)(</button>)');h=h.replace(re,(a,o,t,e)=>`<button class="btn sm" data-act="gMatch" data-id="${v.id}" data-cl="${id}" style="text-align:left">${t}${cmCodes(c)?'<br>'+cmCodes(c):''}${e}`)});
+  return h}}
+ACT.gMatchPick=d=>{const v=byId('visits',d.id);if(!v)return;$('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="max-width:560px"><header><h3>Abbina a un cliente</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p style="margin-top:0">Consegna regali a <b>${esc(v.clientName||'')}</b>: scrivi il nome o il <b>codice cliente</b> di un'azienda.</p><input id="gmq" list="gmdl" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface)" placeholder="Nome o codice cliente…"><datalist id="gmdl"></datalist>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13.5px"><input type="checkbox" id="gmall"> Includi anche i clienti non attivi</label>
+  <div id="gmr" style="margin-top:8px;max-height:50vh;overflow:auto"></div><footer><button class="btn ghost" data-act="gMatch" data-id="${v.id}" data-cl="">Non è in anagrafica</button><button class="btn ghost" data-act="closeModal">Annulla</button></footer></div>`;
+  const show=()=>{CM_ALL=$('#gmall').checked;try{const q=$('#gmq').value.trim(),L0=S.clients.filter(c=>CM_ALL||c.status!=='Inattivo');$('#gmdl').innerHTML=L0.map(c=>`<option value="${esc(c.name)}">`).join('');
+    const c=L0.find(c=>c.name===q),bc=q?cmByCode(q):[],f=c?{cand:[c]}:bc.length?{cand:bc}:cmFind(q||v.clientName);
+    $('#gmr').innerHTML=(f.sure?[f.sure]:f.cand).slice(0,8).map(c=>`<button class="btn" style="display:block;width:100%;text-align:left;margin:3px 0" data-act="gMatch" data-id="${v.id}" data-cl="${c.id}"><b>${esc(c.name)}</b> <span class="muted">${esc([c.city,c.prov].filter(Boolean).join(' '))}${c.status==='Inattivo'?' · non attivo':''}</span>${cmCodes(c)?'<br>'+cmCodes(c):''}</button>`).join('')||'<p class="muted">Nessun cliente trovato.</p>'}finally{CM_ALL=false}};
+  $('#gmq').oninput=show;$('#gmall').onchange=show;show();$('#gmq').focus()};
+{const _s=calGiftSync;calGiftSync=async function(){const ch=await _s();if(GSYNC)return ch;GSYNC=true;let n=0;try{const E=new Map(calGiftEvents().map(e=>[e.id,e]));
+  for(const v of S.visits.filter(x=>x.gkey&&x.clientId)){const e=E.get(v.gkey),c=byId('clients',v.clientId);if(!e||!c||c.status!=='Inattivo'||e.gcl===v.clientId)continue;
+    await save('visits',{...v,clientId:e.gcl||'',clientName:e.gcl?'':e.who,gcand:e.gcl?[]:e.gcand,title:'🎁 Regali '+(e.gname||'')+' – '+(e.gcl?(byId('clients',e.gcl)||{}).name:e.who)},true);n++}}finally{GSYNC=false}return ch||n>0}}
 </script>
 <script>init();</script>
 
