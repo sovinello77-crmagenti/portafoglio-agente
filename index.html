@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 11/12/2026 · 122'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 11/12/2026 · 123'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 122</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 123</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -9820,6 +9820,65 @@ ACT.pvDelRow=d=>{const x=byId('pvinv',d.id);if(!x)return;confirmBox(`Eliminare l
 ACT.pvDupDel=()=>{const D=pvDupGroups();const del=new Set();D.forEach(L=>{const k=L.slice().sort((a,b)=>pvKeepRank(a)-pvKeepRank(b)||String(a.date).localeCompare(String(b.date)))[0];L.forEach(x=>{if(x.id!==k.id)del.add(x.id)})});
   const X=[...del].map(id=>byId('pvinv',id)).filter(Boolean);if(!X.length)return;
   confirmBox(`Elimino ${X.length===1?'questa doppia':'queste '+X.length+' doppie'}?<br>${X.map(x=>`N. ${esc(x.num)} del ${fdate(x.date)} · ${eur(num(x.imp))} (${esc(x.status||'Bozza')})`).join('<br>')}<br>Gli importi vengono tolti dai totali e dal riepilogo.`,async()=>{for(const x of X)await remove('pvinv',x.id,true);render();toast(X.length+' doppie eliminate')},'Elimina')};
+</script>
+<script>
+/* ---------- v123: calendario — consegne regali di Natale e promemoria «da richiamare» ---------- */
+if(!VTYPES.includes('Richiamo'))VTYPES.push('Richiamo');
+CAL.gifts=CAL.gifts!==false;
+/* consegne regali: dalla data del riepilogo a scalare (una voce per cliente e giorno) */
+function calGiftEvents(){const out=new Map();
+  (S.gifts||[]).forEach(g=>{const cn={};(g.cols||[]).forEach(c=>cn[c.id]=c.n);
+    (g.secs||[]).forEach(s=>{let lastC='',lastCid='';(s.rows||[]).forEach(r=>{const c0=String(r.c||'').trim();if(c0){lastC=c0;lastCid=r.cid||''}
+      if(!r.dd)return;const it=Object.entries(r.d||{}).filter(([k,q])=>+q>0&&cn[k]).map(([k,q])=>q+' × '+cn[k]);if(!it.length)return;
+      const who=c0||lastC||String(r.nt||'').trim()||'Senza nome',cid=c0?(r.cid||''):(r.cid||lastCid),k=g.id+'|'+r.dd+'|'+who.toLowerCase();
+      if(!out.has(k)){const cl=(cid&&byId('clients',cid))||S.clients.find(c=>nrm(c.name)===nrm(who))||null;out.set(k,{id:'gift|'+k,gift:true,gid:g.id,gname:g.name,sec:s.n,date:r.dd,type:'Regali',status:'Fatta',clientId:'',gcl:cl?cl.id:'',clientName:'🎁 '+(cl?cl.name:who),title:'🎁 '+(g.name||'Regali')+' – '+who,lines:[]})}
+      const e=out.get(k);e.lines.push((c0&&r.nt?r.nt+': ':!c0&&r.nt?r.nt+': ':'')+it.join(', ')+(r.dn?' — '+r.dn:''))})})});
+  return [...out.values()].map(e=>({...e,notes:e.lines.join('\n')}))}
+{const _cv=calView;calView=function(){const keep=S.visits;try{if(CAL.gifts)S.visits=keep.concat(calGiftEvents());const h=_cv();return h.replace('<span style="flex:1"></span>',`<label style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-calgift ${CAL.gifts?'checked':''}> 🎁 Regali</label><span style="flex:1"></span>`).replace(/(<div style="padding:14px;max-width:980px">[\s\S]*?<\/div>)/,'$1'+calCallBox())}finally{S.visits=keep}}}
+{const _vc=vCard;vCard=function(v){if(v.gift){const cl=v.gcl&&byId('clients',v.gcl);
+    return `<div class="card" style="gap:4px;border-left:4px solid #c0392b"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>🎁 Consegna regali</b><span class="chip" style="${vCol('Fatta')}">Consegnato</span><span class="muted">${esc(v.gname||'')} · ${esc(v.sec||'')}</span></div>
+    <div><b>${cl?`<a href="#" data-act="gotoClient" data-id="${cl.id}">${esc(cl.name)}</a>`:esc(String(v.clientName).replace(/^🎁 /,''))}</b></div><div style="white-space:pre-wrap">${esc(v.notes)}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button class="btn" data-act="calGift" data-id="${v.gid}">Apri il riepilogo regali</button><button class="btn" data-act="callNew" data-cl="${cl?cl.id:''}" data-n="${esc(cl?'':String(v.clientName).replace(/^🎁 /,''))}">📞 Ricordami di richiamarlo</button></div></div>`}
+  let h=_vc(v);
+  if(v.type==='Richiamo'){h=h.replace('<div class="card" style="gap:4px">',`<div class="card" style="gap:4px;border-left:4px solid var(--warn)">`);if(v.status==='Programmata')h=h.replace('<button class="btn ghost" data-act="calIcs"',`<button class="btn" data-act="callSnooze" data-id="${v.id}" data-n="7">Rimanda di 7 giorni</button><button class="btn ghost" data-act="calIcs"`)}
+  else h=h.replace('<button class="btn ghost" data-act="calIcs"',`<button class="btn" data-act="callNew" data-cl="${v.clientId||''}" data-n="${esc(v.clientName||'')}" data-from="${v.id}">📞 Richiama…</button><button class="btn ghost" data-act="calIcs"`);
+  return h}}
+/* promemoria da richiamare */
+const callOpen=()=>S.visits.filter(v=>v.type==='Richiamo'&&v.status==='Programmata').sort(vSort);
+function callRow(v,small){const t=_ld(new Date()),late=v.date<t,tod=v.date===t,cl=v.clientId&&byId('clients',v.clientId),q=v.quoteId&&byId('quotes',v.quoteId);
+  return `<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" data-calldone="${v.id}" title="Fatto: l'ho richiamato" style="width:20px;height:20px;margin-top:2px;flex:none">
+  <div style="flex:1;min-width:0"><b>${cl?esc(cl.name):esc(v.clientName||'')}</b> <span style="font-size:12.5px;${late?'color:var(--bad);font-weight:600':tod?'color:var(--warn);font-weight:600':'color:var(--muted)'}">${late?'scaduto il ':tod?'oggi · ':''}${fdate(v.date)}${v.time?' '+esc(v.time):''}</span>
+  ${v.next?`<div style="font-size:13px">${esc(v.next)}</div>`:''}${q?`<div style="font-size:12.5px"><a href="#" data-act="openQuote" data-id="${q.id}">Preventivo ${esc(q.number||'')}</a></div>`:''}</div>
+  ${small?'':`<button class="btn sm" data-act="callSnooze" data-id="${v.id}" data-n="7" title="Rimanda di 7 giorni">+7 gg</button><button class="btn sm" data-act="calEdit" data-id="${v.id}">Apri</button>`}</div>`}
+function calCallBox(){const L=callOpen();const t=_ld(new Date()),n=L.filter(v=>v.date<=t).length;
+  return `<section class="sec" style="margin:0 0 12px;border-color:${n?'var(--warn)':'var(--line)'}"><header><h3>📞 Da richiamare ${L.length?`<span class="pill ${n?'warn':''}">${L.length}${n?' · '+n+' da fare ora':''}</span>`:''}</h3><button class="btn sm pri" data-act="callNew">+ Promemoria</button></header>
+  ${L.length?L.map(v=>callRow(v)).join(''):'<p class="muted" style="margin:0">Nessun cliente da richiamare. Usa «📞 Richiama…» su una visita o su un preventivo, oppure «+ Promemoria».</p>'}</section>`}
+function callModal(o){const d=new Date();d.setDate(d.getDate()+7);const cl=o.cl&&byId('clients',o.cl);
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><form class="sheet" id="callForm" style="max-width:520px"><header><h3>📞 Ricordami di richiamare</h3><button type="button" class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <label class="fld"><span>Cliente</span><input id="cl_n" list="cl_dl" value="${esc(cl?cl.name:(o.n||''))}" placeholder="Scrivi per cercare il cliente" required><datalist id="cl_dl">${S.clients.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label class="fld" style="flex:1"><span>Quando</span><input id="cl_d" type="date" value="${_ld(d)}" required></label><div style="display:flex;gap:4px;align-items:flex-end">${[[2,'2 gg'],[7,'1 sett.'],[14,'2 sett.'],[30,'1 mese']].map(([n,l])=>`<button type="button" class="btn sm" data-cld="${n}">${l}</button>`).join('')}</div></div>
+  <label class="fld"><span>Perché</span><input id="cl_t" value="${esc(o.t||'Concretizzare la proposta')}" list="cl_tl"><datalist id="cl_tl"><option value="Concretizzare la proposta fatta"><option value="Fare una proposta"><option value="Sentire com'è andata la campionatura"><option value="Sollecitare l'ordine"></datalist></label>
+  <input type="hidden" id="cl_q" value="${esc(o.q||'')}"><input type="hidden" id="cl_f" value="${esc(o.from||'')}">
+  <footer style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" type="submit">Salva promemoria</button></footer></form>`}
+ACT.callNew=d=>callModal({cl:d.cl,n:d.n,q:d.q,t:d.t,from:d.from});
+ACT.calGift=d=>{closeModal();ui.view='marketing';ui.mk='regali';ui.gf=d.id;ui.gtab='cons';render()};
+ACT.callSnooze=async d=>{const v=byId('visits',d.id);if(!v)return;const x=new Date(Math.max(new Date(v.date+'T12:00'),new Date()));x.setDate(x.getDate()+(+d.n||7));await save('visits',{...v,date:_ld(x)},true);render();toast('Rimandato al '+fdate(_ld(x)))};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cld]');if(!b)return;const x=new Date();x.setDate(x.getDate()+(+b.dataset.cld));$('#cl_d').value=_ld(x)});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset&&t.dataset.calgift!=null){CAL.gifts=t.checked;render();return}
+  if(t.dataset&&t.dataset.calldone){const v=byId('visits',t.dataset.calldone);if(!v)return;await save('visits',{...v,status:'Fatta',doneAt:today()},true);toast('Fatto: '+(vClient(v)||''));setTimeout(render,250)}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='callForm')return;e.preventDefault();
+  const nm=$('#cl_n').value.trim(),cl=nm&&S.clients.find(c=>nrm(c.name)===nrm(nm)),date=$('#cl_d').value,why=$('#cl_t').value.trim(),qid=$('#cl_q').value,from=$('#cl_f').value,q=qid&&byId('quotes',qid);
+  if(!nm||!date){toast('Inserisci cliente e data');return}
+  const id=uid(),v={id,uid:id+'@portafoglio',type:'Richiamo',status:'Programmata',date,time:'',end:'',clientId:cl?cl.id:'',clientName:cl?'':nm,companyIds:q&&q.companyId?[q.companyId]:[],companyId:q&&q.companyId||'',title:'📞 Richiamare '+(cl?cl.name:nm),next:why,notes:q?'Preventivo '+(q.number||'')+' del '+fdate(q.date||''):from&&byId('visits',from)?'Dalla visita del '+fdate(byId('visits',from).date):'',place:'',quoteId:qid||''};
+  await save('visits',v,true);closeModal();render();toast('Promemoria il '+fdate(date))});
+/* panoramica: chi richiamare oggi o in ritardo */
+{const _h=home;home=function(){const t=_ld(new Date()),L=callOpen().filter(v=>v.date<=t);
+  return _h()+(L.length?`<div style="padding:0 14px 14px"><h3>📞 Da richiamare oggi</h3><div class="card" style="gap:0">${L.map(v=>callRow(v,true)).join('')}</div></div>`:'')}}
+/* preventivi: pulsante «Richiama» */
+{const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);if(isOrd(q))return h;const r=callOpen().find(v=>v.quoteId===q.id),cl=byId('clients',clientIdOf(q));
+  const b=r?`<button class="btn" data-act="calEdit" data-id="${r.id}" style="border-color:var(--warn)">📞 Richiamo il ${fdate(r.date)}</button>`:`<button class="btn" data-act="callNew" data-q="${q.id}" data-cl="${cl?cl.id:''}" data-t="Concretizzare il preventivo ${esc(q.number||'')}">📞 Richiama</button>`;
+  return h.replace('<button class="btn ghost danger"',b+'<button class="btn ghost danger"')}}
 </script>
 <script>init();</script>
 
