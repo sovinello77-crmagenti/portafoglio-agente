@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 11/12/2026 · 123'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 11/12/2026 · 124'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 123</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 124</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -9834,11 +9834,23 @@ function calGiftEvents(){const out=new Map();
       if(!out.has(k)){const cl=(cid&&byId('clients',cid))||S.clients.find(c=>nrm(c.name)===nrm(who))||null;out.set(k,{id:'gift|'+k,gift:true,gid:g.id,gname:g.name,sec:s.n,date:r.dd,type:'Regali',status:'Fatta',clientId:'',gcl:cl?cl.id:'',clientName:'🎁 '+(cl?cl.name:who),title:'🎁 '+(g.name||'Regali')+' – '+who,lines:[]})}
       const e=out.get(k);e.lines.push((c0&&r.nt?r.nt+': ':!c0&&r.nt?r.nt+': ':'')+it.join(', ')+(r.dn?' — '+r.dn:''))})})});
   return [...out.values()].map(e=>({...e,notes:e.lines.join('\n')}))}
-{const _cv=calView;calView=function(){const keep=S.visits;try{if(CAL.gifts)S.visits=keep.concat(calGiftEvents());const h=_cv();return h.replace('<span style="flex:1"></span>',`<label style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-calgift ${CAL.gifts?'checked':''}> 🎁 Regali</label><span style="flex:1"></span>`).replace(/(<div style="padding:14px;max-width:980px">[\s\S]*?<\/div>)/,'$1'+calCallBox())}finally{S.visits=keep}}}
-{const _vc=vCard;vCard=function(v){if(v.gift){const cl=v.gcl&&byId('clients',v.gcl);
-    return `<div class="card" style="gap:4px;border-left:4px solid #c0392b"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>🎁 Consegna regali</b><span class="chip" style="${vCol('Fatta')}">Consegnato</span><span class="muted">${esc(v.gname||'')} · ${esc(v.sec||'')}</span></div>
-    <div><b>${cl?`<a href="#" data-act="gotoClient" data-id="${cl.id}">${esc(cl.name)}</a>`:esc(String(v.clientName).replace(/^🎁 /,''))}</b></div><div style="white-space:pre-wrap">${esc(v.notes)}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button class="btn" data-act="calGift" data-id="${v.gid}">Apri il riepilogo regali</button><button class="btn" data-act="callNew" data-cl="${cl?cl.id:''}" data-n="${esc(cl?'':String(v.clientName).replace(/^🎁 /,''))}">📞 Ricordami di richiamarlo</button></div></div>`}
+/* ogni consegna diventa una Visita vera (fatta), con il riepilogo del regalo e le tue note */
+let GSYNC=false;
+async function calGiftSync(){if(GSYNC)return false;GSYNC=true;let ch=0;try{const E=calGiftEvents(),seen=new Set();
+  for(const e of E){const k=e.id;seen.add(k);const v=S.visits.find(x=>x.gkey===k);
+    if(!v){const id=uid();await save('visits',{id,uid:id+'@portafoglio',gkey:k,gid:e.gid,gname:e.gname,gsec:e.sec,gsum:e.notes,gdate:e.date,type:'Visita',status:'Fatta',date:e.date,time:'',end:'',clientId:e.gcl||'',clientName:e.gcl?'':String(e.clientName).replace(/^🎁 /,''),companyIds:[],companyId:'',title:'🎁 Regali '+(e.gname||'')+' – '+String(e.clientName).replace(/^🎁 /,''),place:'',notes:'',next:''},true);ch++;continue}
+    const u={};if(v.gsum!==e.notes)u.gsum=e.notes;if(v.gdate!==e.date){u.gdate=e.date;if(v.date===v.gdate)u.date=e.date}if(!v.clientId&&e.gcl){u.clientId=e.gcl;u.clientName=''}
+    if(Object.keys(u).length){await save('visits',{...v,...u},true);ch++}}
+  for(const v of S.visits.filter(x=>x.gkey&&!seen.has(x.gkey)&&x.gsum)){if(!String(v.notes||'').trim()&&!(v.companyIds||[]).length){await remove('visits',v.id,true)}else await save('visits',{...v,gsum:''},true);ch++}
+ }finally{GSYNC=false}return ch>0}
+{const _cv=calView;calView=function(){const keep=S.visits;try{if(!CAL.gifts)S.visits=keep.filter(v=>!v.gkey);const h=_cv();return h.replace('<span style="flex:1"></span>',`<label style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-calgift ${CAL.gifts?'checked':''}> 🎁 Regali</label><span style="flex:1"></span>`).replace(/(<div style="padding:14px;max-width:980px">[\s\S]*?<\/div>)/,'$1'+calCallBox())}finally{S.visits=keep}}}
+{let t;const _r=render;render=function(){const o=_r.apply(this,arguments);if(ui.view==='calendario'&&!GSYNC){clearTimeout(t);t=setTimeout(async()=>{if(await calGiftSync())_r()},60)}return o}}
+const gBox=v=>v.gsum?`<div style="background:rgba(192,57,43,.13);border:1px solid rgba(192,57,43,.35);border-radius:8px;padding:6px 9px;margin:4px 0"><b>🎁 Regalo consegnato</b>${v.gname?` <span class="muted" style="font-size:12.5px">${esc(v.gname)}${v.gsec?' · '+esc(v.gsec):''}</span>`:''}<div style="white-space:pre-wrap;font-size:13.5px">${esc(v.gsum)}</div></div>`:'';
+{const _vc=vCard;vCard=function(v){
+  if(v.gkey){let h=_vc(v);h=h.replace('<div class="card" style="gap:4px">','<div class="card" style="gap:4px;border-left:4px solid #c0392b">');
+    h=h.replace(/(<div><b>[\s\S]*?<\/b><\/div>)/,'$1'+gBox(v));
+    if(!String(v.notes||'').trim())h=h.replace('<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">','<div class="muted" style="font-size:13px">Nessuna nota: con «Modifica / note» scrivi di cosa avete parlato e spunta le aziende.</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">');
+    return h.replace('<button class="btn ghost" data-act="calIcs"',`<button class="btn" data-act="calGift" data-id="${v.gid}">Apri il riepilogo regali</button><button class="btn" data-act="callNew" data-cl="${v.clientId||''}" data-n="${esc(v.clientName||'')}" data-from="${v.id}">📞 Richiama…</button><button class="btn ghost" data-act="calIcs"`)}
   let h=_vc(v);
   if(v.type==='Richiamo'){h=h.replace('<div class="card" style="gap:4px">',`<div class="card" style="gap:4px;border-left:4px solid var(--warn)">`);if(v.status==='Programmata')h=h.replace('<button class="btn ghost" data-act="calIcs"',`<button class="btn" data-act="callSnooze" data-id="${v.id}" data-n="7">Rimanda di 7 giorni</button><button class="btn ghost" data-act="calIcs"`)}
   else h=h.replace('<button class="btn ghost" data-act="calIcs"',`<button class="btn" data-act="callNew" data-cl="${v.clientId||''}" data-n="${esc(v.clientName||'')}" data-from="${v.id}">📞 Richiama…</button><button class="btn ghost" data-act="calIcs"`);
@@ -9879,6 +9891,8 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='callForm')return;
 {const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);if(isOrd(q))return h;const r=callOpen().find(v=>v.quoteId===q.id),cl=byId('clients',clientIdOf(q));
   const b=r?`<button class="btn" data-act="calEdit" data-id="${r.id}" style="border-color:var(--warn)">📞 Richiamo il ${fdate(r.date)}</button>`:`<button class="btn" data-act="callNew" data-q="${q.id}" data-cl="${cl?cl.id:''}" data-t="Concretizzare il preventivo ${esc(q.number||'')}">📞 Richiama</button>`;
   return h.replace('<button class="btn ghost danger"',b+'<button class="btn ghost danger"')}}
+
+{const _cf=calForm;calForm=function(v){_cf(v);if(v&&v.gkey){const g=document.querySelector('#calForm .grid2');if(g)g.insertAdjacentHTML('beforebegin',gBox(v)+'<p class="muted" style="font-size:13px;margin:4px 0 8px">Scrivi nelle note di cosa avete parlato e spunta qui sotto le aziende di cui avete parlato.</p>')}}}
 </script>
 <script>init();</script>
 
