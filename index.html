@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 14/12/2026 · 128'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 14/12/2026 · 130'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 14/12/2026 · 128</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 14/12/2026 · 130</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10079,6 +10079,135 @@ stLoadFiles=async function(files){const m=$('#stlM'),es=[];STL={items:[]};
   const I=STL.items.filter(o=>o.kind==='zone'&&o._yp);if(!I.length)return _s();
   /* periodo per anno: dopo il salvataggio aggiorno i documenti dell'anno con il periodo */
   await _s();for(const o of I)for(const [y,p] of Object.entries(o._yp)){if(!p||!o.co)continue;const d=byId('cstat',o.co+'|'+y);if(d&&d.period!==p)await save('cstat',{...d,period:p},true)}render()}}
+</script>
+<script>
+/* ---------- v129: fatturato di ogni cliente con tutte le mie aziende ---------- */
+COLS.push('cnmap');S.cnmap=[];
+const cxKey=(co,n)=>co+'|'+cmComp(n);
+let CX_MEMO=null,CX_SIG='';
+function cxSure(n){const k=cmComp(n);if(k.length<2)return null;const I=cmIndex().filter(x=>x.k===k);if(I.length===1)return I[0].c;
+  if(I.length>1){const same=I.filter(x=>String(x.c.name).trim().toLowerCase()===String(n).trim().toLowerCase());if(same.length===1)return same[0].c}return null}
+function cxResolve(co,n){const m=byId('cnmap',cxKey(co,n));if(m)return m.clientId==='-'?'-':(byId('clients',m.clientId)?m.clientId:'');const c=cxSure(n);return c?c.id:''}
+/* fonti per azienda e anno (una sola, come nello schema del commercialista): statistiche Esinplast, statistiche caricate, veline, conferme e fatture */
+function cxBuild(){const mx=L=>(L||[]).reduce((m,d)=>Math.max(m,+d._t||0),0)+'/'+(L||[]).length;const sig=[S.esstat,S.cstat,S.vveline,S.sales,S.cnmap,S.clients,S.vcodici].map(mx).join('|');
+  if(CX_MEMO&&CX_SIG===sig)return CX_MEMO;CX_SIG=sig;
+  const D={},src={},un={};const has=(co,y)=>src[co+'|'+y];
+  const put=(co,y,cid,n,v,s)=>{if(!v)return;src[co+'|'+y]=s;if(cid==='-')return;if(!cid){const k=co+'|'+y+'|'+n;un[k]=un[k]||{co,y,n,v:0};un[k].v+=v;return}
+    const a=D[cid]||(D[cid]={});const b=a[y]||(a[y]={});b[co]=(b[co]||0)+v};
+  S.esstat.filter(d=>!d.meta).forEach(d=>{const y=+String(d.k).slice(0,4),agg={};((d.data&&d.data.rows)||[]).forEach(r=>{agg[r[0]]=(agg[r[0]]||0)+(+r[3]||0)});
+    Object.entries(agg).forEach(([n,v])=>put(d.companyId,y,cxResolve(d.companyId,n),n,v,'statistiche'))});
+  S.cstat.forEach(d=>{if(has(d.companyId,d.year)==='statistiche')return;const agg={};d.rows.forEach(r=>agg[r.n]=(agg[r.n]||0)+r.v);Object.entries(agg).forEach(([n,v])=>put(d.companyId,+d.year,cxResolve(d.companyId,n),n,v,'statistiche caricate'))});
+  (S.vveline||[]).forEach(V=>{const y=+V.anno;if(has(V.coId,y)&&has(V.coId,y)!=='veline')return;
+    (V.rows||[]).forEach(r=>{const k=(S.vcodici||[]).find(x=>x.coId===V.coId&&x.code===r.c);let cid=k&&k.clientId&&byId('clients',k.clientId)?k.clientId:'';
+      if(!cid){const cl=S.clients.find(c=>(c.links||[]).some(l=>l.companyId===V.coId&&l.code&&l.code===r.c));cid=cl?cl.id:cxResolve(V.coId,r.n)}put(V.coId,y,cid,r.n,+r.mer||0,'veline')})});
+  (S.sales||[]).forEach(s=>{const y=+String(s.date||'').slice(0,4);if(!s.companyId||!y)return;const h=has(s.companyId,y);if(h&&h!=='conferme e fatture')return;put(s.companyId,y,s.clientId||'',s.clientName||'',+s.total||0,'conferme e fatture')});
+  const years=[...new Set(Object.keys(src).map(k=>+k.split('|')[1]))].sort((a,b)=>b-a);
+  CX_MEMO={D,src,un:Object.values(un).sort((a,b)=>b.v-a.v),years};return CX_MEMO}
+const cxCos=y=>{const X=cxBuild();return [...new Set(Object.keys(X.src).filter(k=>+k.split('|')[1]===+y).map(k=>k.split('|')[0]))].map(id=>byId('companies',id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'it'))};
+const cxShort=c=>String(c.name).replace(/\s+(s\.?r\.?l\.?|s\.?p\.?a\.?|s\.?n\.?c\.?|s\.?a\.?s\.?)\b.*$/i,'').trim();
+ui.cx=ui.cx||{};
+function stCx(){const X=cxBuild();if(!X.years.length)return `<section class="sec"><p class="muted">Carica prima le statistiche delle aziende (Statistiche aziende → «Carica statistiche»), le veline o le conferme e fatture.</p></section>`;
+  const st=ui.cx;if(!X.years.includes(+st.y))st.y=X.years[0];const y=+st.y,py=X.years.includes(y-1)?y-1:null,C=cxCos(y),q=(st.q||'').toLowerCase(),rf=st.reg||'';
+  let L=Object.entries(X.D).map(([cid,yy])=>{const c=byId('clients',cid);if(!c)return null;const a=yy[y]||{},p=py?yy[py]||{}:{};const t=C.reduce((s,co)=>s+(a[co.id]||0),0),tp=py?C.reduce((s,co)=>s+(p[co.id]||0),0):0;return {c,a,t,tp,n:C.filter(co=>a[co.id]).length}}).filter(x=>x&&(x.t||x.tp));
+  const regs=[...new Set(L.map(x=>regOf(x.c)||'Senza regione'))].sort((a,b)=>a.localeCompare(b,'it'));
+  L=L.filter(x=>(!rf||(regOf(x.c)||'Senza regione')===rf)&&(!q||x.c.name.toLowerCase().includes(q)));
+  const so=st.so||'t';L.sort((a,b)=>so==='n'?a.c.name.localeCompare(b.c.name,'it'):so==='m'?(a.n-b.n)||(b.t-a.t):so.startsWith('co:')?((b.a[so.slice(3)]||0)-(a.a[so.slice(3)]||0)):(b.t-a.t));
+  const tot=C.map(co=>L.reduce((s,x)=>s+(x.a[co.id]||0),0)),T=L.reduce((s,x)=>s+x.t,0);
+  const th=(k,l)=>`<th style="text-align:right;cursor:pointer;white-space:nowrap" data-act="cxSort" data-k="${k}">${l}${so===k?' ▾':''}</th>`;
+  return `<section class="sec"><header><h3>👥 Fatturato di ogni cliente con le mie aziende</h3></header>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><label>Anno <select data-cxy>${X.years.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select></label>
+   <input data-cxq value="${esc(st.q||'')}" placeholder="🔍 Cerca cliente…" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface)">
+   <select data-cxr><option value="">Tutte le regioni</option>${regs.map(r=>`<option ${r===rf?'selected':''}>${esc(r)}</option>`).join('')}</select>
+   <select data-cxs>${[['t','Ordina: fatturato totale'],['m','Ordina: meno aziende (più potenziale)'],['n','Ordina: nome']].map(([k,l])=>`<option value="${k}" ${so===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <p class="muted" style="margin:0 0 6px;font-size:12.5px">Colonne: le aziende di cui hai i dati del ${y}. Una casella vuota (<span style="color:var(--warn)">○</span>) è un'azienda che a quel cliente non vende ancora: un'opportunità.${C.some(co=>/\(YTD\)|GEN-/.test((S.cstat.find(d=>d.companyId===co.id&&+d.year===y)||{}).period||''))?' Alcune aziende hanno dati parziali dell\'anno.':''}</p>
+  <div style="overflow:auto;max-height:72vh"><table class="tbl"><thead><tr><th style="cursor:pointer" data-act="cxSort" data-k="n">Cliente${so==='n'?' ▾':''}</th>${C.map(co=>th('co:'+co.id,esc(cxShort(co)))).join('')}${th('t','Totale '+y)}${py?`<th style="text-align:right">${py}</th><th style="text-align:right">Var. %</th>`:''}<th style="text-align:center">Aziende</th></tr></thead><tbody>
+  ${L.slice(0,st.all?99999:300).map(x=>`<tr><td><a href="#" data-act="gotoClient" data-id="${x.c.id}">${esc(x.c.name)}</a> <span class="muted" style="font-size:12px">${esc(x.c.city||'')}</span></td>${C.map(co=>`<td style="text-align:right">${x.a[co.id]?eur(x.a[co.id]):'<span style="color:var(--warn)" title="'+esc(co.name)+' non gli vende">○</span>'}</td>`).join('')}<td style="text-align:right"><b>${eur(x.t)}</b></td>${py?`<td style="text-align:right">${x.tp?eur(x.tp):'—'}</td><td style="text-align:right">${stPctH(x.t,x.tp)}</td>`:''}<td style="text-align:center">${x.n}/${C.length}</td></tr>`).join('')||`<tr><td colspan="${C.length+5}" class="muted">Nessun cliente.</td></tr>`}
+  <tr class="tt"><td>Totale (${L.length} clienti)</td>${tot.map(v=>`<td style="text-align:right">${eur(v)}</td>`).join('')}<td style="text-align:right">${eur(T)}</td>${py?`<td style="text-align:right">${eur(L.reduce((s,x)=>s+x.tp,0))}</td><td></td>`:''}<td></td></tr></tbody></table></div>
+  ${L.length>300&&!st.all?`<button class="btn sm" data-act="cxAll">Mostra tutti i ${L.length} clienti</button>`:''}</section>${cxUnSection(y)}`}
+function cxUnSection(y){const U=cxBuild().un.filter(u=>u.y===y);if(!U.length)return '';const tot=U.reduce((s,u)=>s+u.v,0);
+  return `<section class="sec"><header><h3>❓ Nomi da abbinare ai clienti (${U.length})</h3></header><p class="muted" style="margin:0 0 6px;font-size:12.5px">Nelle statistiche delle aziende questi nomi non corrispondono con sicurezza a un cliente in anagrafica (${eur(tot)} nel ${y}). Abbinali una volta: il programma se lo ricorda.</p>
+  <div style="overflow:auto;max-height:50vh"><table class="tbl"><thead><tr><th>Nome nelle statistiche</th><th>Azienda</th><th style="text-align:right">${y}</th><th></th></tr></thead><tbody>${U.slice(0,200).map(u=>`<tr><td>${esc(u.n)}</td><td>${esc((byId('companies',u.co)||{}).name||'')}</td><td style="text-align:right">${eur(u.v)}</td><td><button class="btn sm" data-act="cxMatch" data-co="${u.co}" data-n="${esc(u.n)}">Abbina…</button></td></tr>`).join('')}</tbody></table></div></section>`}
+function cxMatchModal(co,n){$('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="max-width:560px"><header><h3>Abbina a un cliente</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p style="margin-top:0"><b>${esc(n)}</b> nelle statistiche di ${esc((byId('companies',co)||{}).name||'')}: scrivi il nome o il codice cliente.</p><input id="cxq" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface)" placeholder="Nome o codice cliente…">
+  <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13.5px"><input type="checkbox" id="cxall"> Includi anche i clienti non attivi</label><div id="cxr" style="margin-top:8px;max-height:50vh;overflow:auto"></div>
+  <footer><button class="btn ghost" data-act="cxSet" data-co="${co}" data-n="${esc(n)}" data-cl="-">Non è un mio cliente</button><button class="btn ghost" data-act="closeModal">Annulla</button></footer></div>`;
+  const show=()=>{CM_ALL=$('#cxall').checked;try{const q=$('#cxq').value.trim(),bc=q?cmByCode(q):[],f=bc.length?{cand:bc}:cmFind(q||n);
+    $('#cxr').innerHTML=(f.sure?[f.sure,...f.cand]:f.cand).slice(0,8).map(c=>`<button class="btn" style="display:block;width:100%;text-align:left;margin:3px 0" data-act="cxSet" data-co="${co}" data-n="${esc(n)}" data-cl="${c.id}"><b>${esc(c.name)}</b> <span class="muted">${esc([c.city,c.prov].filter(Boolean).join(' '))}${c.status==='Inattivo'?' · non attivo':''}</span>${cmCodes(c)?'<br>'+cmCodes(c):''}</button>`).join('')||'<p class="muted">Nessun cliente trovato: prova con un\'altra parola o con il codice.</p>'}finally{CM_ALL=false}};
+  $('#cxq').oninput=show;$('#cxall').onchange=show;show();$('#cxq').focus()}
+Object.assign(ACT,{cxGo:()=>{ui.stTab='cx';setView('statistiche')},cxSort:d=>{ui.cx.so=d.k;render()},cxAll:()=>{ui.cx.all=1;render()},cxMatch:d=>cxMatchModal(d.co,d.n),
+  cxSet:async d=>{await save('cnmap',{id:cxKey(d.co,d.n),clientId:d.cl,name:d.n,companyId:d.co},true);CX_MEMO=null;closeModal();render();toast(d.cl==='-'?'Segnato: non è un tuo cliente':'Abbinato a '+((byId('clients',d.cl)||{}).name||''))}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.cxy!=null){ui.cx.y=+t.value;render()}else if(t.dataset.cxr!=null){ui.cx.reg=t.value;render()}else if(t.dataset.cxs!=null){ui.cx.so=t.value;render()}});
+{let tq;document.addEventListener('input',e=>{if(e.target.dataset.cxq==null)return;ui.cx.q=e.target.value;clearTimeout(tq);tq=setTimeout(()=>{const pos=e.target.selectionStart;render();const i=document.querySelector('[data-cxq]');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}}},250)})}
+{const _sv=stView;stView=function(){const h=_sv(),a=h.indexOf('class="acts"'),b=h.indexOf('</div>',a);if(a<0||b<0)return h;
+  const btn=`<button class="btn sm ${ui.stTab==='cx'?'pri':''}" data-act="stTab" data-t="cx">Clienti × aziende</button>`;let out=h.slice(0,b)+btn+h.slice(b);
+  if(ui.stTab==='cx'){const c0=out.indexOf('</div>',a)+6,c1=out.lastIndexOf('</div>');out=out.slice(0,c0)+stCx()+out.slice(c1)}return out}}
+/* scheda cliente: fatturato con le mie aziende, anno per anno */
+function cxClientBox(c){const X=cxBuild(),yy=X.D[c.id];if(!X.years.length)return '';const Y=X.years.slice(0,4);
+  const cos=[...new Set(Y.flatMap(y=>cxCos(y).map(co=>co.id)))].map(id=>byId('companies',id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'it'));if(!cos.length)return '';
+  const v=(y,co)=>yy&&yy[y]&&yy[y][co]||0,known=(y,co)=>!!X.src[co+'|'+y];const y0=Y[0];
+  const opp=cos.filter(co=>known(y0,co.id)&&!v(y0,co.id));
+  return `<section class="sec"><header><h3>💶 Fatturato con le mie aziende</h3><button class="btn sm" data-act="cxGo">Confronta con tutti i clienti</button></header>
+  ${yy?`<div style="overflow:auto"><table class="tbl"><thead><tr><th>Azienda</th>${Y.map(y=>`<th style="text-align:right">${y}</th>`).join('')}${Y.length>1?'<th style="text-align:right">Var. %</th>':''}</tr></thead><tbody>
+  ${cos.map(co=>`<tr><td>${esc(co.name)}</td>${Y.map(y=>`<td style="text-align:right">${v(y,co.id)?eur(v(y,co.id)):known(y,co.id)?'<span style="color:var(--warn)">○</span>':'<span class="muted">n.d.</span>'}</td>`).join('')}${Y.length>1?`<td style="text-align:right">${v(Y[0],co.id)||v(Y[1],co.id)?stPctH(v(Y[0],co.id),v(Y[1],co.id)):''}</td>`:''}</tr>`).join('')}
+  <tr class="tt"><td>Totale</td>${Y.map(y=>`<td style="text-align:right">${eur(cos.reduce((s,co)=>s+v(y,co.id),0))}</td>`).join('')}${Y.length>1?`<td style="text-align:right">${stPctH(cos.reduce((s,co)=>s+v(Y[0],co.id),0),cos.reduce((s,co)=>s+v(Y[1],co.id),0))}</td>`:''}</tr></tbody></table></div>`:'<p class="muted" style="margin:0">Nelle statistiche caricate non trovo fatturato per questo cliente (se compare con un altro nome, abbinalo in Statistiche → Clienti × aziende).</p>'}
+  ${opp.length?`<p style="margin:8px 0 0"><b style="color:var(--warn)">○ Da proporre:</b> nel ${y0} non compra da ${opp.map(co=>esc(co.name)).join(', ')}.</p>`:''}
+  <p class="muted" style="margin:4px 0 0;font-size:12px">○ = l'azienda non gli vende · n.d. = statistiche di quell'anno non caricate.</p></section>`}
+{const _cd=clientDetail;clientDetail=function(c){const h=_cd(c);let box='';try{box=cxClientBox(c)}catch(e){console.error(e)}if(!box)return h;const a=h.indexOf('<section class="sec"><header><h3>Anagrafica</h3>');if(a<0)return h+box;const b=h.indexOf('</section>',a)+10;return h.slice(0,b)+box+h.slice(b)}}
+</script>
+<script>
+/* ---------- v130: Excel per il commercialista impaginato come il tuo (bordi, colori, celle unite, centrato) ---------- */
+/* piccolo scrittore .xlsx con stili (JSZip) */
+async function xlsxBuild(sheets){if(!window.JSZip)await pdfScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],fillIx={};
+  const xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'],xfIx={};
+  const st=o=>{o=o||{};let fi=0;if(o.fill){if(fillIx[o.fill]==null){fillIx[o.fill]=fills.length;fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${o.fill}"/><bgColor indexed="64"/></patternFill></fill>`)}fi=fillIx[o.fill]}
+    const nf=o.nf==='eur'?4:o.nf==='pct2'?10:o.nf==='pct'?9:0,font=o.b?1:0,bd=o.bd?1:0;const k=[nf,font,fi,bd,o.h||'',o.wrap?1:0].join('|');
+    if(xfIx[k]==null){xfIx[k]=xfs.length;xfs.push(`<xf numFmtId="${nf}" fontId="${font}" fillId="${fi}" borderId="${bd}" xfId="0"${nf?' applyNumberFormat="1"':''}${font?' applyFont="1"':''}${fi?' applyFill="1"':''}${bd?' applyBorder="1"':''} applyAlignment="1"><alignment horizontal="${o.h||'center'}" vertical="center"${o.wrap?' wrapText="1"':''}/></xf>`)}return xfIx[k]};
+  const col=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
+  const sheetXml=sh=>{const rows={};Object.entries(sh.cells).forEach(([a,c])=>{const m=a.match(/^([A-Z]+)(\d+)$/);(rows[+m[2]]=rows[+m[2]]||[]).push([a,c,m[1]])});
+    const cmp=(x,y)=>x[2].length-y[2].length||x[2].localeCompare(y[2]);
+    const rn=[...new Set([...Object.keys(rows).map(Number),...Object.keys(sh.rows||{}).map(Number)])].sort((a,b)=>a-b);
+    const body=rn.map(r=>`<row r="${r}"${sh.rows&&sh.rows[r]?` ht="${sh.rows[r]}" customHeight="1"`:''}>${(rows[r]||[]).sort(cmp).map(([a,c])=>{const s=st(c.s);
+      if(c.f!=null)return `<c r="${a}" s="${s}"><f>${X(c.f)}</f></c>`;if(c.v==null||c.v==='')return `<c r="${a}" s="${s}"/>`;
+      if(typeof c.v==='number')return `<c r="${a}" s="${s}"><v>${c.v}</v></c>`;return `<c r="${a}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(c.v)}</t></is></c>`}).join('')}</row>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>
+    <cols>${(sh.cols||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${(sh.merges||[]).length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}
+    <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`};
+  const z=new JSZip(),sx=sheets.map(sheetXml);
+  z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  z.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${X(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${sheets.map((s,i)=>s.area?`<definedName name="_xlnm.Print_Area" localSheetId="${i}">'${X(s.name)}'!${s.area}</definedName>`:'').join('')}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`);
+  z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  sx.forEach((x,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,x));
+  z.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Aptos Narrow"/><family val="2"/></font><font><b/><sz val="11"/><name val="Aptos Narrow"/><family val="2"/></font></fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="hair"><color auto="1"/></left><right style="hair"><color auto="1"/></right><top style="hair"><color auto="1"/></top><bottom style="hair"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  return await z.generateAsync({type:'uint8array',compression:'DEFLATE'})}
+/* colori e ordine come nel tuo file */
+const FTX_ORD=['ESINPLAST','TOPP','MONTICELLI','SIR','PBA','DEFO','BATFLEX','OMR','FRITSJURGENS','ACQUASTOP','FAC'];
+const FTX_COL={ESINPLAST:'DAF2D0',MONTICELLI:'F2CEEF',PBA:'DCEAF7',BATFLEX:'D0D0D0',FRITSJURGENS:'FBE2D5'};
+const ftxShort=n=>String(n||'').replace(/\s+(s\.?\s?r\.?\s?l\.?s?|s\.?\s?p\.?\s?a\.?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?)(\s.*)?$/i,'').replace(/[.,]+$/,'').trim().toUpperCase();
+const ftxKey=n=>ftxShort(n).replace(/[^A-Z0-9]/g,'');
+function ftxSheet(y){const d=ftData(y);if(!d)return null;const A=ftTot(d,'');
+  const keys=Object.keys(d.amt||{}).filter(k=>A.byCo[k]).sort((a,b)=>{const ia=FTX_ORD.indexOf(ftxKey(ftCoName(d,a))),ib=FTX_ORD.indexOf(ftxKey(ftCoName(d,b)));return (ia<0?99:ia)-(ib<0?99:ib)||A.byCo[b]-A.byCo[a]});
+  const used=new Set();keys.forEach(k=>Object.keys(d.amt[k]).forEach(r=>{if(d.amt[k][r])used.add(r)}));const allR=[...new Set([...FT_DEF,...used])];
+  const C={},M=[],R={},put=(a,v,s)=>{C[a]=Object.assign({},v,{s})};const H={b:1,bd:1,wrap:1},N={bd:1},E={bd:1,nf:'eur'};
+  /* riepilogo per regione */
+  put('A1',{v:'REGIONE'},H);put('B1',{v:'FATTURATO PER REGIONE'},H);put('C1',{v:'PERCENTUALE'},H);R[1]=29;
+  const r0=3,rT=r0+allR.length+1;
+  /* blocchi per azienda */
+  const hb=rT+6;put('A'+hb,{v:'AZIENDA MANDANTE'},H);put('B'+hb,{v:'REGIONE'},H);put('C'+hb,{v:'FATTURATO PER REGIONE'},H);put('D'+hb,{v:'PERCENTUALE'},H);put('E'+hb,{v:'FATTURATO TOTALE '+y},H);R[hb]=32;
+  let r=hb+2;const byReg={},tots=[];
+  keys.forEach(k=>{const regs=[...new Set([...FT_DEF,...Object.keys(d.amt[k]).filter(g=>d.amt[k][g])])],s=r,e=r+regs.length-1,nm=ftxShort(ftCoName(d,k)),fill=FTX_COL[ftxKey(nm)]||'';
+    regs.forEach((g,i)=>{const rr=s+i,v=+d.amt[k][g]||0;put('A'+rr,i?{}:{v:nm},{...N,b:1,fill});put('B'+rr,{v:g},{...N,fill});put('C'+rr,v?{v:Math.round(v*100)/100}:{},{...E,fill});put('D'+rr,{f:`IF($E$${s}=0,0,C${rr}/$E$${s})`},{...N,nf:'pct',fill});put('E'+rr,i?{}:{f:`SUM(C${s}:C${e})`},{...E,fill});(byReg[g]=byReg[g]||[]).push('C'+rr)});
+    M.push(`A${s}:A${e}`,`E${s}:E${e}`);tots.push('E'+s);r=e+2});
+  const gt=r+2;put('A'+gt,{v:'FATTURATO TOTALE VENDUTO DALLA CIVICA '+y},{});M.push(`A${gt}:D${gt}`);put('E'+gt,{f:tots.length?tots.join('+'):'0'},{nf:'eur'});R[gt]=22;
+  allR.forEach((g,i)=>{const rr=r0+i;put('A'+rr,{v:g},N);put('B'+rr,{f:(byReg[g]||[]).length?byReg[g].join('+'):'0'},E);put('C'+rr,{f:`IF($B$${rT}=0,0,B${rr}/$B$${rT})`},{...N,nf:'pct2'})});
+  put('A'+rT,{v:'Totale'},{...N,b:1});put('B'+rT,{f:`SUM(B${r0}:B${rT-2})`},{...E,b:1});put('C'+rT,{f:`SUM(C${r0}:C${rT-2})`},{...N,b:1,nf:'pct2'});
+  return {name:String(y),cells:C,merges:M,rows:R,cols:[19,15,15,13.6,17.8],area:`$A$1:$E$${gt}`}}
+ftExport=async function(){const ys=[...new Set([...S.fatt.map(d=>+d.id),...ftAutoYears()])].filter(y=>y&&y===+ui.ftY&&ftData(y));if(!ys.length){toast('Nessun dato da esportare');return}
+  try{const sh=ys.map(ftxSheet).filter(Boolean),data=await xlsxBuild(sh);const me=ME()||{},nm=String(me.name||'Agente').split(/\s+/)[0].toUpperCase();
+    DL.save({filename:nm+'_Fatturati_per_aziende_e_percentuali_zone_anno_'+ys.join('-')+'.xlsx',data})}catch(e){console.error(e);toast('Excel non creato: '+(e.message||e))}};
+ACT.ftXls=()=>ftExport();
 </script>
 <script>init();</script>
 
