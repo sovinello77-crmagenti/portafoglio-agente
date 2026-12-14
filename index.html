@@ -7080,8 +7080,8 @@ function stSales(){const cos=S.companies.filter(c=>S.sales.some(s=>s.companyId==
   const bar=`<div class="acts" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><select data-stco="1"><option value="">Tutte le aziende</option>${cos.map(c=>`<option value="${c.id}" ${ui.stCo===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><select data-sty="1">${(ys.length?ys:[ui.stY]).map(y=>`<option ${y===ui.stY?'selected':''}>${y}</option>`).join('')}</select>${[['val','Fatturato'],['pz','Pezzi']].map(([k,t])=>`<button class="btn sm ${ui.stM===k?'pri':''}" data-act="stM" data-m="${k}">${t}</button>`).join('')}</div>`;
   if(!S.sales.length)return bar+'<p class="muted">Ancora nessun venduto: carica le conferme d\'ordine o le fatture dalla scheda cliente o azienda (Storico venduto → Importa conferme d\'ordine).</p>';
   return bar+`<p class="muted" style="margin-top:0">Dati ricavati dalle conferme d'ordine e dalle fatture che hai caricato (Storico venduto).</p><div class="tw"><table style="font-size:12.5px"><thead><tr><th>Cliente</th><th>Regione</th>${ST_MESI.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">Totale</th></tr></thead><tbody>${rows.map(r=>`<tr><td><button class="btn sm" data-act="gotoClient" data-id="${r.cid}">${esc(r.n)}</button></td><td class="muted">${esc(r.reg)}</td>${r.m.map(v=>`<td class="num">${v?fmtv(v):''}</td>`).join('')}<td class="num"><b>${fmtv(r.t)}</b></td></tr>`).join('')}<tr style="font-weight:700;background:var(--bg)"><td>Totale</td><td></td>${tm.map(v=>`<td class="num">${v?fmtv(v):''}</td>`).join('')}<td class="num">${fmtv(tm.reduce((a,b)=>a+b,0))}</td></tr></tbody></table></div>`}
-function stReports(){return `<section class="sec"><header><h3>Report delle aziende</h3></header><p>Qui caricherai i report che ti mandano le aziende (Excel, PDF o foto): solo fatturato, solo pezzi o entrambi, anche mese per mese, e li confronteremo con il venduto ricavato dalle tue conferme d'ordine e fatture.</p><p class="muted">In preparazione: mandami il file delle statistiche Esinplast e costruisco l'importazione sul suo formato.</p></section>`}
-function stView(){const tabs=[['zone','Clienti per zona'],['sales','Venduto (conferme e fatture)'],['rep','Report aziende']];
+function stReports(){return '';return `<section class="sec"><header><h3>Report delle aziende</h3></header><p>Qui caricherai i report che ti mandano le aziende (Excel, PDF o foto): solo fatturato, solo pezzi o entrambi, anche mese per mese, e li confronteremo con il venduto ricavato dalle tue conferme d'ordine e fatture.</p><p class="muted">In preparazione: mandami il file delle statistiche Esinplast e costruisco l'importazione sul suo formato.</p></section>`}
+function stView(){const tabs=[['zone','Clienti per zona'],['sales','Venduto (conferme e fatture)'],['rep','Statistiche aziende']];
   return `<div class="detail"><div class="acts" style="gap:4px;margin-bottom:10px">${tabs.map(([k,t])=>`<button class="btn sm ${ui.stTab===k?'pri':''}" data-act="stTab" data-t="${k}">${t}</button>`).join('')}</div>${ui.stTab==='sales'?stSales():ui.stTab==='rep'?stReports():stZone()}</div>`}
 Object.assign(ACT,{navStat:d=>{ui.stTab='zone';ui.stReg=d&&d.r!=null?d.r:'';setView('statistiche')},stTab:d=>{ui.stTab=d.t;render()},stReg:d=>{ui.stReg=ui.stReg===d.r?'':d.r;render()},stM:d=>{ui.stM=d.m;render()}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.stco!=null){ui.stCo=t.value;render()}else if(t.dataset.sty!=null){ui.stY=t.value;render()}});
@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 11/12/2026 · 126'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 14/12/2026 · 128'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 11/12/2026 · 126</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 14/12/2026 · 128</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8270,7 +8270,7 @@ ACT.dupSwap=()=>{const m=DM.m,b=DM.b;const a=byId('clients',b),o=byId('clients',
 
 /* ------------------------- VERIFICA ONLINE ------------------------- */
 const WEB_PROXY=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)];
-async function webGet(url,as){let last;for(const p of WEB_PROXY){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),14000);const r=await fetch(p(url),{signal:ac.signal});clearTimeout(t);if(r.ok){return as==='blob'?await r.blob():await r.text()}last=new Error('HTTP '+r.status)}catch(e){last=e}}throw last||new Error('non raggiungibile')}
+async function webGet(url,as){let last;for(const p of WEB_PROXY){try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);const r=await fetch(p(url),{signal:ac.signal});clearTimeout(t);if(r.ok){return as==='blob'?await r.blob():await r.text()}last=new Error('HTTP '+r.status)}catch(e){last=e}}throw last||new Error('non raggiungibile')}
 const wbAbs=(u,base)=>{try{return new URL(u,base).href}catch(e){return ''}};
 function webParse(html,url){const doc=new DOMParser().parseFromString(html,'text/html');const meta=n=>{const m=doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`);return m?m.getAttribute('content')||'':''};
   const txt=(doc.body?doc.body.innerText||doc.body.textContent:'').replace(/ /g,' ');const R={src:url};
@@ -9470,7 +9470,7 @@ function esImportPreview(j,m){const L=S.companies.filter(c=>!c.inactive).sort((a
   $('#esImpGo').onclick=async()=>{const co=$('#esImpCo').value;if(!co)return;$('#esImpGo').disabled=true;let n=0;
     for(const k of ks){await save('esstat',{id:co+'|'+k,companyId:co,k,data:j.months[k]},true);n++;if(n%10===0)$('#esImpGo').textContent='Carico… '+n+'/'+ks.length}
     if(j.ana)await save('esstat',{id:co+'|meta',companyId:co,meta:true,ana:j.ana},true);
-    m.innerHTML=`<b style="color:var(--ok)">✓ Caricati ${n} mesi di statistiche.</b> Le trovi in Statistiche → Report aziende.`;ui.esCo=co;render()}}
+    m.innerHTML=`<b style="color:var(--ok)">✓ Caricati ${n} mesi di statistiche.</b> Le trovi in Statistiche → Statistiche aziende.`;ui.esCo=co;render()}}
 
 </script>
 <script>
@@ -9615,8 +9615,8 @@ function stParseLiq(pages,file){const flat=pages.flat(),txt=flat.map(l=>l.map(i=
 let STL=null;
 function stLoadOpen(){STL={items:[]};esBox(`<header><h3>📥 Carica statistiche</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
   <p style="margin-top:0">Scegli uno o più file, anche di anni diversi. Il programma riconosce da solo il formato:</p>
-  <ul style="margin:0 0 8px 18px;padding:0;font-size:14px"><li><b>Monticelli</b>: Excel del fatturato per cliente e zona (colonne «FATT. anno»);</li><li><b>Esinplast</b>: Excel delle statistiche vendite («Tutto &lt;mese&gt; &lt;anno&gt;»);</li><li><b>PBA</b>: PDF delle veline («Liquidazione agenti»): conta il totale merce della colonna provvigioni.</li></ul>
-  <input type="file" id="stlF" multiple accept=".xlsx,.xls,.csv,.pdf"><div id="stlM" class="muted" style="margin-top:8px"></div><div id="stlP"></div>`,780);
+  <ul style="margin:0 0 8px 18px;padding:0;font-size:14px"><li><b>Monticelli</b>: Excel del fatturato per cliente e zona (colonne «FATT. anno»);</li><li><b>Esinplast</b>: Excel delle statistiche vendite («Tutto &lt;mese&gt; &lt;anno&gt;»);</li><li><b>PBA</b>: PDF delle veline («Liquidazione agenti»): conta il totale merce della colonna provvigioni;</li><li><b>Altre aziende</b> (es. FAC): Excel, PDF o <b>foto</b> di una tabella con gli anni in colonna (2024, 2025…) e la regione accanto a ogni cliente.</li></ul>
+  <input type="file" id="stlF" multiple accept=".xlsx,.xls,.csv,.pdf,image/*"><div id="stlM" class="muted" style="margin-top:8px"></div><div id="stlP"></div>`,780);
   $('#stlF').onchange=e=>stLoadFiles([...e.target.files])}
 async function stLoadFiles(files){const m=$('#stlM'),es=[];STL={items:[]};
   for(const f of files){m.textContent='Leggo '+f.name+'…';
@@ -9976,6 +9976,109 @@ ACT.gMatchPick=d=>{const v=byId('visits',d.id);if(!v)return;$('#modal').innerHTM
 {const _s=calGiftSync;calGiftSync=async function(){const ch=await _s();if(GSYNC)return ch;GSYNC=true;let n=0;try{const E=new Map(calGiftEvents().map(e=>[e.id,e]));
   for(const v of S.visits.filter(x=>x.gkey&&x.clientId)){const e=E.get(v.gkey),c=byId('clients',v.clientId);if(!e||!c||c.status!=='Inattivo'||e.gcl===v.clientId)continue;
     await save('visits',{...v,clientId:e.gcl||'',clientName:e.gcl?'':e.who,gcand:e.gcl?[]:e.gcand,title:'🎁 Regali '+(e.gname||'')+' – '+(e.gcl?(byId('clients',e.gcl)||{}).name:e.who)},true);n++}}finally{GSYNC=false}return ch||n>0}}
+</script>
+<script>
+/* ---------- v127: lettura dei siti più affidabile + «incolla il testo della pagina» ---------- */
+WEB_PROXY.push(u=>'https://api.cors.lol/?url='+encodeURIComponent(u),u=>'https://thingproxy.freeboard.io/fetch/'+u);
+function jinaHtml(md,url){const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const title=((md.match(/^Title:\s*(.+)$/m)||[])[1]||'').split(/\s[-|–—]\s/)[0].trim();const body=md.replace(/^(Title|URL Source|Published Time|Markdown Content):.*$/gm,'');
+  const imgs=[...body.matchAll(/!\[([^\]]*)\]\(([^)\s]+)/g)].map(m=>`<img alt="${e(m[1])}" src="${e(m[2])}">`).join('');
+  const links=[...body.matchAll(/\[([^\]]*)\]\(((?:mailto|tel|https?):[^)\s]+)/g)].map(m=>`<a href="${e(m[2])}">${e(m[1])}</a>`).join(' ');
+  const txt=body.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[#*_>`|]+/g,' ');
+  return `<html><head><title>${e(title)}</title><meta property="og:site_name" content="${e(title)}"></head><body><div>${links}</div>${imgs}<pre>${e(txt)}</pre></body></html>`}
+{const _wg=webGet;webGet=async function(url,as){try{return await _wg(url,as)}catch(err){if(as==='blob')throw err;
+  try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);const r=await fetch('https://r.jina.ai/'+url,{signal:ac.signal});clearTimeout(t);if(r.ok){const md=await r.text();if(md&&md.length>80)return jinaHtml(md,url)}}catch(e){}
+  throw err}}}
+function nwFill(R,src){const set=(k,v)=>{const el=$('#f_'+k);if(!el||v==null||v==='')return 0;if(String(el.value||'').trim())return 0;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.style.background='rgba(22,163,74,.18)';return 1};
+  let n=0;n+=set('name',R.name);n+=set('vat',R.vat?String(R.vat):'');n+=set('address',R.address);n+=set('zip',R.zip);n+=set('city',R.city);n+=set('prov',R.prov?String(R.prov).toUpperCase():'');n+=set('phone',R.phone);n+=set('email',R.email);n+=set('pec',R.pec);n+=set('web',R.web||src||'');
+  let vt='';if(R.vat&&typeof pivaCheck==='function'){const ck=pivaCheck(R.vat);vt=` · P.IVA: <span style="color:${pivaCol[ck.st]||''}">${esc(ck.msg)}</span>`}
+  const miss=[['name','ragione sociale'],['vat','P.IVA'],['address','indirizzo'],['phone','telefono'],['email','email']].filter(([k])=>!R[k]).map(x=>x[1]);
+  return `${n?'✅ Compilati '+n+' campi (in verde): controllali e premi Salva.':'Dal testo non ho ricavato dati utili.'}${vt}${miss.length?'<br>Non trovati: '+miss.join(', ')+'.':''}`}
+const nwPasteBox=()=>`<div id="nwPB" style="margin-top:8px;border-top:1px dashed rgba(59,130,246,.55);padding-top:8px"><b>Alternativa sicura:</b> apri il sito in un'altra scheda, vai su <b>Contatti</b> (o in fondo alla pagina), premi <b>Ctrl+A</b> e <b>Ctrl+C</b>, poi incolla qui sotto (Ctrl+V).
+  <textarea id="nwPT" rows="4" style="width:100%;margin-top:6px" placeholder="Incolla qui il testo copiato dal sito…"></textarea><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn pri" data-act="nwPasteGo">Leggi il testo incollato</button><button type="button" class="btn" data-act="nwOpenSite">🌐 Apri il sito</button></div></div>`;
+{const _r=nwRead;nwRead=async function(){await _r();const st=$('#nwS');if(st&&/Non riesco a leggere il sito/.test(st.textContent)&&!$('#nwPB'))st.insertAdjacentHTML('afterend',nwPasteBox())}}
+ACT.nwPasteGo=()=>{const t=(($('#nwPT')||{}).value||'').trim();if(!t){toast('Incolla prima il testo copiato dal sito');return}
+  const u0=(($('#nwU')||{}).value||'').trim(),host=nwIsUrl(u0)?u0.replace(/^https?:\/\//i,'').replace(/\/.*$/,'').replace(/^www\./,''):'';const R=nwTextParse(t);if(!R.web&&host)R.web=host;
+  $('#nwS').innerHTML=nwFill(R,host);const pb=$('#nwPB');if(pb)pb.remove()};
+ACT.nwOpenSite=()=>{const u0=(($('#nwU')||{}).value||'').trim();if(!u0)return;window.open(/^https?:\/\//i.test(u0)?u0:'https://'+u0,'_blank','noopener')};
+/* incolla testo direttamente nel riquadro blu (Ctrl+V di testo, non solo immagini) */
+document.addEventListener('paste',e=>{const t=e.target;if(!t||t.id!=='nwPT')return;setTimeout(()=>{if((t.value||'').length>40)ACT.nwPasteGo()},30)});
+</script>
+<script>
+/* ---------- v128: statistiche aziende — formato «anni in colonna + regione» (es. FAC), PDF e foto di tabelle ---------- */
+const STP_MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],STP_FULL=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function stPeriodFromName(fn){const s=String(fn||'').toLowerCase();const i=STP_FULL.findIndex(m=>new RegExp('(^|[^a-z])'+m+'([^a-z]|$)').test(s));
+  if(i<0)return '';return 'GEN-'+STP_MESI[i].toUpperCase()+(/ytd|progressiv/.test(s)?' (YTD)':'')}
+const stIsYear=v=>{const s=String(v??'').trim();return /^(19|20)\d{2}$/.test(s)?+s:0};
+const stRegOf=v=>{const s=String(v??'').trim();if(!s||/\d/.test(s)||s.length>40)return '';const r=ftReg(s);return r&&REG_LIST.includes(r)?r:(ST_ZONE[s.toUpperCase().slice(0,3)]&&s.length<=4?ST_ZONE[s.toUpperCase().slice(0,3)]:'')};
+/* tabella con gli anni nell'intestazione, una riga per cliente, regione in una colonna */
+function stParseYearXls(aoa,fname){const T=v=>String(v??'').trim();let h=-1;const yc=[];
+  for(let r=0;r<Math.min(aoa.length,15)&&h<0;r++){const row=aoa[r]||[];const ys=[];row.forEach((v,c)=>{const y=stIsYear(v);if(y)ys.push({c,y})});if(ys.length>=1&&new Set(ys.map(x=>x.y)).size===ys.length){h=r;yc.push(...ys)}}
+  if(h<0)return null;
+  const W=Math.max(...aoa.slice(h,h+60).map(r=>(r||[]).length));let regC=-1,best=0;
+  for(let c=0;c<W;c++){if(yc.some(o=>o.c===c))continue;let n=0;for(let r=h+1;r<aoa.length;r++)if(stRegOf((aoa[r]||[])[c]))n++;if(n>best){best=n;regC=c}}
+  let nameC=-1;best=0;for(let c=0;c<W;c++){if(c===regC||yc.some(o=>o.c===c))continue;let n=0;for(let r=h+1;r<aoa.length;r++){const t=T((aoa[r]||[])[c]);if(t&&!/^-?[\d.,\s€]+$/.test(t))n++}if(n>best){best=n;nameC=c}}
+  if(nameC<0)return null;
+  const rows=[],grand=[];let any=0;
+  for(let r=h+1;r<aoa.length;r++){const row=aoa[r]||[],n=T(row[nameC]);if(!n)continue;const vals=yc.map(o=>stNum(row[o.c]));if(!vals.some(v=>v))continue;any++;
+    const reg=regC>=0?stRegOf(row[regC]):'';
+    if(/^totale/i.test(n)||(regC>=0&&!reg&&best>2)){grand.push({n,vals});continue}
+    rows.push({n,z:reg||'',reg:reg||'Senza regione',vals})}
+  if(!rows.length)return null;
+  const regs=[...new Set(rows.map(x=>x.reg))];const zt=regs.map(rg=>{const s=yc.map((o,i)=>stR2(rows.filter(x=>x.reg===rg).reduce((a,x)=>a+x.vals[i],0)));return {z:rg,reg:rg,vals:s,sum:s}});
+  const sumAll=yc.map((o,i)=>stR2(rows.reduce((a,x)=>a+x.vals[i],0)));
+  if(grand.length===1)zt.push({z:'totale del file',reg:'Totale scritto nel file',vals:grand[0].vals.map(stR2),sum:sumAll});
+  const per=stPeriodFromName(fname),maxY=Math.max(...yc.map(o=>o.y));
+  const o={kind:'zone',period:'',yperiod:{[maxY]:per},years:yc.map((c,i)=>({year:c.y,rows:rows.filter(x=>x.vals[i]).map(x=>({n:x.n,z:x.z,reg:x.reg,v:stR2(x.vals[i])}))})),zt,grand:grand[0]?grand[0].vals:null,yc};
+  return o}
+/* righe di testo con posizione (PDF o foto) → tabella: colonne allineate sotto gli anni */
+function stLinesToAoa(lines){const isN=t=>/^-?(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/.test(String(t).replace(/[€\s]/g,''));
+  let hi=-1,yc=[];for(let i=0;i<lines.length&&hi<0;i++){const ys=[];lines[i].forEach(c=>String(c.t).split(/\s+/).forEach((w,k,a)=>{if(stIsYear(w)){const span=(c.xe-c.xs)/a.length;ys.push({y:+w,x0:c.xs+span*k,x1:c.xs+span*(k+1)})}}));if(ys.length>=2){hi=i;yc=ys}}
+  if(hi<0)return null;const first=Math.min(...yc.map(y=>y.x0)),last=Math.max(...yc.map(y=>y.x1)),gap=yc.length>1?(last-first)/yc.length:80;
+  const out=[['cliente_',...yc.map(y=>y.y),'regione_']];
+  for(const L of lines.slice(hi+1)){const row=Array(yc.length+2).fill(null);const nm=[],rg=[];
+    for(const c of L){const t0=String(c.t).replace(/([A-Za-z]{2})(-?\d{1,3}(?:\.\d{3})*,\d{2})(?=\s|$)/g,'$1 $2'),len=Math.max(1,t0.length),cw=(c.xe-c.xs)/len;let pos=0;
+      t0.split(/(\s+)/).forEach(tok=>{const st=pos;pos+=tok.length;const tt=tok.trim();if(!tt)return;const x0=c.xs+st*cw,x1=c.xs+pos*cw,xm=(x0+x1)/2;
+        if(isN(tt)&&x1>first-gap*0.6){let bi=0,bd=1e9;yc.forEach((y,j)=>{const d=Math.min(Math.abs(x1-y.x1),Math.abs(xm-(y.x0+y.x1)/2));if(d<bd){bd=d;bi=j}});row[bi+1]=stNum(tt)}
+        else if(xm>last+gap*0.2)rg.push(tt);else nm.push(tt)})}
+    row[0]=nm.join(' ').trim()||null;row[yc.length+1]=rg.join(' ').trim()||null;if(row[0]||row.slice(1).some(v=>v!=null))out.push(row)}
+  return out}
+async function stImgLines(f){const bmp=await createImageBitmap(f),k=Math.min(3200/bmp.width,Math.max(1,2400/bmp.width)),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+  const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.45) brightness(1.06)';x.drawImage(bmp,0,0,cv.width,cv.height);
+  const d=(await (await esWorker()).recognize(cv,{},{blocks:true,text:true})).data;cv.width=cv.height=0;bmp.close&&bmp.close();
+  const lines=[];const W=d.blocks?d.blocks.flatMap(b=>(b.paragraphs||[]).flatMap(p=>(p.lines||[]).map(l=>l.words||[]))):(d.lines||[]).map(l=>l.words||[]);
+  W.forEach(ws=>{if(!ws.length)return;const hgt=Math.max(8,...ws.map(w=>w.bbox.y1-w.bbox.y0));const cells=[];ws.slice().sort((a,b)=>a.bbox.x0-b.bbox.x0).forEach(w=>{const c=cells[cells.length-1];if(c&&w.bbox.x0-c.xe<hgt*0.9){c.t+=' '+w.text;c.xe=w.bbox.x1}else cells.push({t:w.text,xs:w.bbox.x0,xe:w.bbox.x1})});lines.push({y:ws[0].bbox.y0,cells})});
+  lines.sort((a,b)=>a.y-b.y);return lines.map(l=>l.cells)}
+function stTableFrom(aoa,fname){return aoa?(stParseZoneXls(aoa)||stParseYearXls(aoa,fname)):null}
+stLoadFiles=async function(files){const m=$('#stlM'),es=[];STL={items:[]};
+  for(const f of files){m.textContent='Leggo '+f.name+'…';
+    try{const isImg=/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp|bmp)$/i.test(f.name);
+      if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){const o=stParseLiq(await stPdfItems(f),f.name);if(o&&o.rows.length){const co=(o.ditta&&ftMatchCo(o.ditta))||stCoGuess(/\bpba\b/i);STL.items.push({...o,file:f.name,co:co?co.id:''});continue}
+        const t=stTableFrom(stLinesToAoa(await pdfLines(f)),f.name);if(t){STL.items.push({...t,file:f.name,co:'',src:'pdf'});continue}
+        STL.items.push({kind:'err',file:f.name,msg:'PDF non riconosciuto: non è una velina e non trovo una tabella con gli anni in colonna (es. 2024 2025 2026).'});continue}
+      if(isImg){m.textContent='Leggo la foto '+f.name+' (10-20 secondi)…';const t=stTableFrom(stLinesToAoa(await stImgLines(f)),f.name);if(t){STL.items.push({...t,file:f.name,co:'',src:'foto'});continue}
+        STL.items.push({kind:'err',file:f.name,msg:'Nella foto non trovo una tabella con gli anni in colonna. Prova con una foto più dritta e nitida, o con il PDF/Excel.'});continue}
+      if(typeof XLSX==='undefined')throw new Error('lettore Excel non disponibile: controlla la connessione');
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let o=null;
+      for(const n of wb.SheetNames){o=stParseZoneXls(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}));if(o)break}
+      if(o){const co=ftMatchCo(f.name.replace(/[_\d.-]+/g,' '))||stCoGuess(/monticelli/i);STL.items.push({...o,file:f.name,co:co?co.id:''});continue}
+      if(/tutto\s|esinplast/i.test(f.name)){es.push(f);continue}
+      for(const n of wb.SheetNames){o=stParseYearXls(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}),f.name);if(o)break}
+      if(o){const co=ftMatchCo(f.name.replace(/[_\d.-]+/g,' '));STL.items.push({...o,file:f.name,co:co?co.id:''});continue}
+      es.push(f)}catch(err){STL.items.push({kind:'err',file:f.name,msg:String(err.message||err)})}}
+  m.textContent='';
+  if(es.length&&!STL.items.length){stToEsinplast(es);return}
+  STL.es=es;stLoadPreview()};
+/* periodo per anno (es. solo l'ultimo anno è «fino a dicembre») e avviso per letture da foto/PDF */
+{const _p=stLoadPreview;stLoadPreview=function(){_p();const P=$('#stlP');if(!P)return;STL.items.forEach((o,i)=>{if(o.kind!=='zone')return;const card=P.querySelectorAll('.card')[i];if(!card)return;
+  const per=Object.entries(o.yperiod||{}).filter(([y,p])=>p).map(([y,p])=>y+': '+p).join(' · ');
+  card.insertAdjacentHTML('beforeend',`${per?`<p class="muted" style="margin:4px 0 0;font-size:13px">Periodo: ${esc(per)} (gli altri anni: anno intero)</p>`:''}${o.src?`<p style="margin:4px 0 0;font-size:13px;color:var(--warn)">⚠ Letto da ${o.src==='foto'?'foto':'PDF'}: controlla che i totali corrispondano a quelli del documento.</p>`:''}
+  <details style="margin-top:4px"><summary class="muted" style="cursor:pointer">Vedi i clienti letti (${new Set(o.years.flatMap(y=>y.rows.map(r=>r.n))).size})</summary><div style="overflow:auto;max-height:40vh"><table class="tbl"><thead><tr><th>Cliente</th><th>Regione</th>${o.yc.map(y=>`<th style="text-align:right">${y.y}</th>`).join('')}</tr></thead><tbody>${[...new Set(o.years.flatMap(y=>y.rows.map(r=>r.n+'\u0001'+r.reg)))].map(k=>{const [n,rg]=k.split('\u0001');return `<tr><td>${esc(n)}</td><td>${esc(rg)}</td>${o.years.map(y=>{const r=y.rows.find(r=>r.n===n&&r.reg===rg);return `<td style="text-align:right">${r?eur(r.v):'—'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div></details>`)})}}
+/* salvataggio: periodo dell'anno giusto */
+{const _s=stLoadSave;stLoadSave=async function(){STL.items.forEach(o=>{if(o.kind==='zone'&&o.yperiod){o._yp=o.yperiod}});
+  const I=STL.items.filter(o=>o.kind==='zone'&&o._yp);if(!I.length)return _s();
+  /* periodo per anno: dopo il salvataggio aggiorno i documenti dell'anno con il periodo */
+  await _s();for(const o of I)for(const [y,p] of Object.entries(o._yp)){if(!p||!o.co)continue;const d=byId('cstat',o.co+'|'+y);if(d&&d.period!==p)await save('cstat',{...d,period:p},true)}render()}}
 </script>
 <script>init();</script>
 
