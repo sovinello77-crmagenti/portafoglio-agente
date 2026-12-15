@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 14/12/2026 · 130'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 15/12/2026 · 132'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 14/12/2026 · 130</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 15/12/2026 · 132</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10208,6 +10208,72 @@ ftExport=async function(){const ys=[...new Set([...S.fatt.map(d=>+d.id),...ftAut
   try{const sh=ys.map(ftxSheet).filter(Boolean),data=await xlsxBuild(sh);const me=ME()||{},nm=String(me.name||'Agente').split(/\s+/)[0].toUpperCase();
     DL.save({filename:nm+'_Fatturati_per_aziende_e_percentuali_zone_anno_'+ys.join('-')+'.xlsx',data})}catch(e){console.error(e);toast('Excel non creato: '+(e.message||e))}};
 ACT.ftXls=()=>ftExport();
+</script>
+<script>
+/* ---------- v131: regioni di competenza delle aziende → con quali aziende spingere ogni cliente ---------- */
+const coComp=(co,rg)=>!co||!(co.regs||[]).length||!rg||co.regs.includes(rg);
+stCx=function(){const X=cxBuild();if(!X.years.length)return `<section class="sec"><p class="muted">Carica prima le statistiche delle aziende (Statistiche aziende → «Carica statistiche»), le veline o le conferme e fatture.</p></section>`;
+  const st=ui.cx;if(!X.years.includes(+st.y))st.y=X.years[0];const pu=st.push&&byId('companies',st.push)?st.push:'';const y=+st.y,py=X.years.includes(y-1)?y-1:null,C=cxCos(y),q=(st.q||'').toLowerCase(),rf=st.reg||'';
+  let L=Object.entries(X.D).map(([cid,yy])=>{const c=byId('clients',cid);if(!c)return null;const a=yy[y]||{},p=py?yy[py]||{}:{};const t=C.reduce((s,co)=>s+(a[co.id]||0),0),tp=py?C.reduce((s,co)=>s+(p[co.id]||0),0):0;const rg=regOf(c)||'',K=C.filter(co=>coComp(co,rg));return {c,a,t,tp,rg,n:C.filter(co=>a[co.id]).length,k:K.length,gap:K.filter(co=>!a[co.id]).length}}).filter(x=>x&&(x.t||x.tp));
+  const regs=[...new Set(L.map(x=>regOf(x.c)||'Senza regione'))].sort((a,b)=>a.localeCompare(b,'it'));
+  L=L.filter(x=>(!pu||(coComp(byId('companies',pu),x.rg)&&!x.a[pu]))&&(!rf||(regOf(x.c)||'Senza regione')===rf)&&(!q||x.c.name.toLowerCase().includes(q)));
+  const so=st.so||'t';L.sort((a,b)=>so==='n'?a.c.name.localeCompare(b.c.name,'it'):so==='m'?(b.gap-a.gap)||(b.t-a.t):so.startsWith('co:')?((b.a[so.slice(3)]||0)-(a.a[so.slice(3)]||0)):(b.t-a.t));
+  const tot=C.map(co=>L.reduce((s,x)=>s+(x.a[co.id]||0),0)),T=L.reduce((s,x)=>s+x.t,0);
+  const th=(k,l)=>`<th style="text-align:right;cursor:pointer;white-space:nowrap" data-act="cxSort" data-k="${k}">${l}${so===k?' ▾':''}</th>`;
+  return `<section class="sec"><header><h3>👥 Fatturato di ogni cliente con le mie aziende</h3></header>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><label>Anno <select data-cxy>${X.years.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select></label>
+   <input data-cxq value="${esc(st.q||'')}" placeholder="🔍 Cerca cliente…" style="flex:1;min-width:180px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface)">
+   <select data-cxr><option value="">Tutte le regioni</option>${regs.map(r=>`<option ${r===rf?'selected':''}>${esc(r)}</option>`).join('')}</select>
+   <select data-cxp title="Clienti della zona di quell'azienda che non comprano ancora da lei"><option value="">🎯 Spingi con: tutte</option>${S.companies.filter(co=>!co.inactive).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(co=>`<option value="${co.id}" ${co.id===pu?'selected':''}>🎯 Spingi con ${esc(co.name)}</option>`).join('')}</select><select data-cxs>${[['t','Ordina: fatturato totale'],['m','Ordina: più aziende da spingere'],['n','Ordina: nome']].map(([k,l])=>`<option value="${k}" ${so===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <p class="muted" style="margin:0 0 6px;font-size:12.5px">Colonne: le aziende di cui hai i dati del ${y}. <b style="color:var(--warn)">○</b> = azienda della sua zona che non gli vende: <b>da spingere</b>. <span class="muted">·</span> = l'azienda non copre la sua regione (regioni di competenza nella scheda dell'azienda). «Aziende» = quante gli vendono / quante coprono la sua zona.${pu?` <b>Elenco filtrato: clienti delle regioni di ${esc(byId('companies',pu).name)} che non comprano da lei.</b>`:''}${C.some(co=>/\(YTD\)|GEN-/.test((S.cstat.find(d=>d.companyId===co.id&&+d.year===y)||{}).period||''))?' Alcune aziende hanno dati parziali dell\'anno.':''}</p>
+  <div style="overflow:auto;max-height:72vh"><table class="tbl"><thead><tr><th style="cursor:pointer" data-act="cxSort" data-k="n">Cliente${so==='n'?' ▾':''}</th>${C.map(co=>th('co:'+co.id,esc(cxShort(co)))).join('')}${th('t','Totale '+y)}${py?`<th style="text-align:right">${py}</th><th style="text-align:right">Var. %</th>`:''}<th style="text-align:center">Aziende</th></tr></thead><tbody>
+  ${L.slice(0,st.all?99999:300).map(x=>`<tr><td><a href="#" data-act="gotoClient" data-id="${x.c.id}">${esc(x.c.name)}</a> <span class="muted" style="font-size:12px">${esc(x.c.city||'')}</span></td>${C.map(co=>`<td style="text-align:right">${x.a[co.id]?eur(x.a[co.id]):coComp(co,x.rg)?'<span style="color:var(--warn);font-weight:700" title="'+esc(co.name)+' non gli vende: da spingere">○</span>':'<span class="muted" title="'+esc(co.name)+' non copre '+esc(x.rg||'questa zona')+'">·</span>'}</td>`).join('')}<td style="text-align:right"><b>${eur(x.t)}</b></td>${py?`<td style="text-align:right">${x.tp?eur(x.tp):'—'}</td><td style="text-align:right">${stPctH(x.t,x.tp)}</td>`:''}<td style="text-align:center;white-space:nowrap">${x.n}/${x.k}${x.gap?` <span style="color:var(--warn)">○${x.gap}</span>`:''}</td></tr>`).join('')||`<tr><td colspan="${C.length+5}" class="muted">Nessun cliente.</td></tr>`}
+  <tr class="tt"><td>Totale (${L.length} clienti)</td>${tot.map(v=>`<td style="text-align:right">${eur(v)}</td>`).join('')}<td style="text-align:right">${eur(T)}</td>${py?`<td style="text-align:right">${eur(L.reduce((s,x)=>s+x.tp,0))}</td><td></td>`:''}<td></td></tr></tbody></table></div>
+  ${L.length>300&&!st.all?`<button class="btn sm" data-act="cxAll">Mostra tutti i ${L.length} clienti</button>`:''}</section>${cxUnSection(y)}`}
+
+cxClientBox=function(c){const X=cxBuild(),yy=X.D[c.id];if(!X.years.length)return '';const Y=X.years.slice(0,4);
+  const cos=[...new Set(Y.flatMap(y=>cxCos(y).map(co=>co.id)))].map(id=>byId('companies',id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'it'));if(!cos.length&&!S.companies.some(co=>(co.regs||[]).length))return '';
+  const v=(y,co)=>yy&&yy[y]&&yy[y][co]||0,known=(y,co)=>!!X.src[co+'|'+y];const y0=Y[0];
+  const rg=regOf(c)||'',opp=S.companies.filter(co=>!co.inactive&&(co.regs||[]).length&&co.regs.includes(rg)&&!v(y0,co.id)),opp2=cos.filter(co=>!(co.regs||[]).length&&known(y0,co.id)&&!v(y0,co.id));
+  return `<section class="sec"><header><h3>💶 Fatturato con le mie aziende</h3><button class="btn sm" data-act="cxGo">Confronta con tutti i clienti</button></header>
+  ${yy?`<div style="overflow:auto"><table class="tbl"><thead><tr><th>Azienda</th>${Y.map(y=>`<th style="text-align:right">${y}</th>`).join('')}${Y.length>1?'<th style="text-align:right">Var. %</th>':''}</tr></thead><tbody>
+  ${cos.map(co=>`<tr${coComp(co,regOf(c)||'')?'':' style="opacity:.55" title="Non copre la sua regione"'}><td>${esc(co.name)}${coComp(co,regOf(c)||'')?'':' <span class="muted" style="font-size:11.5px">(fuori zona)</span>'}</td>${Y.map(y=>`<td style="text-align:right">${v(y,co.id)?eur(v(y,co.id)):known(y,co.id)?'<span style="color:var(--warn)">○</span>':'<span class="muted">n.d.</span>'}</td>`).join('')}${Y.length>1?`<td style="text-align:right">${v(Y[0],co.id)||v(Y[1],co.id)?stPctH(v(Y[0],co.id),v(Y[1],co.id)):''}</td>`:''}</tr>`).join('')}
+  <tr class="tt"><td>Totale</td>${Y.map(y=>`<td style="text-align:right">${eur(cos.reduce((s,co)=>s+v(y,co.id),0))}</td>`).join('')}${Y.length>1?`<td style="text-align:right">${stPctH(cos.reduce((s,co)=>s+v(Y[0],co.id),0),cos.reduce((s,co)=>s+v(Y[1],co.id),0))}</td>`:''}</tr></tbody></table></div>`:'<p class="muted" style="margin:0">Nelle statistiche caricate non trovo fatturato per questo cliente (se compare con un altro nome, abbinalo in Statistiche → Clienti × aziende).</p>'}
+  ${opp.length||opp2.length?`<p style="margin:8px 0 0"><b style="color:var(--warn)">🎯 Da spingere${rg?' in '+esc(rg):''}:</b> ${opp.concat(opp2).map(co=>`<span class="pill" style="background:var(--warn-soft);color:var(--warn)">${esc(co.name)}</span>`).join(' ')} <span class="muted" style="font-size:12.5px">(${opp.length?'aziende che coprono la sua regione':''}${opp.length&&opp2.length?' · ':''}${opp2.length?'senza regioni impostate':''}, che nel ${y0} non gli vendono)</span></p>`:rg?`<p class="muted" style="margin:8px 0 0">Tutte le aziende che coprono ${esc(rg)} gli vendono già.</p>`:''}
+  <p class="muted" style="margin:4px 0 0;font-size:12px">○ = l'azienda non gli vende · n.d. = statistiche di quell'anno non caricate.</p></section>`}
+
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.cxp!=null){ui.cx.push=e.target.value;render()}});
+/* scheda azienda: regioni di competenza */
+function coRegBox(c){const R=c.regs||[];const L=[...new Set([...REG_LIST,...R])];
+  const nCli=R.length?S.clients.filter(k=>k.status!=='Inattivo'&&R.includes(regOf(k)||'')).length:0;
+  return `<section class="sec"><header><h3>🗺 Regioni di competenza</h3>${R.length?`<button class="btn sm ghost" data-act="coRegClr" data-id="${c.id}">Togli tutte</button>`:''}</header>
+  <p class="muted" style="margin:0 0 8px;font-size:13px">Tocca le regioni dove puoi vendere ${esc(c.name)}. Servono a vedere, nei clienti e nelle statistiche, a chi spingere quest'azienda.${R.length?` In queste regioni hai <b>${nCli}</b> clienti attivi.`:' Se non ne scegli nessuna, vale per tutte.'}</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${L.map(g=>`<button class="btn sm ${R.includes(g)?'pri':''}" data-act="coRegTg" data-id="${c.id}" data-g="${esc(g)}">${R.includes(g)?'✓ ':''}${esc(g)}</button>`).join('')}</div>
+  ${R.length?`<p style="margin:8px 0 0"><button class="btn sm" data-act="coRegPush" data-id="${c.id}">🎯 Clienti a cui spingere ${esc(c.name)}</button></p>`:''}</section>`}
+ACT.coRegTg=async d=>{const c=byId('companies',d.id);if(!c)return;const R=new Set(c.regs||[]);R.has(d.g)?R.delete(d.g):R.add(d.g);await save('companies',{...c,regs:[...R].sort((a,b)=>REG_LIST.indexOf(a)-REG_LIST.indexOf(b))},true);CX_MEMO=null;render()};
+ACT.coRegClr=async d=>{const c=byId('companies',d.id);if(!c)return;await save('companies',{...c,regs:[]},true);render()};
+ACT.coRegPush=d=>{ui.cx.push=d.id;ui.cx.so='t';ui.stTab='cx';setView('statistiche')};
+{const _co=companyDetail;companyDetail=function(c){const h=_co(c);const i=h.indexOf('<section');const box=coRegBox(c);return i<0?h+box:h.slice(0,i)+box+h.slice(i)}}
+</script>
+<script>
+/* ---------- v132: Statistiche aziende — scegli l'azienda (niente scroll), clienti solo se li vuoi vedere ---------- */
+{const _cs=stCstatSection;stCstatSection=function(){const keep=S.cstat,cos=[...new Set(keep.map(d=>d.companyId))].map(id=>byId('companies',id)||{id,name:id}).sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  if(cos.length&&ui.stCo!=='*'&&!cos.some(c=>c.id===ui.stCo))ui.stCo=cos[0].id;const sel=ui.stCo;
+  let h;try{if(sel!=='*')S.cstat=keep.filter(d=>d.companyId===sel);h=_cs()}finally{S.cstat=keep}
+  if(!cos.length)return h;
+  const last=co=>{const Y=keep.filter(d=>d.companyId===co.id).sort((a,b)=>b.year-a.year)[0];return Y?Y.year+': '+eur(Y.rows.reduce((s,r)=>s+r.v,0)):''};
+  const pick=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><label style="font-weight:600">Azienda</label>
+    <input list="stCoDl" data-stcopick placeholder="🔍 Cerca azienda…" value="${sel==='*'?'':esc((cos.find(c=>c.id===sel)||{}).name||'')}" style="min-width:220px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface)"><datalist id="stCoDl">${cos.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>
+    ${cos.map(c=>`<button class="btn sm ${c.id===sel?'pri':''}" data-act="stCoSel" data-id="${c.id}" title="${esc(last(c))}">${esc(cxShort?cxShort(c):c.name)}</button>`).join('')}<button class="btn sm ${sel==='*'?'pri':''}" data-act="stCoSel" data-id="*">Tutte</button>
+    <label style="display:inline-flex;gap:5px;align-items:center;margin-left:auto;cursor:pointer"><input type="checkbox" data-stcli ${ui.stCli?'checked':''}> Mostra i clienti</label></div>`;
+  h=h.replace(/(<p class="muted" style="margin:0 0 8px;font-size:12.5px">Un solo punto[\s\S]*?<\/p>)/,'$1'+pick);
+  if(!ui.stCli)h=h.replace(/<h5 style="margin:14px 0 4px">Per cliente<\/h5>[\s\S]*?(<p class="muted" style="font-size:12.5px;margin:6px 0 0">)/g,`<p style="margin:10px 0 0"><button class="btn sm" data-act="stCliOn">👥 Mostra il fatturato per cliente</button></p>$1`);
+  return h}}
+ACT.stCoSel=d=>{ui.stCo=d.id;render()};
+ACT.stCliOn=()=>{ui.stCli=true;render()};
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.stcli!=null){ui.stCli=t.checked;render()}
+  if(t.dataset&&t.dataset.stcopick!=null){const c=S.companies.find(c=>c.name===t.value.trim());if(c&&S.cstat.some(d=>d.companyId===c.id)){ui.stCo=c.id;render()}}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.stcopick==null)return;const c=S.companies.find(c=>c.name===t.value.trim());if(c&&S.cstat.some(d=>d.companyId===c.id)){ui.stCo=c.id;render()}});
 </script>
 <script>init();</script>
 
