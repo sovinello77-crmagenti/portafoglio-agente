@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 15/12/2026 · 152'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 15/12/2026 · 153'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 15/12/2026 · 152</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 15/12/2026 · 153</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10495,7 +10495,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
   return h.replace('<p class="muted">Nessuna statistica caricata.</p>',`<div class="card" style="text-align:center;padding:22px"><p style="margin:0 0 6px;font-size:15px">Per <b>${esc(c?c.name:'')}</b> non hai ancora caricato statistiche.</p>
     <p class="muted" style="margin:0 0 12px;font-size:13px">Va bene l'Excel che ti manda l'azienda (anche un formato mai visto: cerco da solo la colonna cliente, gli importi, gli anni e la regione/provincia), oppure PDF o foto della tabella.</p>
     <button class="btn pri" data-act="stLoad" data-co="${esc(sel)}">📥 Carica statistiche ${esc(c?c.name:'')}</button></div>`)}}
-{const _o=ACT.stLoad;ACT.stLoad=d=>{STL_CO=d&&d.co||(ui.stCo&&ui.stCo!=='*'?ui.stCo:'');_o(d)}}
+{const _o=ACT.stLoad;ACT.stLoad=d=>{STL_CO=d&&d.co||'';_o(d)}}
 let STL_CO='';
 /* testo di aiuto: vale per tutte le aziende */
 {const _cs=stCstatSection;stCstatSection=function(){return _cs().replace(/Un solo punto per caricare le statistiche:[^<]*/,'Un solo punto per caricare le statistiche di tutte le aziende: Excel (Monticelli, FAC, Esinplast o qualsiasi tabella con clienti e importi), PDF veline PBA, PDF o foto di tabelle. Il fatturato finisce nello schema del commercialista, diviso per regione.')}}
@@ -10632,6 +10632,62 @@ const impIsHdrRow=r=>{const t=r.map(c=>String(c).trim()).filter(Boolean);if(!t.l
   const cd=st.filter(x=>x.code>=n*0.5).sort((a,b)=>b.code-a.code)[0];if(cd)IMP.map.code=cd.c;
   const nm=st.filter(x=>x.c!==IMP.map.code&&x.txt>=n*0.5).sort((a,b)=>b.len-a.len)[0];if(nm)IMP.map.name=nm.c;
   const pr=st.filter(x=>x.num>=n*0.5).sort((a,b)=>b.avg-a.avg)[0];if(pr)IMP.map.price=pr.c}}
+</script>
+<script>
+/* ---------- v153: statistiche finite sull'azienda sbagliata (TOPP su FAC) + elenco Cliente · Famiglia · Regione ---------- */
+const stToppCo=()=>S.companies.find(c=>/^topp\b/i.test(c.name));
+/* file con linee ATC/POR = TOPP */
+const ST_LINE_CO=[[/^(ATC|POR)$/,/^topp\b/i]];
+function stLineCoGuess(o){if(!o||!o.lines)return null;for(const [lr,cr] of ST_LINE_CO)if(o.lines.some(l=>lr.test(l))){const c=S.companies.find(c=>cr.test(c.name));if(c)return c}return null}
+{const _p=stLoadPreview;stLoadPreview=function(){STL.items.forEach(o=>{if(o.lin&&(!o.co||o._autoCo)){const c=stLineCoGuess(o);if(c){o.co=c.id;o._autoCo=false}}});_p()}}
+/* prima di salvare: se sostituisce anni già caricati da un altro file, lo dico */
+{const _s=stLoadSave;stLoadSave=function(){const I=STL.items.filter(o=>o.kind==='zone'&&o.co);const over=[];
+  I.forEach(o=>o.years.forEach(y=>{const x=byId('cstat',o.co+'|'+y.year);if(x&&x.file&&x.file!==o.file)over.push(`<li><b>${esc((byId('companies',o.co)||{}).name||'')} ${y.year}</b>: oggi c'è «${esc(x.file)}», verrebbe sostituito da «${esc(o.file)}»</li>`)}));
+  if(!over.length||STL._ok)return _s.apply(this,arguments);
+  confirmBox(`Attenzione, questi anni sono già caricati da un altro file:<ul style="margin:6px 0 0 18px">${over.join('')}</ul>Controlla di aver scelto l'azienda giusta. Sostituisco?`,()=>{STL._ok=true;_s()})}}
+/* riparazione: statistiche TOPP (linee ATC/POR) salvate su un'altra azienda */
+function stMisplaced(){const T=stToppCo();if(!T)return [];return S.cstat.filter(d=>d.companyId!==T.id&&d.rows.some(r=>r.l==='ATC'||r.l==='POR'))}
+ACT.stFixTopp=async()=>{const T=stToppCo(),M=stMisplaced();if(!T||!M.length)return;const from=[...new Set(M.map(d=>d.companyId))];
+  for(const d of M){await save('cstat',{...d,id:T.id+'|'+d.year,companyId:T.id},true);await remove('cstat',d.id,true)}
+  /* le vecchie righe TOPP sbagliate («ATC»/«POR» come nomi di clienti) degli altri anni le tolgo */
+  for(const d of S.cstat.filter(d=>d.companyId===T.id&&d.rows.length&&d.rows.every(r=>/^(ATC|POR)$/i.test(r.n))))await remove('cstat',d.id,true);
+  ui.stCo=T.id;render();
+  toast('Statistiche spostate su '+T.name.replace(/\.$/,'')+'. Ora ricarica le statistiche di '+from.map(id=>(byId('companies',id)||{}).name).join(', ')+' per gli anni '+M.map(d=>d.year).join(', '))};
+/* sposta un anno su un'altra azienda */
+ACT.stCMove=d=>{const x=byId('cstat',d.id);if(!x)return;const cur=x.companyId;
+  $('#modal').innerHTML=(`<div class="scrim" data-act="closeModal"></div><div class="sheet" role="dialog"><header><h3>Sposta statistiche ${esc(x.year)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+    <p>Da <b>${esc((byId('companies',cur)||{}).name||'')}</b> (file «${esc(x.file||'')}») a:</p>
+    <select id="stMvTo" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)">${[...S.companies].filter(c=>!c.inactive&&c.id!==cur).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>`<option value="${c.id}">${esc(c.name)}${byId('cstat',c.id+'|'+x.year)?' — '+x.year+' già caricato: verrà sostituito':''}</option>`).join('')}</select>
+    <footer><button class="btn" data-act="closeModal">Annulla</button><button class="btn pri" data-act="stCMoveGo" data-id="${esc(x.id)}">Sposta</button></footer></div>`)};
+ACT.stCMoveGo=async d=>{const x=byId('cstat',d.id),to=$('#stMvTo').value;if(!x||!to)return;await save('cstat',{...x,id:to+'|'+x.year,companyId:to},true);await remove('cstat',x.id,true);closeModal();ui.stCo=to;render();toast('Statistiche '+x.year+' spostate su '+(byId('companies',to)||{}).name)};
+function stManageBox(co){const D=S.cstat.filter(d=>d.companyId===co).sort((a,b)=>b.year-a.year);if(!D.length)return '';
+  return `<details style="margin-top:10px"><summary style="cursor:pointer" class="muted">🗂 Anni caricati (${D.length}) — sposta su un'altra azienda o elimina</summary><div style="overflow:auto"><table class="tbl"><thead><tr><th>Anno</th><th>File</th><th style="text-align:right">Righe</th><th></th></tr></thead><tbody>
+    ${D.map(d=>`<tr><td><b>${esc(d.year)}</b></td><td class="muted" style="font-size:12.5px">${esc(d.file||'')}</td><td style="text-align:right">${d.rows.length}</td><td style="white-space:nowrap;text-align:right"><button class="btn sm" data-act="stCMove" data-id="${esc(d.id)}">↪ Sposta</button> <button class="btn sm" data-act="stCDel" data-id="${esc(d.id)}">🗑</button></td></tr>`).join('')}</tbody></table></div></details>`}
+/* elenco piatto: Cliente · Famiglia prodotto · Regione · Località · anni */
+ui.stFl=ui.stFl||{};ui.stFq=ui.stFq||{};
+function stFlatBox(co){const Y=S.cstat.filter(d=>d.companyId===co);const lines=[...new Set(Y.flatMap(d=>d.rows.map(r=>r.l).filter(Boolean)))].sort();if(!lines.length)return '';
+  const st=(ui.stc&&ui.stc[co])||{};const ys=Y.map(d=>+d.year).sort((a,b)=>b-a);const a=ys.includes(+st.a)?+st.a:ys[0],b=ys.includes(+st.b)?+st.b:(ys[1]||ys[0]);
+  const A=Y.find(d=>+d.year===a),B=Y.find(d=>+d.year===b);const M=new Map();
+  [[A,'a'],[B,'b']].forEach(([d,k])=>(d?d.rows:[]).forEach(r=>{const key=r.n+'|'+(r.l||'');const o=M.get(key)||{n:r.n,l:r.l||'',reg:r.reg,z:r.z,a:0,b:0};o[k]+=r.v;M.set(key,o)}));
+  const f=ui.stFl[co]||'',q=(ui.stFq[co]||'').toLowerCase();
+  let R=[...M.values()].filter(o=>(!f||o.l===f)&&(!q||(o.n+' '+o.reg+' '+o.z).toLowerCase().includes(q))).sort((x,y)=>x.n.localeCompare(y.n,'it')||x.l.localeCompare(y.l));
+  const tot=k=>R.reduce((s,o)=>s+o[k],0);
+  return `<details open style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">📋 Elenco clienti · famiglia prodotto · regione</summary>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0"><button class="btn sm ${!f?'pri':''}" data-act="stFl" data-co="${esc(co)}" data-l="">Tutte le famiglie</button>${lines.map(l=>`<button class="btn sm ${f===l?'pri':''}" data-act="stFl" data-co="${esc(co)}" data-l="${esc(l)}">${esc(l)} · ${esc(stLineLab(l))}</button>`).join('')}
+      <input data-stfq="${esc(co)}" value="${esc(ui.stFq[co]||'')}" placeholder="Cerca cliente, regione, località…" style="margin-left:auto;min-width:220px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface)"></div>
+    <div style="overflow:auto;max-height:70vh"><table class="tbl"><thead><tr><th>Cliente</th><th>Famiglia prodotto</th><th>Regione</th><th>Località</th><th style="text-align:right">${a}</th><th style="text-align:right">${b}</th><th style="text-align:right">Differenza</th><th style="text-align:right">Var. %</th></tr></thead><tbody>
+    ${R.map(o=>`<tr><td>${esc(o.n)}</td><td><b>${esc(o.l||'—')}</b> <span class="muted" style="font-size:12px">${o.l?esc(stLineLab(o.l)):''}</span></td><td>${esc(o.reg||'')}</td><td class="muted">${o.z&&o.z!==o.reg?esc(o.z):''}</td><td style="text-align:right">${o.a?eur(o.a):'—'}</td><td style="text-align:right" class="muted">${o.b?eur(o.b):'—'}</td><td style="text-align:right">${stDiffH(o.a,o.b)}</td><td style="text-align:right">${stPctH(o.a,o.b)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">Nessuna riga</td></tr>'}
+    </tbody><tfoot><tr><th colspan="4">Totale (${R.length} righe)</th><th style="text-align:right">${eur(tot('a'))}</th><th style="text-align:right">${eur(tot('b'))}</th><th style="text-align:right">${stDiffH(tot('a'),tot('b'))}</th><th style="text-align:right">${stPctH(tot('a'),tot('b'))}</th></tr></tfoot></table></div></details>`}
+ACT.stFl=d=>{ui.stFl[d.co]=d.l;render()};
+{let tq;document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.stfq!=null){ui.stFq[t.dataset.stfq]=t.value;clearTimeout(tq);tq=setTimeout(()=>{const p=t.selectionStart;render();const n=document.querySelector(`[data-stfq="${CSS.escape(t.dataset.stfq)}"]`);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}},350)}})}
+{const _lb=stLineBox;stLineBox=function(co){const h=_lb(co);return h?stFlatBox(co)+h:h}}
+{const _cs=stCstatSection;stCstatSection=function(){let h=_cs();
+  /* gestione anni nella scheda di ogni azienda */
+  const sel=ui.stCo;if(sel&&sel!=='*'){const c=byId('companies',sel);const box=stManageBox(sel);if(c&&box){const mk=`<b style="font-size:16px">${esc(c.name)}</b>`,i=h.indexOf(mk);if(i>=0){const j=h.indexOf('</div>',h.indexOf('</table>',i));const k=h.indexOf('<b style="font-size:16px">',i+mk.length);const at=(k>0?k:h.lastIndexOf('</section>'));h=h.slice(0,at)+box+h.slice(at)}}}
+  const M=stMisplaced(),T=stToppCo();if(M.length&&T){const from=[...new Set(M.map(d=>(byId('companies',d.companyId)||{}).name||''))].join(', ');
+    const ban=`<div class="card" style="border:2px solid var(--warn);margin:0 0 12px;padding:12px 14px"><b>⚠ Le statistiche TOPP sono finite su ${esc(from)}</b><p style="margin:4px 0 8px;font-size:13.5px">Il file «${esc(M[0].file||'')}» (anni ${M.map(d=>d.year).sort().join(', ')}, famiglie ATC e POR) è stato salvato su ${esc(from)} invece che su ${esc(T.name)}. Con un clic lo sposto su ${esc(T.name)} e tolgo i vecchi dati sbagliati. Poi ricarica le statistiche di ${esc(from)} per quegli anni.</p><button class="btn pri" data-act="stFixTopp">↪ Sposta su ${esc(T.name)}</button></div>`;
+    const i=h.indexOf('<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><label style="font-weight:600">Azienda</label>');h=i>=0?h.slice(0,i)+ban+h.slice(i):ban+h}
+  return h}}
 </script>
 <script>init();</script>
 
