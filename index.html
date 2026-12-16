@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 16/12/2026 · 163'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 16/12/2026 · 165'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 16/12/2026 · 163</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 16/12/2026 · 165</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10885,7 +10885,11 @@ document.addEventListener('change',e=>{const t=e.target,q=Q();if(!q||!isMonQ(q))
 
 {const _rc=recalc;recalc=function(q){if(isMonQ(q)){monSync(q);return}return _rc(q)}}
 
-ACT.monPT=d=>{const q=Q(),l=q.lines[+d.i];if(!l)return;const cur=l.pt?l.pt==='sc':(monN(l.list)>0&&String(l.disc||'').trim()!==''&&l.src!=='netti');l.pt=cur?'net':'sc';save('quotes',q,true);render()};
+ACT.monPT=d=>{const q=Q(),l=q.lines[+d.i];if(!l)return;const cur=l.pt?l.pt==='sc':(monN(l.list)>0&&String(l.disc||'').trim()!==''&&l.src!=='netti');
+  if(cur){/* solo netto: tolgo listino e sconto (li tengo da parte se torni indietro) */if(monN(l.list)>0||l.disc)l._bk={list:l.list,disc:l.disc};l.list='';l.disc='';l.pt='net';l.src='man';l.note='Prezzo netto';
+    if(q.clientId&&monToPl(q,l))toast('Solo netto: '+l.code+' a '+monF(l.net)+' salvato nel listino personalizzato');}
+  else{l.pt='sc';if(l._bk&&monN(l._bk.list)>0){l.list=l._bk.list;l.disc=l._bk.disc;l.net=r5(monN(l.list)*cascade(l.disc));delete l._bk;if(q.clientId)monToPl(q,l)}else toast('Scrivi prezzo di listino e sconto')}
+  save('quotes',q,true);render()};
 
 ACT.monPV=d=>{const q=Q(),j=+d.j,all=q.lines.every(l=>monHasP(l,j));q.lines.forEach(l=>{l.pv=l.pv||Array(12).fill(true);l.pv[j]=!all;if(l.pv.every(x=>x))delete l.pv});save('quotes',q,true);render()};
 
@@ -10898,6 +10902,18 @@ ACT.monPMqty=()=>{const q=Q();const h=[...Array(12).keys()].map(j=>q.lines.some(
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Tab'||!t.dataset||t.dataset.ml!=='m')return;const i=+t.dataset.i,j=+t.dataset.j+(e.shiftKey?-1:1);let n=document.querySelector(`[data-ml="m"][data-i="${i}"][data-j="${j}"]`);if(!n&&!e.shiftKey&&j>11)n=document.querySelector(`[data-ml="m"][data-i="${i+1}"][data-j="0"]`);if(!n&&e.shiftKey&&j<0)n=document.querySelector(`[data-ml="m"][data-i="${i-1}"][data-j="11"]`);if(n){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>{const m=document.querySelector(`[data-ml="m"][data-i="${n.dataset.i}"][data-j="${n.dataset.j}"]`);if(m){m.focus();m.select()}},40)}},true);
 /* INVIO in una riga: nuova riga sotto, col cursore sul codice */
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.shiftKey||e.isComposing||!t.dataset||t.dataset.ml==null)return;const q=Q();if(!q||!isMonQ(q))return;e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>ACT.monAdd(),90)},true);
+/* prezzi scritti nel preventivo/programma → listino personalizzato del cliente (Monticelli) */
+function monToPl(q,l){const cid=q.clientId,co=q.companyId;if(!cid||!co||!l.code||!(monN(l.net)>0))return false;
+  let P=getPl(cid,co);if(!P){P={id:cid+'_'+co,clientId:cid,companyId:co,rows:[]};}
+  const d=String(l.disc||'').split('+').map(x=>monN(x)).filter(x=>x>0),useSc=monN(l.list)>0&&d.length>0&&d.length<=2;
+  const rec={code:l.code,desc:l.name||'',price:useSc?monN(l.list):monN(l.net),sc1:useSc?d[0]:'',sc2:useSc&&d[1]?d[1]:'',gift:''};
+  const note=`da ${isOrd(q)?'ordine':q.mon.mode==='prog'?'programma':'preventivo'} ${q.number} del ${fdate(q.date)}${useSc?'':' · prezzo netto'}${!useSc&&d.length>2?' (sconto '+l.disc+')':''}`;
+  const qq=monLQ(l)||1,same=P.rows.filter(r=>nrm(r.code)===nrm(l.code));let tgt=null;for(const r of same.sort((a,b)=>num(a.qty)-num(b.qty)))if(num(r.qty)<=qq)tgt=r;
+  if(tgt)Object.assign(tgt,rec,{note});else P.rows.push({...rec,qty:1,note});
+  save('plists',P,true);l.src='pers';l.note='Salvato nel listino personalizzato';return true}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!['net','list','disc'].includes(t.dataset.ml))return;const q=Q();if(!q||!isMonQ(q))return;const l=q.lines[+t.dataset.i];if(!l||l.src!=='man')return;
+  if(!q.clientId){toast('Cliente scritto a mano: il prezzo non va in un listino personalizzato');return}
+  if(monToPl(q,l)){save('quotes',q,true);toast('Prezzo di '+l.code+' salvato nel listino personalizzato di '+((byId('clients',q.clientId)||{}).name||''));setTimeout(render,0)}});
 </script>
 <script>
 /* ---------- v156: Email per le comunicazioni — vedi solo quelle che ti interessano, le altre in un menu a tendina con ricerca ---------- */
