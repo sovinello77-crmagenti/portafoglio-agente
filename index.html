@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 16/12/2026 · 166'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 16/12/2026 · 167'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 16/12/2026 · 166</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 16/12/2026 · 167</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10938,6 +10938,41 @@ document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.clo
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mnf)return;if(t.value)mnfDo(t.dataset.mnf,t.value);if(t.tagName==='SELECT')t.value=''});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='monNotes')mnfStore()});
 {const _me=monEditor;monEditor=function(q){let G=_me(q);const a=G.indexOf('<section class="sec"><header><h3>Note per il cliente</h3></header>');if(a<0)return G;const b=G.indexOf('</textarea>',a);if(b<0)return G;const h='<section class="sec"><header><h3>Note per il cliente</h3></header>';return G.slice(0,a)+h+monNotesEd(q)+G.slice(b+11)}}
+/* PDF per email / WhatsApp: stessa grafica dell'anteprima Monticelli (A4 verticale, programma orizzontale), numeri pagina, intestazione colonne ripetuta */
+function monPdfFile(pages,W,H){const enc=new TextEncoder(),parts=[],off=[];let len=0;const push=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length};
+  const obj=(n,fn)=>{off[n]=len;push(n+' 0 obj\n');fn();push('\nendobj\n')};const n=pages.length;push('%PDF-1.4\n');
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>push('<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>'));
+  pages.forEach((p,i)=>{const a=3+3*i,c=a+1,im=a+2;obj(a,()=>push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+c+' 0 R >>'));
+    const cs='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';obj(c,()=>push('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'));
+    obj(im,()=>{push('<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.jpg.length+' >>\nstream\n');push(p.jpg);push('\nendstream')})});
+  const xr=len,total=3+3*n;push('xref\n0 '+total+'\n0000000000 65535 f \n');for(let i=1;i<total;i++)push(String(off[i]).padStart(10,'0')+' 00000 n \n');
+  push('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');const out=new Uint8Array(len);let o=0;parts.forEach(b=>{out.set(b,o);o+=b.length});return out}
+async function monPdfBytes(q){const prog=q.mon.mode==='prog',LG={me:await monLogo(ME()),co:await monLogo(byId('companies',q.companyId)||monCo())};
+  const sel=prog?((q.mon.psel&&q.mon.psel.length===12&&q.mon.psel.some(Boolean))?q.mon.psel:null):null;
+  let html=monDoc(q,LG,sel);const W=prog?1123:794,PH=prog?794:1123,MG=45;
+  let css=(html.match(/<style>([\s\S]*?)<\/style>/)||[,''])[1].replace(/@page\{[^}]*\}/g,'').replace(/@media print\{[^}]*\}\}/g,'').replace(/(^|\})\s*body\{/g,'$1.root{');
+  css+=`.root{width:${W}px;box-sizing:border-box;padding:0 ${MG}px;margin:0;background:#fff}`;
+  const body=(html.match(/<body>([\s\S]*)<\/body>/)||[,''])[1];
+  const fr=document.createElement('iframe');fr.style.cssText=`position:fixed;left:-20000px;top:0;width:${W}px;height:${PH}px;border:0`;document.body.appendChild(fr);
+  try{await new Promise(r=>{fr.onload=r;fr.srcdoc=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#fff}${css}</style></head><body><div class="root">${body}</div></body></html>`});
+    const d=fr.contentDocument,root=d.querySelector('.root');await Promise.all([...d.images].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+    const top=root.getBoundingClientRect().top,Hc=Math.ceil(root.scrollHeight);
+    const cuts=[...root.querySelectorAll('tr,.hd2,.meta2,.tot,.cond,.pr,.nt > *,.nt')].map(e=>e.getBoundingClientRect().bottom-top).filter(y=>y>0).sort((a,b)=>a-b);
+    const th=root.querySelector('table.cf thead'),tb=root.querySelector('table.cf tbody');const T0=th?th.getBoundingClientRect().top-top:0,T1=th?th.getBoundingClientRect().bottom-top:0,TB=tb?tb.getBoundingClientRect().bottom-top:0;
+    const clone=root.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hc}"><foreignObject x="0" y="0" width="${W}" height="${Hc}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${css.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</style>${new XMLSerializer().serializeToString(clone)}</div></foreignObject></svg>`;
+    const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('render'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+    const S=2,full=document.createElement('canvas');full.width=W*S;full.height=Hc*S;const fx=full.getContext('2d');fx.fillStyle='#fff';fx.fillRect(0,0,full.width,full.height);fx.drawImage(img,0,0,full.width,full.height);
+    const avail=PH-2*MG-14,hh=T1-T0,sl=[];let y0=0;
+    while(y0<Hc-1){const rep=sl.length>0&&th&&y0>=T1-1&&y0<TB-1;const room=avail-(rep?hh:0);let y1=Math.min(Hc,y0+room);if(y1<Hc){const c=cuts.filter(y=>y>y0+room*0.5&&y<=y1);if(c.length)y1=Math.ceil(c[c.length-1])}sl.push([y0,y1,rep]);if(y1<=y0)break;y0=y1}
+    const N=sl.length,pages=[];
+    sl.forEach(([a,b,rep],i)=>{const c=document.createElement('canvas');c.width=W*S;c.height=PH*S;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);let yy=MG;
+      if(rep){x.drawImage(full,0,T0*S,full.width,hh*S,0,yy*S,c.width,hh*S);yy+=hh}
+      x.drawImage(full,0,a*S,full.width,(b-a)*S,0,yy*S,c.width,(b-a)*S);
+      if(N>1){x.fillStyle='#000';x.font=`${9*S}px Arial,Helvetica,sans-serif`;x.textAlign='right';x.fillText((i+1)+'/'+N,(W-MG)*S,(PH-MG/2)*S)}
+      const dd=c.toDataURL('image/jpeg',0.92).split(',')[1],bin=atob(dd),jpg=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)jpg[k]=bin.charCodeAt(k);pages.push({jpg,w:c.width,h:c.height});c.width=c.height=0});
+    full.width=full.height=0;return monPdfFile(pages,prog?841.89:595.28,prog?595.28:841.89)}finally{fr.remove()}}
+{const _qb=qPdfBytes;qPdfBytes=async function(q,_pg){if(isMonQ(q)&&!_pg)return monPdfBytes(q);return _qb(q,_pg)}}
 </script>
 <script>
 /* ---------- v156: Email per le comunicazioni — vedi solo quelle che ti interessano, le altre in un menu a tendina con ricerca ---------- */
