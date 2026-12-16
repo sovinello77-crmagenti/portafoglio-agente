@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 16/12/2026 · 155'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 16/12/2026 · 156'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 16/12/2026 · 155</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 16/12/2026 · 156</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10871,6 +10871,27 @@ ACT.monMPsave=d=>{const q=Q(),i=+d.i,j=+d.j,l=q.lines[i];const o={list:$('#mpL')
   l.mp=l.mp||Array(12).fill(null);const to=$('#mpNext').checked?12:j+1;for(let k=j;k<to;k++)l.mp[k]=Math.abs(o.net-monN(l.net))<1e-9&&String(o.disc)===String(l.disc||'')?null:{...o};
   if(l.mp.every(x=>!x))delete l.mp;closeModal();save('quotes',q,true);render()};
 ACT.monMPdel=d=>{const q=Q(),l=q.lines[+d.i];if(l.mp){l.mp[+d.j]=null;if(l.mp.every(x=>!x))delete l.mp}closeModal();save('quotes',q,true);render()};
+</script>
+<script>
+/* ---------- v156: Email per le comunicazioni — vedi solo quelle che ti interessano, le altre in un menu a tendina con ricerca ---------- */
+const muHid=(r,a)=>!!((r&&r.mailHide)||{})[muKey(a)];
+muSection=function(kind,r){const L=partyMails(kind,r);if(!L.length)return '';
+  const vis=L.filter(m=>!muHid(r,m.addr)),hid=L.filter(m=>muHid(r,m.addr)),unm=vis.filter(m=>!muOf(r,m.addr).length).length;
+  const row=(m,h)=>{const u=muOf(r,m.addr);return `<div class="muRow" data-mus="${esc((m.addr+' '+(m.label||'')).toLowerCase())}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:8px;${u.length||h?'':'opacity:.75'}">
+    <div style="flex:1;min-width:200px"><b>${esc(m.addr)}</b> <span class="muted" style="font-size:12.5px">${esc(m.label||'')}</span></div>
+    ${MU.map(([k,ic,l])=>`<button class="btn sm${u.includes(k)?' pri':''}" data-act="muTog" data-kind="${kind}" data-id="${r.id}" data-a="${esc(m.addr)}" data-t="${k}" title="Usa per comunicazioni ${l.toLowerCase()}">${ic} ${l}</button>`).join('')}
+    <button class="btn sm" data-act="muHide" data-kind="${kind}" data-id="${r.id}" data-a="${esc(m.addr)}" data-h="${h?0:1}" title="${h?'Rimetti nella lista':'Toglila dalla lista: finisce nel menu «Altre email»'}">${h?'👁 Mostra':'🙈 Nascondi'}</button></div>`};
+  return `<section class="sec" id="muSec"><header><h3>📧 Email per le comunicazioni</h3><div class="acts">${unm&&vis.length>1?`<button class="btn sm" data-act="muKeep" data-kind="${kind}" data-id="${r.id}" title="Nasconde gli indirizzi senza Commerciale/Tecnica/Amministrativa">Tieni solo quelle segnate</button>`:''}</div></header>
+   <p class="muted" style="margin:0 0 8px;font-size:12.5px">Qui vedi solo le email che ti interessano: segna per cosa le usi, e con «🙈 Nascondi» togli le altre. Le nascoste restano nel menu qui sotto, dove le puoi cercare e rimettere in lista quando vuoi. Nell'invio di preventivi e ordini compaiono solo gli indirizzi segnati.</p>
+   <div style="display:flex;flex-direction:column;gap:6px">${vis.map(m=>row(m,false)).join('')||'<p class="muted" style="margin:0">Nessuna email in lista: rimettine una dal menu qui sotto.</p>'}</div>
+   ${hid.length?`<details class="muHidBox" style="margin-top:10px" ${ui.muOpen&&ui.muOpen[r.id]?'open':''} data-muid="${r.id}"><summary style="cursor:pointer;font-weight:600">Altre email nascoste (${hid.length})</summary>
+     <input data-musearch placeholder="🔎 Cerca tra le email nascoste (indirizzo o nome)…" style="width:100%;margin:8px 0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)">
+     <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto">${hid.map(m=>row(m,true)).join('')}</div><p class="muted muNone" style="display:none;margin:6px 0 0">Nessuna email trovata.</p></details>`:''}</section>`};
+ACT.muHide=async d=>{const col=d.kind==='co'?'companies':'clients',r=byId(col,d.id);if(!r)return;const h={...(r.mailHide||{})},k=muKey(d.a);if(d.h==='1')h[k]=true;else delete h[k];
+  if(d.h!=='1'){ui.muOpen=ui.muOpen||{};ui.muOpen[r.id]=true}await save(col,{...r,mailHide:h},true);render();toast(d.h==='1'?'Email nascosta: la trovi in «Altre email nascoste»':'Email rimessa nella lista')};
+ACT.muKeep=async d=>{const col=d.kind==='co'?'companies':'clients',r=byId(col,d.id);if(!r)return;const h={...(r.mailHide||{})};let n=0;partyMails(d.kind,r).forEach(m=>{if(!muOf(r,m.addr).length&&!h[muKey(m.addr)]){h[muKey(m.addr)]=true;n++}});await save(col,{...r,mailHide:h},true);render();toast(n+' email nascoste')};
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.musearch==null)return;const q=t.value.trim().toLowerCase(),box=t.closest('details');let n=0;box.querySelectorAll('.muRow').forEach(x=>{const ok=!q||x.dataset.mus.includes(q);x.style.display=ok?'':'none';if(ok)n++});const z=box.querySelector('.muNone');if(z)z.style.display=n?'none':''});
+document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('muHidBox')){ui.muOpen=ui.muOpen||{};ui.muOpen[t.dataset.muid]=t.open}},true);
 </script>
 <script>init();</script>
 
