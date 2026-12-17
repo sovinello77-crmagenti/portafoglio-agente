@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 17/12/2026 · 170'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 17/12/2026 · 172'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 170</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 172</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11101,6 +11101,61 @@ ACT.altCli=d=>{ui.altCq='';altCliModal(d.vid)};
   h=h.replace('<h3>Listini prezzi</h3>','<h3>Listini prezzi <span class="muted" style="font-weight:400">(prezzi netti o listini personalizzati)</span></h3>');
   h=h.replace(/<button class="btn sm" data-act="altEdit" data-id="([^"]+)" data-vid="([^"]+)">/g,(m,id,vid)=>{const g=altGet(vid),G=g&&((g.groups&&g.groups[0])||g.name),n=G?S.clients.filter(x=>cGrp(x).includes(G)).length:0;return `${g&&altIsTier(g)?'<span class="pill warn">a scaglioni</span> ':''}<button class="btn sm" data-act="altCli" data-vid="${vid}">👥 Clienti (${n})</button>`+m});
   return h}}
+</script>
+<script>
+/* ---------- v171: email dei contatti «non più presenti» nascoste anche nelle aziende ---------- */
+{const _co=coMails;coMails=function(co){return _co(co?ctActive(co):co)}}
+</script>
+<script>
+/* ---------- v172: Listini prezzi — scelta clienti nel modulo, «Vedi» modificabile come il PDF, aumenti per prodotto ---------- */
+/* 1) nel modulo del listino: lista clienti con ricerca */
+{const _af=altForm;altForm=function(coId,vid){_af(coId,vid);const gIn=$('#al_g');if(!gIn)return;const g=vid&&altGet(vid);
+  const G0=(g&&g.groups&&g.groups[0])||'';const inG=new Set(G0?S.clients.filter(c=>cGrp(c).includes(G0)).map(c=>c.id):[]);ALF_SEL=new Set(inG);ALF_ORIG=new Set(inG);
+  gIn.closest('label').insertAdjacentHTML('afterend',`<div class="fld full" style="grid-column:1/-1"><span>Clienti a cui assegnarlo <span class="muted" id="alfN">(${ALF_SEL.size} scelti)</span></span>
+    <input id="alfQ" placeholder="🔎 Cerca cliente, città, provincia…" style="margin:4px 0 6px"><div id="alfL" style="max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:8px;padding:6px"></div>
+    <span class="muted" style="font-size:12px">I clienti spuntati entrano nel gruppo scritto sopra (se è vuoto uso il nome del listino) e nei loro preventivi questo listino viene scelto da solo.</span></div>`);
+  const draw=()=>{const q=($('#alfQ').value||'').toLowerCase();const L=S.clients.filter(c=>c.status!=='Inattivo'||ALF_SEL.has(c.id)).map(c=>({c,lk:(c.links||[]).some(l=>l.companyId===coId),on:ALF_SEL.has(c.id)})).filter(x=>!q||(x.c.name+' '+(x.c.city||'')+' '+(x.c.prov||'')).toLowerCase().includes(q)).sort((a,b)=>(b.on-a.on)||(b.lk-a.lk)||a.c.name.localeCompare(b.c.name,'it')).slice(0,300);
+    $('#alfL').innerHTML=L.map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;${x.on?'background:var(--accent-soft)':''}"><input type="checkbox" data-alf="${x.c.id}" ${x.on?'checked':''}><span style="flex:1">${x.lk?'★ ':''}${esc(x.c.name)}</span><span class="muted" style="font-size:12px">${esc([x.c.city,x.c.prov].filter(Boolean).join(' · '))}</span></label>`).join('')||'<span class="muted">Nessun cliente</span>';
+    $('#alfN').textContent='('+ALF_SEL.size+' scelti)'};
+  draw();$('#alfQ').oninput=draw;$('#alfL').onchange=e=>{const t=e.target;if(t.dataset.alf){t.checked?ALF_SEL.add(t.dataset.alf):ALF_SEL.delete(t.dataset.alf);$('#alfN').textContent='('+ALF_SEL.size+' scelti)';t.closest('label').style.background=t.checked?'var(--accent-soft)':''}};
+  const ok=$('#al_ok'),prev=ok.onclick;ok.onclick=async()=>{const name=$('#al_n').value.trim();if(!name)return prev();if(ALF_SEL.size&&!gIn.value.trim())gIn.value=name;const G=gIn.value.split(/[,;]/).map(x=>x.trim()).filter(Boolean)[0]||'';
+    const sel=new Set(ALF_SEL),orig=new Set(ALF_ORIG);await prev();if(!G)return;let n=0;
+    for(const c of S.clients){const has=cGrp(c).includes(G),want=sel.has(c.id);if(want&&!has){await save('clients',{...c,group:[...cGrp(c),G].join('; ')},true);n++}else if(!want&&has&&orig.has(c.id)){await save('clients',{...c,group:cGrp(c).filter(x=>x!==G).join('; ')},true);n++}}
+    if(n){render();toast(n+' clienti aggiornati nel gruppo '+G)}}}}
+let ALF_SEL=new Set(),ALF_ORIG=new Set();
+/* 2) «Vedi» di un listino prezzi: tabella modificabile come il PDF, con aumenti */
+let ALE=null;
+const aleF=n=>n===''||n==null?'':Number(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:5});
+const aleN=v=>altNum(v);
+function aleNet(r){const L=aleN(r[10]);if(!(L>0))return;const k=(1-aleN(r[6])/100)*(1-aleN(r[7])/100)*(1-aleN(r[8])/100);r[2]=r5(L*k);r[9]=r2((1-k)*100)}
+function aleOpen(vid){const g=altGet(vid);if(!g)return;const items=[];g.parts.slice().sort((a,b)=>a.part-b.part).forEach(p=>(p.items||[]).forEach(r=>items.push([...r])));
+  ALE={vid,co:g.parts[0].companyId,meta:{name:g.name,ltype:g.ltype,groups:g.groups||[],note:g.note||''},items,tier:altIsTier(g),q:'',dirty:false};aleDraw()}
+function aleDraw(){const E=ALE,q=E.q.toLowerCase(),T=E.tier;const cell=(i,k,w,al)=>`<input data-ale="${i}" data-k="${k}" value="${esc(k===1||k===0||k===3?(E.items[i][k]??''):k===4||k===5?(E.items[i][k]??''):aleF(E.items[i][k]))}" style="width:${w}px;text-align:${al||'right'};padding:4px 5px;border:1px solid var(--line);border-radius:5px;background:var(--surface);font:inherit;font-size:12.5px">`;
+  const rows=E.items.map((r,i)=>({r,i})).filter(x=>!q||(x.r[0]+' '+x.r[1]).toLowerCase().includes(q));
+  $('#modal').innerHTML=`<div class="scrim" data-act="aleClose"></div><div class="sheet" style="width:min(1250px,calc(100% - 16px));max-height:94vh;display:flex;flex-direction:column"><header><h3>${esc(E.meta.name)} <span class="muted" style="font-weight:400;font-size:13px">${E.items.length} righe${E.meta.note?' · '+esc(E.meta.note):''}</span></h3><button class="x" data-act="aleClose" aria-label="Chiudi">×</button></header>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><input id="aleQ" value="${esc(E.q)}" placeholder="🔎 Cerca codice o descrizione" style="flex:1;min-width:200px;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface)">
+    <span>Aumento a tutte le righe ${q?'trovate':''}</span><input id="aleAll" placeholder="%" inputmode="decimal" style="width:60px;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--surface)"><button class="btn sm" data-act="aleAllGo">↑ Applica</button>
+    <button class="btn sm" data-act="aleAdd">+ Riga</button></div>
+   <p class="muted" style="margin:0 0 6px;font-size:12.5px">Puoi correggere tutto. ${T?'Il <b>prezzo netto</b> si ricalcola da prezzo lordo e sconti.':''} Per un aumento su un solo prodotto scrivi la % nella colonna «Aumento» e premi ↑: aumenta ${T?'il prezzo lordo (e quindi il netto)':'il prezzo'}.</p>
+   <div style="overflow:auto;flex:1"><table class="tbl" style="font-size:12.5px"><thead><tr><th>${T?'Fam. / codice':'Codice'}</th><th>Descrizione</th>${T?'<th class="num">da (pz)</th><th class="num">a (pz)</th><th class="num">Sc. base %</th><th class="num">Extra 1 %</th><th class="num">Extra 2 %</th><th class="num">Sc. totale</th><th class="num">Prezzo lordo</th>':''}<th class="num">Prezzo ${T||E.meta.ltype==='netto'?'netto':''}</th>${T?'':'<th>UM</th>'}<th class="num">Aumento</th><th></th></tr></thead><tbody>
+   ${rows.map(({r,i})=>`<tr><td>${cell(i,0,105,'left')}</td><td>${cell(i,1,185,'left')}</td>${T?`<td>${cell(i,4,46)}</td><td>${cell(i,5,56)}</td><td>${cell(i,6,46)}</td><td>${cell(i,7,46)}</td><td>${cell(i,8,46)}</td><td class="num" id="aleT_${i}">${r[9]!==''&&r[9]!=null?aleF(r[9])+'%':''}</td><td>${cell(i,10,70)}</td>`:''}<td>${cell(i,2,70)}</td>${T?'':`<td>${cell(i,3,45,'left')}</td>`}
+     <td style="white-space:nowrap"><input data-aleup="${i}" placeholder="%" inputmode="decimal" style="width:48px;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--surface)"><button class="btn sm" data-act="aleUp" data-i="${i}" title="Aumenta il prezzo di questa riga">↑</button></td><td><button class="x" data-act="aleDel" data-i="${i}" aria-label="Togli riga">×</button></td></tr>`).join('')}</tbody></table></div>
+   <footer><span class="muted" style="margin-right:auto" id="aleDirty">${E.dirty?'⚠ Modifiche non salvate':''}</span><button class="btn" data-act="aleClose">Chiudi</button><button class="btn pri" data-act="aleSave">Salva il listino</button></footer></div>`;
+  const s=$('#aleQ');s.oninput=()=>{E.q=s.value;const p=s.selectionStart;aleDraw();const n=$('#aleQ');n.focus();n.setSelectionRange(p,p)}}
+const aleMark=()=>{ALE.dirty=true;const d=$('#aleDirty');if(d)d.textContent='⚠ Modifiche non salvate'};
+const aleUpRow=(r,p)=>{const f=1+p/100;if(ALE.tier&&aleN(r[10])>0){r[10]=r5(aleN(r[10])*f);aleNet(r)}else r[2]=r5(aleN(r[2])*f)};
+document.addEventListener('change',e=>{const t=e.target;if(!ALE||!t.dataset||t.dataset.ale==null)return;const r=ALE.items[+t.dataset.ale],k=+t.dataset.k;if(!r)return;
+  if(k<=1||k===3)r[k]=t.value.trim();else if(k===4||k===5)r[k]=+String(t.value).replace(/\./g,'')||'';else r[k]=t.value.trim()===''?'':aleN(t.value);
+  if(ALE.tier&&[6,7,8,10].includes(k))aleNet(r);if(ALE.tier&&k===2&&aleN(r[10])>0)r[9]=r2((1-aleN(r[2])/aleN(r[10]))*100);aleMark();
+  const n=document.querySelector(`[data-ale="${t.dataset.ale}"][data-k="2"]`);if(n&&n!==t)n.value=aleF(r[2]);const tt=$('#aleT_'+t.dataset.ale);if(tt)tt.textContent=r[9]!==''&&r[9]!=null?aleF(r[9])+'%':''});
+Object.assign(ACT,{
+  aleUp:d=>{const p=aleN(($(`[data-aleup="${d.i}"]`)||{}).value);if(!p)return toast('Scrivi la % di aumento');aleUpRow(ALE.items[+d.i],p);aleMark();aleDraw();toast('Riga aumentata del '+p+'%')},
+  aleAllGo:()=>{const p=aleN($('#aleAll').value);if(!p)return toast('Scrivi la % di aumento');const q=ALE.q.toLowerCase();let n=0;ALE.items.forEach(r=>{if(!q||(r[0]+' '+r[1]).toLowerCase().includes(q)){aleUpRow(r,p);n++}});aleMark();aleDraw();toast(n+' righe aumentate del '+p+'%')},
+  aleAdd:()=>{ALE.items.push(ALE.tier?['','',0,'pz',1,'','','','','','']:['','',0,'']);ALE.q='';aleMark();aleDraw();setTimeout(()=>{const a=document.querySelectorAll('[data-k="0"]');a.length&&a[a.length-1].focus()},30)},
+  aleDel:d=>{ALE.items.splice(+d.i,1);aleMark();aleDraw()},
+  aleSave:async()=>{const it=ALE.items.filter(r=>String(r[0]).trim()&&(aleN(r[2])>0||aleN(r[10])>0));await altSave(ALE.co,ALE.meta,it,ALE.vid);ALE=null;closeModal();render();toast('Listino salvato: '+it.length+' righe')},
+  aleClose:()=>{if(ALE&&ALE.dirty)return confirmBox('Chiudere senza salvare le modifiche?',()=>{ALE=null;closeModal()});ALE=null;closeModal()}});
+{const _vo=ACT.verOpen;ACT.verOpen=d=>{if(altGet(d.vid))return aleOpen(d.vid);return _vo(d)}}
 </script>
 <script>init();</script>
 
