@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 17/12/2026 · 175'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 17/12/2026 · 177'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 175</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 177</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -8213,7 +8213,7 @@ function catImportPreview(j,m){const co=byId('companies',j.company.id)||S.compan
    ===================================================================== */
 const dkN=n=>mzN(String(n||'').toLowerCase().replace(/\b(s\.?\s?r\.?\s?l\.?\s?s?|s\.?\s?n\.?\s?c\.?|s\.?\s?a\.?\s?s\.?|s\.?\s?p\.?\s?a\.?|di|e|&|c\.)(?=\W|$)/g,' '));
 function dupGroups(){const M=new Map();S.clients.forEach(c=>{const k=dkN(c.name);if(!k)return;if(!M.has(k))M.set(k,[]);M.get(k).push(c)});return [...M.values()].filter(g=>g.length>1)}
-const dupOf=c=>S.clients.filter(x=>x.id!==c.id&&dkN(x.name)===dkN(c.name));
+const dupOf=c=>S.clients.filter(x=>x.id!==c.id&&dkN(x.name)===dkN(c.name)&&!(typeof ndPair==='function'&&ndPair(c,x)));
 const DUP_F=()=>CLIENT_F.filter(f=>f.k!=='notes');
 const dHas=v=>v!=null&&String(v).trim()!=='';
 function dScore(c){return DUP_F().filter(f=>dHas(c[f.k])).length*3+(c.links||[]).length*4+(c.contacts||[]).length+(c.sites||[]).length+(dHas(c.vat)?6:0)+(c.logoId?1:0)+S.quotes.filter(q=>q.clientId===c.id).length}
@@ -11370,6 +11370,47 @@ function a175Modal(){const q=Q();if(!q)return;const g=a175Alt(q),co=byId('compan
 ACT.qplOpen=()=>qplModal();
 {const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);const g=q&&q.companyId&&a175Alt(q);if(!g)return h;
   return h.replace(/<button class="btn sm[^"]*" data-act="qplOpen"[^>]*>[^<]*<\/button>/,m=>/disabled/.test(m)?`<button class="btn sm" data-act="qplOpen" title="${esc(g.name)}">📋 Dal listino personalizzato (${esc(g.name)})</button>`:m)}}
+</script>
+<script>
+/* ---------- v176: «Non è un doppione» (es. I.M.A.F. e IMAF in città diverse) ---------- */
+function ndPair(a,b){return !!(a&&b&&((a.notDup||[]).includes(b.id)||(b.notDup||[]).includes(a.id)))}
+dupGroups=function(){const M=new Map();S.clients.forEach(c=>{const k=dkN(c.name);if(!k)return;if(!M.has(k))M.set(k,[]);M.get(k).push(c)});
+  return [...M.values()].map(g=>g.filter(c=>g.some(x=>x!==c&&!ndPair(c,x)))).filter(g=>g.length>1)};
+async function ndMark(ids,on){const C=ids.map(i=>byId('clients',i)).filter(Boolean);
+  for(const c of C){const s=new Set(c.notDup||[]);C.forEach(x=>{if(x!==c){on?s.add(x.id):s.delete(x.id)}});c.notDup=[...s];await save('clients',c,true)}}
+const ndCard=g=>{const pr=[];g.forEach((a,i)=>g.slice(i+1).forEach(b=>{if(!ndPair(a,b))pr.push([a,b])}));const [a,b]=pr[0]||[g[0],g[1]];
+  return `<div class="card" style="display:flex;flex-direction:row;justify-content:flex-start;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin-bottom:6px;text-align:left"><div style="flex:1;min-width:240px">${g.map(c=>`<div><b>${esc(c.name)}</b> <span class="muted">${esc([c.city,c.vat?'P.IVA '+c.vat:'senza P.IVA',(c.links||[]).length+' aziende'].join(' · '))}</span></div>`).join('')}</div><button class="btn sm pri" data-act="dupOpen" data-id="${a.id}" data-o="${b.id}">Unisci…</button><button class="btn sm" data-act="ndSet" data-ids="${g.map(c=>c.id).join(',')}" data-back="1" title="Sono clienti diversi: non me li segnalare più">✋ Non sono doppioni</button></div>`};
+Object.assign(ACT,{
+  dupList:()=>{const G=dupGroups(),nd=S.clients.filter(c=>(c.notDup||[]).length);const np=new Set();nd.forEach(c=>c.notDup.forEach(x=>{if(byId('clients',x))np.add([c.id,x].sort().join('|'))}));
+    $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(760px,calc(100% - 16px));max-height:92vh;overflow:auto"><header><h3>👥 Clienti con lo stesso nome (${G.length})</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+    ${G.length?G.map(ndCard).join(''):'<p class="muted">Nessun doppione.</p>'}
+    ${np.size?`<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Segnati come «non doppioni» (${np.size})</summary>${[...np].map(k=>{const [x,y]=k.split('|').map(i=>byId('clients',i));return `<div style="display:flex;gap:8px;align-items:center;margin-top:6px;padding:6px 10px;border:1px solid var(--line,#ddd);border-radius:8px;text-align:left"><span style="flex:1"><b>${esc(x.name)}</b> <span class="muted">${esc(x.city||'')}</span> · <b>${esc(y.name)}</b> <span class="muted">${esc(y.city||'')}</span></span><button class="btn sm ghost" data-act="ndSet" data-ids="${x.id},${y.id}" data-off="1" data-back="1">Ripristina segnalazione</button></div>`}).join('')}</details>`:''}</div>`},
+  ndSet:async d=>{const ids=String(d.ids||'').split(',').filter(Boolean);if(ids.length<2)return;await ndMark(ids,!d.off);
+    toast(d.off?'Segnalazione ripristinata':'Ok: non te li segnalo più come doppioni');if(d.back)ACT.dupList();else{closeModal&&$('#modal').innerHTML&&closeModal();render()}}
+});
+/* nella finestra «Unisci» e nella scheda cliente */
+{const _dm=dupModal;dupModal=function(...a){const r=_dm.apply(this,a);const f=document.querySelector('#modal footer');if(f&&DM.m&&DM.b&&!f.querySelector('[data-act="ndSet"]'))f.insertAdjacentHTML('afterbegin',`<button class="btn" data-act="ndSet" data-ids="${DM.m},${DM.b}" title="Sono clienti diversi (es. città diverse): non me li segnalare più">✋ Non sono doppioni</button>`);return r}}
+ACT.dupOpen=d=>dupModal(d.id,d.o);
+{const _r=render;render=function(...a){const r=_r.apply(this,a);try{if(ui.view==='clienti'&&!ui.qid&&ui.sel){const b=document.querySelector('#app .dhead .acts [data-act="dupOpen"]'),c=byId('clients',ui.sel);
+  if(b&&c){const D=dupOf(c);if(!D.length)b.remove();else{b.dataset.o=D[0].id;b.innerHTML='👥 Unisci con l\'altra scheda ('+D.length+')';if(!b.parentNode.querySelector('[data-act="ndSet"]'))b.insertAdjacentHTML('afterend',`<button class="btn" data-act="ndSet" data-ids="${[c.id,...D.map(x=>x.id)].join(',')}" title="${esc(D.map(x=>x.name+(x.city?' ('+x.city+')':'')).join(', '))}: sono clienti diversi">✋ Non è un doppione</button>`)}}
+  const t=document.querySelector('#topAct [data-act="dupList"]');if(t){const n=dupGroups().length;if(!n)t.remove();else t.innerHTML='👥 Doppioni ('+n+')'}}}catch(e){}return r}}
+</script>
+<script>
+/* ---------- v177: netto finale arrotondato a 2 decimali su preventivi e ordini (non Monticelli, che ha prezzi al pezzo con 4 decimali) ---------- */
+const R177={typing:false};
+const r177On=q=>q&&!q.mon;
+function r177Round(q){if(!r177On(q))return false;let ch=false;(q.lines||[]).forEach(l=>{if(l.net===''||l.net==null)return;const v=r2(num(l.net));if(v!==l.net){l.net=v;ch=true}});return ch}
+{const _s=save;save=function(col,doc,...a){if(col==='quotes'&&doc&&!R177.typing)r177Round(doc);return _s.call(this,col,doc,...a)}}
+{const _li=lineInput;lineInput=function(q,t,i){R177.typing=t.dataset.f==='net';try{_li(q,t,i);if(r177On(q)&&t.dataset.f!=='net'){const l=q.lines[i];if(l&&l.net!==''&&l.net!=null){l.net=r2(num(l.net));const e=$('#net_'+i);if(e&&e!==document.activeElement)e.value=l.net}patchQuote(q)}}finally{R177.typing=false}}}
+{const _p=patchQuote;patchQuote=function(q){if(!R177.typing)r177Round(q);return _p(q)}}
+{const _rc=recalc;recalc=function(q){const r=_rc(q);r177Round(q);return r}}
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.f!=='net'||t.dataset.in!=='line'||!ui.qid)return;const q=Q();if(!r177On(q))return;const l=q.lines[+t.dataset.i];if(!l)return;
+  l.net=r2(num(t.value));t.value=l.net;patchQuote(q);save('quotes',q,true)});
+/* preventivi e ordini già salvati: arrotondo quando li apri */
+{const _qe=quoteEditor;quoteEditor=function(q){if(r177Round(q))setTimeout(()=>save('quotes',q,true),0);return _qe(q)}}
+{const _qp=quotePreview;quotePreview=function(q){if(r177Round(q))setTimeout(()=>save('quotes',q,true),0);return _qp(q)}}
+/* campo netto: 2 decimali */
+{const _lr=lineRow;lineRow=function(q,l,i){const h=_lr(q,l,i);return r177On(q)?h.replace(/(id="net_\d+"[^>]*?)step="any"/,'$1step="0.01"'):h}}
 </script>
 <script>init();</script>
 
