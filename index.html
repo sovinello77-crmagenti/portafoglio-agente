@@ -4812,7 +4812,7 @@ function mqRecalc(q){MQCUR=q.tpl;MQQ=q;const T=MQTc();if(T.sliding)mqSyncM2(q);(
   if(!r.m1)r.p1=r5(a.p1*mqDisc(q));if(!r.m2)r.p2=r.m1&&r.model!=='predisp'?r5(num(r.p1)+dR*mqDisc(q)):r.m1?num(r.p1):r5(a.p2*mqDisc(q))})}
 const mqCodeV=(r,v)=>v===2&&r.code2&&!r.codeM?r.code2:(r.code||'');
 const mqPrice=(q,r,v)=>num(v===2?r.p2:r.p1);
-const mqSub=(q,v)=>r2((q.rows||[]).reduce((s,r)=>s+num(r.qty)*mqPrice(q,r,v),0));
+const mqSub=(q,v)=>r2((q.rows||[]).reduce((s,r)=>s+num(r.qty)*mqPrice(q,r,v)*mqRSc(q,r),0));
 /* trasporto: solo indicativo, NON entra nel totale */
 const mqTraspTxt=q=>q.shipAmt==null||q.shipAmt===''?(q.trasp||''):'Trasporto indicativo €. '+String(q.shipAmt).replace('.',',')+' '+(q.shipUnit==null?'a motore':q.shipUnit)+' + Iva';
 /* leva telescopica: automatica per tipologia C con luce sotto 800 mm, si può attivare o togliere su ogni riga */
@@ -4853,24 +4853,24 @@ function mqHeadVals(q){const c=mqClient(q)||{};return {az:c.name||q.clientName||
 function mqRowHtml(q,r,i,n){
   const inp=(f,w,t)=>`<input data-mqf="${f}" data-i="${i}" value="${esc(r[f]==null?'':r[f])}" ${t==='n'?'inputmode="decimal"':''} style="width:${w}px">`;
   const vs=mqVersions(q),pr=v=>`<input class="p" data-mqf="${v===2?'p2':'p1'}" data-i="${i}" value="${fix5(v===2?r.p2:r.p1)}" inputmode="decimal" title="${(v===2?r.m2:r.m1)?'Prezzo modificato a mano':'Prezzo automatico dal listino'}" style="width:86px;${(v===2?r.m2:r.m1)?'background:var(--warn-soft)':''}">`;
-  const tots=vs.map(v=>`<td class="num" id="mqT${v}_${i}"><b>${eur(num(r.qty)*mqPrice(q,r,v))}</b></td>`).join('');
+  const tots=vs.map(v=>`<td class="num" id="mqT${v}_${i}"><b>${eur(num(r.qty)*mqPrice(q,r,v)*mqRSc(q,r))}</b></td>`).join('');
   const prs=vs.map(v=>`<td class="num">${pr(v)}</td>`).join('');
   const del=`<td><button class="x" data-act="mqDelRow" data-i="${i}" aria-label="Elimina riga">×</button></td>`;
-  if(r.t==='d')return `<tr><td class="num muted">·</td><td colspan="${MQTc().cols.length+3+(MQTc().lt?1:0)+(MQTc().sliding?2:0)}"><input data-mqf="desc" data-i="${i}" value="${esc(r.desc||'')}" placeholder="Descrizione (es. Leva per ante legate per kit a vista – versione corta, ante da 40 a 60 cm)" style="width:100%"></td><td>${inp('code',96)}</td><td>${inp('qty',50,'n')}</td>${prs}${tots}${del}</tr>`;
+  if(r.t==='d')return `<tr><td class="num muted">·</td><td colspan="${MQTc().cols.length+3+(MQTc().lt?1:0)+(MQTc().sliding?2:0)}"><input data-mqf="desc" data-i="${i}" value="${esc(r.desc||'')}" placeholder="Descrizione (es. Leva per ante legate per kit a vista – versione corta, ante da 40 a 60 cm)" style="width:100%"></td><td>${inp('code',96)}</td><td>${inp('qty',50,'n')}</td>${prs}${mqScCell(q,r,i)}${tots}${del}</tr>`;
   const w=mqWarn(r);
   const T=MQTc(),hint=mqHint(q,r,i);
   return `<tr><td class="num"><b>${n}</b></td><td><div style="display:flex;gap:3px;align-items:center"><select data-mqf="tip" data-i="${i}" style="width:66px">${['',...Object.keys(T.tips)].map(t=>`<option value="${t}" ${r.tip===t?'selected':''}>${t?esc(T.tips[t]):'—'}</option>`).join('')}</select><button type="button" class="x" data-mqtip="1" title="Vedi le tipologie" style="width:22px;height:22px;font-size:13px">?</button></div></td>
   ${T.cols.map(c=>`<td>${inp(c[0],c[3],'n')}</td>`).join('')}
   <td><select data-mqf="model" data-i="${i}" style="width:112px">${Object.entries(T.models||MODELS).map(([k,l])=>`<option value="${k}" ${r.model===k?'selected':''}>${l}</option>`).join('')}</select></td>
-  ${T.sliding?`<td><select data-mqf="box" data-i="${i}" style="width:108px" title="Scatola dell'elettronica"><option value="inc" ${mqBox(r,q)!=='ip'?'selected':''}>Ad incasso</option><option value="ip" ${mqBox(r,q)==='ip'?'selected':''}>Esterna (IP)</option></select></td><td style="text-align:center"><input type="checkbox" data-mqm2="${i}" ${r.mt2?'checked':''} title="Due motori (aggiunge il kit secondo motore)" style="width:18px;height:18px"></td>`:''}${T.lt?`<td style="text-align:center"><input type="checkbox" data-mqlt="${i}" ${mqLT(r)?'checked':''} ${r.model==='predisp'?'disabled':''} title="${r.lt==null?'Automatico (doppia anta sotto 800 mm)':'Scelto a mano'}" style="width:18px;height:18px;${r.lt!=null?'outline:2px solid var(--warn)':''}"></td>`:''}<td><input data-mqf="code" data-i="${i}" id="mqC_${i}" value="${esc(r.code||'')}" style="width:96px;${r.codeM?'background:var(--warn-soft)':''}" title="${r.codeM?'Codice scritto a mano':'Codice automatico'+(r.code2?' – versione radio: '+r.code2:'')}"></td><td>${inp('qty',50,'n')}</td>${prs}${tots}${del}</tr>
-  <tr class="mqw" id="mqW_${i}"><td></td><td colspan="${T.cols.length+5+(T.lt?1:0)+(T.sliding?2:0)+vs.length*2}" style="padding-top:0;border-top:0">${w.length?`<span style="color:var(--bad);font-size:12px">⚠ ${esc(w.join(' · '))}</span>`:''}${hint}</td></tr>`;
+  ${T.sliding?`<td><select data-mqf="box" data-i="${i}" style="width:108px" title="Scatola dell'elettronica"><option value="inc" ${mqBox(r,q)!=='ip'?'selected':''}>Ad incasso</option><option value="ip" ${mqBox(r,q)==='ip'?'selected':''}>Esterna (IP)</option></select></td><td style="text-align:center"><input type="checkbox" data-mqm2="${i}" ${r.mt2?'checked':''} title="Due motori (aggiunge il kit secondo motore)" style="width:18px;height:18px"></td>`:''}${T.lt?`<td style="text-align:center"><input type="checkbox" data-mqlt="${i}" ${mqLT(r)?'checked':''} ${r.model==='predisp'?'disabled':''} title="${r.lt==null?'Automatico (doppia anta sotto 800 mm)':'Scelto a mano'}" style="width:18px;height:18px;${r.lt!=null?'outline:2px solid var(--warn)':''}"></td>`:''}<td><input data-mqf="code" data-i="${i}" id="mqC_${i}" value="${esc(r.code||'')}" style="width:96px;${r.codeM?'background:var(--warn-soft)':''}" title="${r.codeM?'Codice scritto a mano':'Codice automatico'+(r.code2?' – versione radio: '+r.code2:'')}"></td><td>${inp('qty',50,'n')}</td>${prs}${mqScCell(q,r,i)}${tots}${del}</tr>
+  <tr class="mqw" id="mqW_${i}"><td></td><td colspan="${T.cols.length+5+(T.lt?1:0)+(T.sliding?2:0)+vs.length*2+(q.priceMode!=='netto'?1:0)}" style="padding-top:0;border-top:0">${w.length?`<span style="color:var(--bad);font-size:12px">⚠ ${esc(w.join(' · '))}</span>`:''}${hint}</td></tr>`;
 }
 function mqEditor(q){MQCUR=q.tpl;
   const cl=mqClient(q),co=byId('companies',q.companyId),vs=mqVersions(q),hv=mqHeadVals(q),T=MQT[q.tpl];
   const ord=q.kind==='ordine';let n=0;
   const rows=(q.rows||[]).map((r,i)=>mqRowHtml(q,r,i,r.t==='m'?++n:0)).join('');
   const L=cl&&co&&(cl.links||[]).find(l=>l.companyId===co.id);
-  const vh=vs.map(v=>`<th class="num">Prezzo ${vs.length>1?(v===2?'radio':'senza radio'):'unit.'}</th>`).join('')+vs.map(v=>`<th class="num">Totale ${vs.length>1?(v===2?'radio':'senza radio'):''}</th>`).join('');
+  const vh=vs.map(v=>`<th class="num">Prezzo ${vs.length>1?(v===2?'radio':'senza radio'):'unit.'}</th>`).join('')+(q.priceMode!=='netto'?'<th class="num">Sconto %</th>':'')+vs.map(v=>`<th class="num">Totale ${vs.length>1?(v===2?'radio':'senza radio'):''}</th>`).join('');
   const contacts=cl?(cl.contacts||[]).filter(c=>!c.gone).map(c=>c.name).filter(Boolean):[];
   const f=(k,l,v,extra)=>`<label class="fld"><span>${l}</span><input data-mqh="${k}" value="${esc(v||'')}" ${extra||''}></label>`;
   return `<div class="detail"><button class="back" style="display:block" data-act="mqClose">← ${ord?'Tutti gli ordini':'Tutti i preventivi'}</button>
@@ -4885,7 +4885,7 @@ function mqEditor(q){MQCUR=q.tpl;
    </div>${T.opts.length?`<div class="grid" style="grid-template-columns:repeat(${T.opts.length},minmax(0,1fr))">${T.opts.map(([k,l,o])=>`<label class="fld"><span>${l}</span><select data-mqopt="${k}">${o.map(x=>`<option ${((q.opts||{})[k]||o[0])===x?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}</div>`:''}</section>
   <section class="sec"><header><h3>Righe</h3><div class="acts">
     <label class="muted" style="display:flex;gap:6px;align-items:center">Prezzi <select data-mqs="priceMode"><option value="listino" ${q.priceMode!=='netto'?'selected':''}>di listino</option><option value="netto" ${q.priceMode==='netto'?'selected':''}>netti cliente</option></select></label>${q.priceMode==='netto'?`<label class="muted" style="display:flex;gap:6px;align-items:center">sconto <input data-mqs="disc" value="${esc(q.disc||'')}" placeholder="es. 40+10" style="width:80px"></label>`:''}
-    <button class="btn sm pri" data-act="mqAddRow">+ Riga misure</button><button class="btn sm" data-act="mqAddDesc">+ Riga descrittiva</button><button class="btn sm" data-act="mqAcc">+ Accessorio (con foto)</button>
+    ${q.priceMode!=='netto'?`<button class="btn sm" data-act="mqScAll" title="Scrive lo sconto in tutte le righe">Sconto ${L&&L.discount?esc(L.discount)+' ':''}su tutte le righe</button>`:''}<button class="btn sm pri" data-act="mqAddRow">+ Riga misure</button><button class="btn sm" data-act="mqAddDesc">+ Riga descrittiva</button><button class="btn sm" data-act="mqAcc">+ Accessorio (con foto)</button>
     <span style="display:inline-flex;gap:4px"><input id="mqCode" placeholder="Aggiungi per codice" style="width:150px"><button class="btn sm" data-act="mqAddCode">Aggiungi</button></span></div></header>
    <p class="muted" style="margin:0">${T.manual?'<b>Per questo modello il listino non è ancora caricato: scrivi codice e prezzo a mano</b> (o usa «Aggiungi per codice»). ':''}Scrivi tipologia e misure: modello, codice e prezzo si compilano da soli. Prezzo e codice si possono sempre correggere a mano (diventano gialli). Misure in mm; peso totale delle ante in kg.</p>
    <div class="tw"><table class="mqt" style="min-width:1100px"><thead><tr><th>#</th><th title="${esc(Object.values(T.tips).join(' · '))}">Tip.</th>${T.cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>${T.sliding?'Kit':'Modello'}</th>${T.sliding?'<th>Scatola</th><th title="Due motori">2 mot.</th>':''}${T.lt?'<th title="Sovrapprezzo leva telescopica">Leva tel.</th>':''}<th>Codice</th><th>Q.tà</th>${vh}<th></th></tr></thead><tbody id="mqRows">${rows}</tbody></table></div>
@@ -4962,7 +4962,7 @@ document.addEventListener('change',e=>{if(MQ_LTCH&&e.target&&e.target.dataset&&e
 function mqPatch(q){MQCUR=q.tpl;
   mqRecalc(q);let n=0;
   (q.rows||[]).forEach((r,i)=>{
-    mqVersions(q).forEach(v=>{const t=$('#mqT'+v+'_'+i);if(t)t.innerHTML='<b>'+eur(num(r.qty)*mqPrice(q,r,v))+'</b>';const p=document.querySelector(`[data-mqf="${v===2?'p2':'p1'}"][data-i="${i}"]`);if(p&&document.activeElement!==p)p.value=fix5(v===2?r.p2:r.p1)});
+    mqVersions(q).forEach(v=>{const t=$('#mqT'+v+'_'+i);if(t)t.innerHTML='<b>'+eur(num(r.qty)*mqPrice(q,r,v)*mqRSc(q,r))+'</b>';const p=document.querySelector(`[data-mqf="${v===2?'p2':'p1'}"][data-i="${i}"]`);if(p&&document.activeElement!==p)p.value=fix5(v===2?r.p2:r.p1)});
     const c=$('#mqC_'+i);if(c&&document.activeElement!==c)c.value=r.code||'';
     const lt=document.querySelector('[data-mqlt="'+i+'"]');if(lt){lt.checked=mqLT(r);lt.title=r.lt==null?'Automatico (2 ante C sotto 800 mm)':'Scelto a mano'}
     const w=$('#mqW_'+i);if(w){const L=mqWarn(r);w.lastElementChild.innerHTML=(L.length?`<span style="color:var(--bad);font-size:12px">⚠ ${esc(L.join(' · '))}</span>`:'')+mqHint(q,r,i)}
@@ -5130,17 +5130,17 @@ const mqOptTxt=q=>{const T=MQT[q.tpl];return T.opts.filter(o=>!o[3]).map(([k,l,o
 function mqPageHtml(q,v,A){
   MQCUR=q.tpl;const hv=mqHeadVals(q),T=MQT[q.tpl],nc=T.cols.length;let n=0;
   const cell=x=>esc(x==null?'':String(x));
-  const rows=(q.rows||[]).map(r=>{const p=mqPrice(q,r,v),tot=num(r.qty)*p;
-    if(r.t==='d')return `<tr><td></td><td colspan="${nc+2}" class="l">${cell(r.desc)}</td><td>${cell(r.code)}</td><td>${cell(r.qty)}</td><td class="r">${p?eurp(p):''}</td><td class="r">${tot?eur(tot):''}</td></tr>`;
-    n++;return `<tr><td>${n}</td><td>${cell(r.tip)}</td>${T.cols.map(c=>`<td>${cell(r[c[0]])}</td>`).join('')}<td>${cell(mqModelTxt(r))}</td><td>${cell(mqCodeV(r,v))}</td><td>${cell(r.qty)}</td><td class="r">${p?eurp(p):''}</td><td class="r">${tot?eur(tot):''}</td></tr>`}).join('');
-  const empty=Math.max(0,4-(q.rows||[]).length);const pad=Array.from({length:empty},()=>'<tr>'+'<td>&nbsp;</td>'.repeat(nc+7)+'</tr>').join('');
+  const SCC=mqHasSc(q);const rows=(q.rows||[]).map(r=>{const p=mqPrice(q,r,v),tot=num(r.qty)*p*mqRSc(q,r);
+    if(r.t==='d')return `<tr><td></td><td colspan="${nc+2}" class="l">${cell(r.desc)}</td><td>${cell(r.code)}</td><td>${cell(r.qty)}</td><td class="r">${p?eurp(p):''}</td>${SCC?`<td class="r"><b>${esc(mqRScTxt(q,r))}</b></td>`:''}<td class="r">${tot?eur(tot):''}</td></tr>`;
+    n++;return `<tr><td>${n}</td><td>${cell(r.tip)}</td>${T.cols.map(c=>`<td>${cell(r[c[0]])}</td>`).join('')}<td>${cell(mqModelTxt(r))}</td><td>${cell(mqCodeV(r,v))}</td><td>${cell(r.qty)}</td><td class="r">${p?eurp(p):''}</td>${SCC?`<td class="r"><b>${esc(mqRScTxt(q,r))}</b></td>`:''}<td class="r">${tot?eur(tot):''}</td></tr>`}).join('');
+  const empty=Math.max(0,4-(q.rows||[]).length);const pad=Array.from({length:empty},()=>'<tr>'+'<td>&nbsp;</td>'.repeat(nc+7+(SCC?1:0))+'</tr>').join('');
   const inf=(l,x)=>`<td class="lb">${l}</td><td class="vl">${cell(x)}</td>`;
   return `<div class="pg"><div class="hd"><div class="lgs"><img class="lg" src="${A.logo.url}">${A.me?`<img class="lg me" src="${A.me.url}">`:''}</div><div class="ti">${cell(T.title)}${q.kind==='ordine'?' · ORDINE':''}</div>${A.client?`<img class="lg r" src="${A.client.url}">`:'<span></span>'}</div>
   <table class="inf"><tr>${inf('Azienda',hv.az)}${inf('Telefono',hv.phone)}${inf('Data',hv.date)}</tr><tr>${inf('Indirizzo',hv.addr)}${inf('e-mail',hv.email)}${inf('Richiesta',hv.rich)}</tr><tr>${inf('P.Iva',hv.vat)}${inf('Persona di contatto',hv.contact)}${inf('Rif. Cantiere',hv.cant)}</tr></table>
-  <table class="rq"><thead><tr><th rowspan="2"></th><th rowspan="2">tipologia di apertura (${Object.keys(T.tips).join('-')})</th><th colspan="${nc}">dimensioni (mm)</th><th colspan="3">prodotto</th><th rowspan="2">Prezzo Unitario</th><th rowspan="2">TOTALE</th></tr>
+  <table class="rq"><thead><tr><th rowspan="2"></th><th rowspan="2">tipologia di apertura (${Object.keys(T.tips).join('-')})</th><th colspan="${nc}">dimensioni (mm)</th><th colspan="3">prodotto</th><th rowspan="2">Prezzo Unitario</th>${SCC?'<th rowspan="2">Sconto %</th>':''}<th rowspan="2">TOTALE</th></tr>
   <tr>${T.cols.map(c=>`<th>${esc(c[2])}</th>`).join('')}<th>modello</th><th>codice</th><th>quantità</th></tr></thead><tbody>${rows}${pad}</tbody></table>
   ${T.opts.length?`<div class="op">${esc(mqOptTxt(q))}</div>`:''}
-  <div class="bt"><div class="col">${T.noColori?'':`<img src="${A.colori.url}">`}<div class="vr">${cell(q.hideVer?'':mqVLabel(v))}</div></div><div class="sum"><div>${cell(mqTraspTxt(q))}</div><div class="tt"><span>TOTALE:</span><span>${eur(mqTot(q,v))}</span></div><div class="pl">${q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA'}${esc(typeof mqDiscDoc==='function'?mqDiscDoc(q):'')}</div></div></div>
+  <div class="bt"><div class="col">${T.noColori?'':`<img src="${A.colori.url}">`}<div class="vr">${cell(q.hideVer?'':mqVLabel(v))}</div></div><div class="sum"><div>${cell(mqTraspTxt(q))}</div><div class="tt"><span>TOTALE:</span><span>${eur(mqTot(q,v))}</span></div><div class="pl">${q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA'}${esc(typeof mqDiscDoc==='function'?mqDiscDoc(q):'')}${SCC?' · TOTALE AL NETTO DEGLI SCONTI':''}</div></div></div>
   <div class="no">${mqNotesHtml(q)}</div></div>`;
 }
 const MQ_CSS=`.pg{width:1123px;min-height:794px;box-sizing:border-box;padding:26px 30px;background:#fff;color:#111;font:11px Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:7px}
@@ -5227,7 +5227,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
   const pic=(r,c,img,w,h,type)=>imgs.push({r,c,img,w,h,type});
   const pagePic=async(name)=>{const u=await mqPicBytes(q,name),[w,h]=await mqImgDims(URL.createObjectURL(new Blob([u],{type:'image/jpeg'})));
     const land=w>h,W=land?900:Math.round(620*w/h),H=Math.round(W*h/w);pic(R,land?0:4,{u8:u},W,H,'jpeg');const nr=Math.ceil(H/20)+1;for(let i=0;i<nr;i++)heights[R+i]=15;R+=nr;breaks.push(R);};
-  const nc=T.cols.length,NC=nc+7,cM=nc+2,cC=nc+3,cQ=nc+4,cP=nc+5,cT=nc+6;
+  const SCC=mqHasSc(q),nc=T.cols.length,NC=nc+7+(SCC?1:0),cM=nc+2,cC=nc+3,cQ=nc+4,cP=nc+5,cS=nc+6,cT=nc+6+(SCC?1:0);
   const quotePage=v=>{
     const r0=R;heights[R]=42;put(R,0,T.title+(q.kind==='ordine'?' · ORDINE':''),1);mg(R,0,R,nc+1);
     {let h=52,w=Math.round(h*A.logo.w/A.logo.h);if(w>230){w=230;h=Math.round(w*A.logo.h/A.logo.w)}pic(R,cM,A.logo,w,h,'png')}
@@ -5237,19 +5237,19 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
     const info=[['Azienda',hv.az,'Telefono',hv.phone,'Data',hv.date],['Indirizzo',hv.addr,'e-mail',hv.email,'Richiesta',hv.rich],['P.Iva',hv.vat,'Persona di contatto',hv.contact,'Rif. Cantiere',hv.cant]];
     const span=(c1,c2,val,st)=>{put(R,c1,val,st);for(let c=c1+1;c<=c2;c++)put(R,c,'',st);if(c2>c1)mg(R,c1,R,c2)};
     for(const L of info){heights[R]=18;span(0,1,L[0],2);span(2,5,L[1],3);span(6,7,L[2],2);span(8,NC-5,L[3],3);span(NC-4,NC-4,L[4],2);span(NC-3,NC-1,L[5],3);R+=1}R++;
-    const H=['','tipologia di apertura ('+Object.keys(T.tips).join('-')+')',...T.cols.map(c=>c[2]),'modello','codice','quantità','Prezzo Unitario','TOTALE'];
+    const H=['','tipologia di apertura ('+Object.keys(T.tips).join('-')+')',...T.cols.map(c=>c[2]),'modello','codice','quantità','Prezzo Unitario',...(SCC?['Sconto %']:[]),'TOTALE'];
     heights[R]=34;H.forEach((h,c)=>put(R,c,h,4));R++;const first=R;let n=0;
     for(const r of q.rows||[]){heights[R]=r.t==='d'?20:(mqModelTxt(r).length>12?24:17);const p=mqPrice(q,r,v);
       if(r.t==='d'){put(R,0,'',5);put(R,1,r.desc||'',11);for(let c=2;c<=cM;c++)put(R,c,'',11);mg(R,1,R,cM)}
       else{n++;put(R,0,n,5);put(R,1,r.tip||'',5);T.cols.forEach((c,i)=>{const x=r[c[0]];put(R,i+2,x===''||x==null?'':(isFinite(+String(x).replace(',','.'))&&String(x).trim()!==''?+String(x).replace(',','.'):x),5)});put(R,cM,mqModelTxt(r),5)}
-      put(R,cC,r.t==='d'?(r.code||''):mqCodeV(r,v),5);put(R,cQ,num(r.qty),5);put(R,cP,p,6);put(R,cT,null,6,`${colL(cQ)}${R+1}*${colL(cP)}${R+1}`);R++}
+      put(R,cC,r.t==='d'?(r.code||''):mqCodeV(r,v),5);put(R,cQ,num(r.qty),5);put(R,cP,p,6);if(SCC)put(R,cS,mqRScTxt(q,r),5);if(SCC&&mqRSc(q,r)!==1)put(R,cT,r2(num(r.qty)*p*mqRSc(q,r)),6);else put(R,cT,null,6,`${colL(cQ)}${R+1}*${colL(cP)}${R+1}`);R++}
     for(let k=(q.rows||[]).length;k<4;k++){heights[R]=18;for(let c=0;c<NC;c++)put(R,c,'',c>=cP?6:5);R++}
     const last=R-1;R++;
     if(T.opts.length){heights[R]=20;span(0,NC-1,mqOptTxt(q),9);R+=2}
     /* sotto la tabella: versione e totali, poi NOTE a sinistra e colori a destra */
     put(R,1,q.hideVer?'':mqVLabel(v),9);mg(R,1,R,nc+1);put(R,cM,mqTraspTxt(q),8);mg(R,cM,R,NC-1);R++;
     put(R,cM,'TOTALE:',9);mg(R,cM,R,cQ);put(R,cP,null,7,`SUM(${colL(cT)}${first+1}:${colL(cT)}${last+1})`);mg(R,cP,R,NC-1);R++;
-    put(R,cM,(q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA')+(typeof mqDiscDoc==='function'?mqDiscDoc(q):''),9);mg(R,cM,R,NC-1);R++;
+    put(R,cM,(q.priceMode==='netto'?'PREZZI NETTI ESCLUSA IVA':'PREZZI DI LISTINO ESCLUSA IVA')+(typeof mqDiscDoc==='function'?mqDiscDoc(q):'')+(SCC?' · TOTALE AL NETTO DEGLI SCONTI':''),9);mg(R,cM,R,NC-1);R++;
     {const L=mqAllNotes(q),cw=330,ch=Math.round(cw*A.colori.h/A.colori.w);
       heights[R]=Math.min(409,Math.max(T.noColori?0:ch*0.75+8,20+L.reduce((t,n)=>t+n.s*1.35+3,0)));
       put(R,0,{rich:[{t:'NOTE:',b:1,sz:11,color:'111111',font:'Arial'},...L.map(n=>({t:'\n'+n.t,b:n.b?1:0,sz:n.s,color:String(n.c||'#111111').replace('#','').toUpperCase(),font:n.f}))]},10);for(let c=1;c<=nc+1;c++)put(R,c,'',10);mg(R,0,R,nc+1);
@@ -5262,7 +5262,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
     if(x.f){const ci=L=>[...L].reduce((t,ch)=>t*26+ch.charCodeAt(0)-64,0)-1,cv=(rr,cc)=>{const c=(rows[rr]||{})[cc];return c?num(c.v):0};let val='';
       let m=/^([A-Z]+)(\d+)\*([A-Z]+)(\d+)$/.exec(x.f);
       if(m)val=cv(+m[2]-1,ci(m[1]))*cv(+m[4]-1,ci(m[3]));
-      else if((m=/^SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)$/.exec(x.f))){let t=0;for(let i=+m[2]-1;i<=+m[4]-1;i++)t+=cv(i,cQ)*cv(i,cP);val=r2(t)}
+      else if((m=/^SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)$/.exec(x.f))){let t=0;for(let i=+m[2]-1;i<=+m[4]-1;i++){const c0=(rows[i]||{})[cT];t+=c0&&!c0.f&&c0.v!==''&&c0.v!=null?num(c0.v):cv(i,cQ)*cv(i,cP)}val=r2(t)}
       return `<c r="${ref}" s="${x.s}"><f>${xe(x.f)}</f><v>${val}</v></c>`}
     if(x.v&&x.v.rich)return `<c r="${ref}" s="${x.s}" t="inlineStr"><is>${x.v.rich.map(p=>`<r><rPr>${p.b?'<b/>':''}<sz val="${p.sz}"/><color rgb="FF${p.color}"/><rFont val="${xe(p.font)}"/></rPr><t xml:space="preserve">${xe(p.t)}</t></r>`).join('')}</is></c>`;
     if(x.v===''||x.v==null)return `<c r="${ref}" s="${x.s}"/>`;
@@ -5270,7 +5270,7 @@ async function mqXlsxFile(q,ver){MQCUR=q.tpl;
     return `<c r="${ref}" s="${x.s}" t="inlineStr"><is><t xml:space="preserve">${xe(x.v)}</t></is></c>`};
   const maxR=Math.max(R,...Object.keys(rows).map(Number));let sd='';
   for(let r=0;r<=maxR;r++){const cs=rows[r],h=heights[r];if(!cs&&!h)continue;sd+=`<row r="${r+1}"${h?` ht="${h}" customHeight="1"`:''}>`+(cs?Object.keys(cs).map(Number).sort((a,b)=>a-b).map(c=>cellXml(r,c,cs[c])).join(''):'')+'</row>'}
-  const widths=[4.7,11.3,...T.cols.map(()=>Math.min(15,85.5/T.cols.length)),12,12.5,8.5,11,11.5];
+  const widths=[4.7,11.3,...T.cols.map(()=>Math.min(15,85.5/T.cols.length)),12,12.5,8.5,11,...(SCC?[8.5]:[]),11.5];
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" zoomScale="90"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map(b=>`<brk id="${b}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}<drawing r:id="rId1"/></worksheet>`;
   const E=9525;let dr='',rel='';const media=[];
   imgs.forEach((im,i)=>{const ext=im.type==='jpeg'?'jpeg':'png',nm=`image${i+1}.${ext}`;media.push({name:'xl/media/'+nm,data:im.img.u8});rel+=`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${nm}"/>`;
@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 17/12/2026 · 168'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 17/12/2026 · 170'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 168</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 170</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11022,6 +11022,85 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;con
   else if(t.dataset.mqallcol!=null){q.allCol=t.checked;save('mquotes',q,true);render()}});
 /* l'anteprima nell'editor mostra il campione del colore scelto */
 {const _me=mqEditor;mqEditor=function(q){const h=_me(q),sw=mqColOf(q.color);if(!sw||q.allCol)return h;return h.replace(/<img src="([^"]*)colori\.jpg" alt="Varianti di colore standard"[^>]*>/,`<div style="display:inline-flex;gap:12px;align-items:center;margin-top:6px;padding:8px 12px;background:#fff;border-radius:6px;color:#111"><span style="width:70px;height:56px;background:${sw.c};box-shadow:0 2px 6px #0005;border:1px solid #999"></span><div><b>${sw.n}</b><br><span style="font-size:12px">${esc(sw.f)}</span></div></div>`)}}
+</script>
+<script>
+
+/* ---------- v169: Antamatic — colonna Sconto % tra Prezzo unitario e Totale (prezzi di listino) ---------- */
+function mqRSc(q,r){return q&&q.priceMode!=='netto'&&r&&String(r.sc||'').trim()?cascade(r.sc):1}
+function mqHasSc(q){return !!(q&&q.priceMode!=='netto'&&(q.rows||[]).some(r=>String(r.sc||'').trim()))}
+function mqRScTxt(q,r){return q&&q.priceMode!=='netto'?String(r.sc||'').trim():''}
+function mqScCell(q,r,i){if(q.priceMode==='netto')return '';return `<td class="num"><input data-mqsc="${i}" value="${esc(r.sc||'')}" placeholder="es. 30+10" inputmode="decimal" style="width:70px;text-align:right" title="Sconto della riga (es. 30 oppure 30+10)"></td>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.mqsc==null)return;const q=MQ();if(!q)return;const r=q.rows[+t.dataset.mqsc];if(!r)return;r.sc=t.value.replace(/\s/g,'').replace(/%/g,'');mqPatch(q);mqSave()});
+ACT.mqScAll=()=>{const q=MQ();if(!q)return;const cl=mqClient(q),L=cl&&(cl.links||[]).find(l=>l.companyId===q.companyId);const d=(L&&L.discount)||q.disc||'';
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" role="dialog" style="max-width:420px"><header><h3>Sconto su tutte le righe</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <label class="fld"><span>Sconto % (es. 30 oppure 30+10)</span><input id="mqScV" value="${esc(String(d).replace(/%/g,''))}"></label><p class="muted" style="font-size:12.5px">${d?'È lo sconto del cliente per Antamatic: puoi cambiarlo.':'Il cliente non ha uno sconto Antamatic nelle sue condizioni: scrivilo qui.'} Lascia vuoto per togliere lo sconto da tutte le righe.</p>
+   <footer><button class="btn" data-act="closeModal">Annulla</button><button class="btn pri" data-act="mqScAllGo">Applica</button></footer></div>`;setTimeout(()=>{const x=$('#mqScV');x&&x.focus()},30)};
+ACT.mqScAllGo=()=>{const q=MQ(),v=($('#mqScV').value||'').replace(/\s|%/g,'');(q.rows||[]).forEach(r=>{r.sc=v});closeModal();save('mquotes',q,true);render();toast(v?'Sconto '+v+' su tutte le righe':'Sconto tolto da tutte le righe')};
+</script>
+<script>
+/* ---------- v170: condizioni a scaglioni (es. TOPP Consorzio Azzurro) nei «Listini prezzi», assegnazione ai clienti ---------- */
+/* riga listino: [codice, descrizione, prezzo netto, UM, da pz, a pz, sconto base, extra 1, extra 2, sconto totale, prezzo lordo] */
+const altPc=s=>{const m=String(s??'').replace(/\s/g,'').match(/(\d+(?:[.,]\d+)?)%?/);return m?+m[1].replace(',','.'):0};
+function altTiers(vid,code){const g=altGet(vid);if(!g)return [];const k=nrm(code),o=[];g.parts.forEach(p=>(p.items||[]).forEach(r=>{if(nrm(r[0])===k&&r[4]!=null&&r[4]!=='')o.push(r)}));return o.sort((a,b)=>num(a[4])-num(b[4]))}
+const altIsTier=g=>g&&g.parts.some(p=>(p.items||[]).some(r=>r[4]!=null&&r[4]!==''));
+{const _lc=lineCond;lineCond=function(q,code,qty){const r=_lc(q,code,qty),g=q&&q.priceVer&&altGet(q.priceVer);if(!g)return r;const T=altTiers(q.priceVer,code);if(!T.length)return r;
+  if(r&&/^Netto personalizzato|Listino personalizzato/.test(r.note||''))return r;
+  qty=num(qty)||1;let t=T.filter(x=>num(x[4])<=qty&&(!num(x[5])||qty<=num(x[5]))).pop(),below=false;if(!t){if(qty<num(T[0][4])){t=T[0];below=true}else t=T[T.length-1]}
+  const lordo=num(t[10]),base=num(t[6]),e1=num(t[7]),e2=num(t[8]),ex=r2((1-(1-e1/100)*(1-e2/100))*100);
+  const c={...(r||{itemId:'',pl:true,code:t[0],name:t[1],warn:false}),om:''};
+  if(lordo>0&&!below){c.list=lordo;c.sc1=base||num(t[9])||'';c.sc2=base&&ex?ex:''}
+  else if(lordo>0&&below){c.list=lordo;c.sc1=base||'';c.sc2=''}
+  else{c.list=num(t[2]);c.sc1='';c.sc2=''}
+  c.note=g.name+(below?' · sotto il primo scaglione (da '+t[4]+' pz): solo sconto base':' · scaglione '+(num(t[5])&&num(t[5])<10000?'da '+t[4]+' a '+t[5]+' pz':'da '+t[4]+' pz in su'));if(!c.name)c.name=t[1];return c}}
+/* lettura di condizioni a scaglioni da Excel: colonne codice/famiglia, descrizione, da, a, sconti, lordo, netto */
+function altParseTier(rows){rows=rows.filter(r=>r&&r.some(v=>String(v).trim()!==''));
+  for(let i=0;i<Math.min(rows.length,20);i++){const r=rows[i].map(v=>String(v).toLowerCase().trim());const f=re=>r.findIndex(v=>re.test(v));
+    const da=f(/^da\b|^da\s*\(?pz|^dal?\s*q/),a=f(/^a\b|^a\s*\(?pz|^al?\s*q/),ci=f(/^(cod|fam|artic)/),ne=f(/netto/),lo=f(/lordo|listino/);if(da<0||a<0||ci<0||(ne<0&&lo<0))continue;
+    const di=r.findIndex((v,j)=>j!==ci&&/descr/.test(v)),sb=f(/base/),s1=f(/extra\s*1|extra$/),s2=f(/extra\s*2/),st=f(/totale/);
+    const out=[];for(const x of rows.slice(i+1)){const code=String(x[ci]??'').trim();const net=ne>=0?altNum(x[ne]):0,lor=lo>=0?altNum(x[lo]):0;if(!code||!(net>0||lor>0))continue;
+      out.push([code,di>=0?String(x[di]??'').trim():'',r5(net||lor),'',altNum(x[da])||1,altNum(x[a])||'',sb>=0?altPc(x[sb]):'',s1>=0?altPc(x[s1]):'',s2>=0?altPc(x[s2]):'',st>=0?altPc(x[st]):'',lor||''])}
+    if(out.length)return out}
+  return null}
+{const _ap=altParse;altParse=function(rows){const t=altParseTier(rows);return t&&t.length?t:_ap(rows)}}
+/* lettura del PDF delle condizioni (es. TOPP): FAM · RIF · DESCRIZIONE · da · a · sconti % · lordo · netto */
+async function altPdfTiers(file){const lib=await pdfLoadLib(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,lines=[],meta={};
+  for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent(),its=tc.items.filter(i=>String(i.str).trim()!=='').map(i=>({t:i.str,x:i.transform[4],y:i.transform[5]}));
+    its.sort((a,b)=>b.y-a.y||a.x-b.x);let cur=null;for(const it of its){if(!cur||Math.abs(cur.y-it.y)>2.5){cur={y:it.y,a:[]};lines.push(cur)}cur.a.push(it)}}
+  const txt=lines.map(l=>l.a.sort((a,b)=>a.x-b.x).map(i=>i.t.trim()).join(' ').replace(/\s+/g,' ').trim());
+  const out=[];const NUM='(\\d{1,3}(?:\\.\\d{3})*|\\d+)',EU='(\\d{1,3}(?:\\.\\d{3})*,\\d{2})';
+  const re=new RegExp('^(.+?)\\s+'+NUM+'\\s+'+NUM+'\\s+((?:\\d+(?:,\\d+)?\\s*%\\s*){1,4})'+EU+'\\s+'+EU+'$');
+  for(const t of txt){const dm=t.match(/\bDAL\b\s*(\d{2}\/\d{2}\/\d{4})/i);if(dm)meta.dal=dm[1];const am=t.match(/^\s*AL\b\s*(\d{2}\/\d{2}\/\d{4})/i);if(am)meta.al=am[1];const sm=t.match(/SCONTO BASE[^%]*?(\d+(?:,\d+)?)\s*%/i);if(sm)meta.base=sm[1];
+    const m=t.match(re);if(!m)continue;let head=m[1],code=head,desc='';const xi=head.search(/\s+x\s+/i);if(xi>0){code=head.slice(0,xi).trim();desc=head.slice(xi).replace(/^\s+x\s+/i,'').trim()}else{const w=head.split(' ');code=w.slice(0,2).join(' ');desc=w.slice(2).join(' ')}
+    const pc=m[4].split('%').map(s=>s.trim()).filter(Boolean).map(s=>+s.replace(',','.'));const base=pc[0],tot=pc[pc.length-1],ex=pc.slice(1,-1);
+    const I=x=>+String(x).replace(/\./g,'')||0;out.push([code,desc,r5(altNum(m[6])),'pz',I(m[2]),I(m[3]),base,ex[0]??'',ex[1]??'',tot,altNum(m[5])])}
+  return {items:out,meta}}
+{const _af=altForm;altForm=function(coId,vid){_af(coId,vid);const m=$('#al_m');if(!m)return;
+  m.insertAdjacentHTML('beforebegin',`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="al_src" value="pdf"> Da PDF delle condizioni a scaglioni (es. TOPP: famiglia, da/a pz, sconti, prezzo lordo e netto)</label><input type="file" id="al_pf" accept=".pdf" style="margin:0 0 6px 26px">`);
+  $('#al_pf').onchange=()=>{const r=document.querySelector('[name=al_src][value=pdf]');if(r)r.checked=true};
+  const ok=$('#al_ok'),orig=ok.onclick;ok.onclick=async()=>{const src=(document.querySelector('[name=al_src]:checked')||{}).value;if(src!=='pdf')return orig();
+    const name=$('#al_n').value.trim();if(!name){m.textContent='Scrivi il nome del listino (es. TOPP Consorzio Azzurro 2027)';return}const f=$('#al_pf').files[0];if(!f){m.textContent='Scegli il PDF delle condizioni';return}
+    try{m.textContent='Leggo il PDF…';const {items,meta}=await altPdfTiers(f);if(!items.length){m.textContent='Nel PDF non trovo righe con da/a pezzi, sconti e prezzi.';return}
+      const note=$('#al_no').value.trim()||[meta.dal&&meta.al?'Valide dal '+meta.dal+' al '+meta.al:'',meta.base?'sconto base '+meta.base+'%':''].filter(Boolean).join(' · ');
+      const mt={name,ltype:$('#al_t').value,groups:$('#al_g').value.split(/[,;]/).map(x=>x.trim()).filter(Boolean),note};
+      await altSave(coId,mt,items,vid||null);closeModal();render();toast('Condizioni «'+name+'» salvate: '+items.length+' righe a scaglioni')}catch(e){m.textContent='Errore: '+(e.message||e)}}}}
+/* assegna il listino ai clienti (tramite il consorzio / gruppo d'acquisto) */
+function altCliModal(vid){const g=altGet(vid);if(!g)return;const co=byId('companies',g.parts[0].companyId),G=(g.groups&&g.groups[0])||g.name,q=(ui.altCq||'').toLowerCase();
+  const L=S.clients.filter(c=>c.status!=='Inattivo'||cGrp(c).includes(G)).map(c=>({c,lk:(c.links||[]).some(l=>l.companyId===(co&&co.id)),on:cGrp(c).includes(G)})).filter(x=>!q||(x.c.name+' '+(x.c.city||'')+' '+(x.c.prov||'')).toLowerCase().includes(q)).sort((a,b)=>(b.on-a.on)||(b.lk-a.lk)||a.c.name.localeCompare(b.c.name,'it'));
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(680px,calc(100% - 24px))"><header><h3>👥 Clienti con «${esc(g.name)}»</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+   <p class="muted" style="margin:0 0 8px">Spunta i clienti che hanno queste condizioni: entrano nel gruppo <b>🤝 ${esc(G)}</b> e nei loro preventivi ${esc(co?co.name:'')} questo listino viene scelto da solo (★). In cima i clienti che trattano ${esc(co?co.name:'quest\'azienda')}.</p>
+   <input id="altCq" value="${esc(ui.altCq||'')}" placeholder="🔎 Cerca cliente, città, provincia…" style="width:100%;margin:0 0 8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)">
+   <div style="max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:4px">${L.slice(0,400).map(x=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;cursor:pointer;${x.on?'background:var(--accent-soft)':''}"><input type="checkbox" data-altcli="${x.c.id}" data-vid="${vid}" ${x.on?'checked':''}><b style="flex:1">${x.lk?'★ ':''}${esc(x.c.name)}</b><span class="muted" style="font-size:12.5px">${esc([x.c.city,x.c.prov].filter(Boolean).join(' · '))}</span></label>`).join('')||'<p class="muted">Nessun cliente trovato.</p>'}</div>
+   <footer><span class="muted" style="margin-right:auto">${S.clients.filter(c=>cGrp(c).includes(G)).length} clienti assegnati</span><button class="btn pri" data-act="closeModal">Fatto</button></footer></div>`;
+  const s=$('#altCq');s.oninput=()=>{ui.altCq=s.value;const p=s.selectionStart;altCliModal(vid);const n=$('#altCq');n.focus();n.setSelectionRange(p,p)};}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.altcli==null)return;const g=altGet(t.dataset.vid);if(!g)return;let G=(g.groups&&g.groups[0]);if(!G){G=g.name;await altMeta(g.vid,{groups:[G]})}
+  const c=byId('clients',t.dataset.altcli);const cur=cGrp(c);const nx=t.checked?[...new Set([...cur,G])]:cur.filter(x=>x!==G);await save('clients',{...c,group:nx.join('; ')},true);altCliModal(t.dataset.vid);toast((t.checked?'Assegnato a ':'Tolto da ')+c.name)});
+ACT.altCli=d=>{ui.altCq='';altCliModal(d.vid)};
+/* scritte nella scheda azienda + pulsanti */
+{const _cd=companyDetail;companyDetail=function(c){let h=_cd(c);
+  h=h.replace('<h3>Listino articoli <span class="muted">','<h3>Listino articoli <span class="muted" style="font-weight:400">(listino ufficiale azienda)</span> <span class="muted">');
+  h=h.replace('<h3>Listini prezzi</h3>','<h3>Listini prezzi <span class="muted" style="font-weight:400">(prezzi netti o listini personalizzati)</span></h3>');
+  h=h.replace(/<button class="btn sm" data-act="altEdit" data-id="([^"]+)" data-vid="([^"]+)">/g,(m,id,vid)=>{const g=altGet(vid),G=g&&((g.groups&&g.groups[0])||g.name),n=G?S.clients.filter(x=>cGrp(x).includes(G)).length:0;return `${g&&altIsTier(g)?'<span class="pill warn">a scaglioni</span> ':''}<button class="btn sm" data-act="altCli" data-vid="${vid}">👥 Clienti (${n})</button>`+m});
+  return h}}
 </script>
 <script>init();</script>
 
