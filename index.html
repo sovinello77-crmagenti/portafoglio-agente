@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 17/12/2026 · 174'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 17/12/2026 · 175'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 174</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 175</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11330,6 +11330,46 @@ ACT.qloOpen=()=>qloModal();
 /* suggerimenti codice: cerco anche nella colonna Linea (es. «C20 staffa») */
 {const _a=nlAll;nlAll=function(q){const m=new Map(S.items.filter(i=>i.companyId===q.companyId&&i.linea).map(i=>[nrm(i.code),i.linea]));
   return _a(q).map(o=>{const l=m.get(nrm(o[0]));return l?[o[0],o[1],(o[2]||'')+' '+l]:o})}}
+</script>
+<script>
+/* ---------- v175: «Dal listino personalizzato» usa anche i Listini prezzi riservati (condizioni a scaglioni) ---------- */
+const a175Alt=q=>q&&((q.priceVer&&altGet(q.priceVer))||altClientDefault(q))||null;
+function a175Match(r,it){const L=num(r[10]),P=num(it.price);if(!(L>0)||!(P>0)||Math.abs(L-P)/P>0.005)return false;const tk=altFamTok(r[0]);if(!tk.length)return false;
+  const nt=altNameTok((it.name||'')+' '+(it.description||''));if(tk.every(t=>nt.has(t)))return true;
+  if(!a174Acc(it))return false;const md=tk.filter(t=>!a174IsVolt(t));return md.length&&a174Parts(it.linea).map(p=>altNameTok(p)).some(s=>md.every(t=>s.has(t))&&(md.includes('TANDEM')||!s.has('TANDEM')))}
+function a175Rows(g,coId){const m=new Map(),IT=S.items.filter(i=>i.companyId===coId);
+  g.parts.forEach(p=>(p.items||[]).forEach(r=>{const k=r[0]+'|'+r[1]+'|'+r[10];if(!m.has(k))m.set(k,{code:r[0],desc:r[1],lordo:num(r[10]),um:r[3],t:[]});m.get(k).t.push(r)}));
+  return [...m.values()].map(x=>{x.t.sort((a,b)=>num(a[4])-num(b[4]));x.its=IT.filter(it=>a175Match(x.t[0],it));return x})}
+function a175Modal(){const q=Q();if(!q)return;const g=a175Alt(q),co=byId('companies',q.companyId),cl=byId('clients',clientIdOf(q));if(!g){toast('Nessun listino per questo cliente');return}
+  const R=a175Rows(g,q.companyId),tf=r=>num(r[4])||num(r[4])===0&&r[4]!==''?(num(r[5])&&num(r[5])<10000?r[4]+'–'+r[5]:'da '+r[4]):'';
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(1150px,calc(100% - 24px))"><header><h3>${esc(g.name)} · ${esc(cl?cl.name:'')} · ${esc(co?co.name:'')}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  ${g.note?`<p class="muted" style="margin:0 0 6px;font-size:12.5px">${esc(g.note)}</p>`:''}
+  <div class="acts" style="gap:6px;margin-bottom:8px"><input type="search" id="a5Q" placeholder="Cerca…" style="max-width:280px"><span class="muted" id="a5N">0 scelti</span></div>
+  <div style="max-height:60vh;overflow:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr><th></th><th>Modello</th><th>Descrizione</th><th class="num">Listino</th><th>Scaglioni (pz → sconti → netto)</th><th>Articolo da inserire</th><th class="num">Q.tà</th></tr></thead><tbody>
+  ${R.map((x,i)=>`<tr data-a5r="${i}" data-s="${esc((x.code+' '+x.desc+' '+x.its.map(t=>t.code+' '+t.name).join(' ')).toLowerCase())}"><td><input type="checkbox" data-a5c="${i}"></td><td class="mono" style="white-space:nowrap"><b>${esc(x.code)}</b></td><td style="min-width:200px">${esc(x.desc)}</td><td class="num">${eurp(x.lordo)}</td>
+    <td style="font-size:12px;white-space:nowrap">${x.t.map(r=>`${esc(tf(r))}: ${[r[6],r[7],r[8]].filter(v=>v!==''&&v!=null&&num(v)).map(v=>String(v).replace('.',',')).join('+')} → <b>${eurp(num(r[2]))}</b>`).join('<br>')}</td>
+    <td><select data-a5s="${i}" style="max-width:300px"><option value="">— «${esc(x.code)}» come modello —</option>${x.its.map((t,k)=>`<option value="${k}" ${k===0?'selected':''}>${esc(t.code)} · ${esc(t.name)}</option>`).join('')}</select></td>
+    <td class="num"><input type="text" inputmode="decimal" data-a5q="${i}" value="${esc(String(Math.max(1,num(x.t[0][4])||1)))}" style="width:70px;text-align:right"></td></tr>`).join('')}</tbody></table></div>
+  <p class="muted" style="font-size:12px;margin:6px 0 0">Se il modello corrisponde a più articoli del listino ufficiale (es. i colori) scegli quale nella colonna «Articolo da inserire».</p>
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="a5Go">Aggiungi al ${isOrd(q)?'l\'ordine':'preventivo'}</button></footer></div>`;
+  const cnt=()=>{$('#a5N').textContent=document.querySelectorAll('#modal [data-a5c]:checked').length+' scelti'};
+  document.querySelectorAll('#modal [data-a5c]').forEach(x=>x.onchange=cnt);
+  document.querySelectorAll('#modal [data-a5q],#modal [data-a5s]').forEach(x=>x.addEventListener('input',()=>{const c=$('#modal [data-a5c="'+(x.dataset.a5q||x.dataset.a5s)+'"]');if(c&&!c.checked){c.checked=true;cnt()}}));
+  $('#a5Q').oninput=e=>{const v=e.target.value.toLowerCase().trim().split(/\s+/).filter(Boolean);document.querySelectorAll('#modal [data-a5r]').forEach(tr=>tr.style.display=v.every(w=>tr.dataset.s.includes(w))?'':'none')};
+  setTimeout(()=>{const s=$('#a5Q');if(s)s.focus()},50);
+  $('#a5Go').onclick=async()=>{const ks=[...document.querySelectorAll('#modal [data-a5c]:checked')].map(x=>+x.dataset.a5c);if(!ks.length)return toast('Spunta almeno una riga');
+    if(!q.priceVer){q.priceVer=g.vid}
+    for(const k of ks){const x=R[k],qty=qtyNum(($('#modal [data-a5q="'+k+'"]')||{}).value)||1,sv=($('#modal [data-a5s="'+k+'"]')||{}).value,it=sv!==''&&sv!=null?x.its[+sv]:null;
+      const c=it&&lineCond(q,it.code,qty);
+      if(c){const l={id:uid(),qty};applyCond(l,c);q.lines.push(l)}
+      else{const ad=a174AutoDisc(q,x.code+' '+x.desc,qty,x.lordo),l={id:uid(),itemId:'',code:x.code,name:x.desc,qty,list:x.lordo,sc1:ad.sc1,sc2:ad.sc2,om:'',net:0,edited:true,autoD:true,note:ad.note};l.net=r5(lNet(l));q.lines.push(l)}}
+    await save('quotes',q,true);closeModal();render();toast(ks.length+(ks.length>1?' righe aggiunte':' riga aggiunta'))}}
+{const _m=qplModal;qplModal=function(){const q=Q();if(!q)return _m();ensureCompany(q);const P=getPl(clientIdOf(q),q.companyId),has=P&&(P.rows||[]).length,g=a175Alt(q);
+  if(!has&&g)return a175Modal();_m();
+  if(has&&g){const n=$('#qplN');if(n)n.insertAdjacentHTML('beforebegin',`<button class="btn sm" id="a5Sw">📋 ${esc(g.name)} (scaglioni)</button>`);const b=$('#a5Sw');if(b)b.onclick=()=>a175Modal()}}}
+ACT.qplOpen=()=>qplModal();
+{const _qe=quoteEditor;quoteEditor=function(q){let h=_qe(q);const g=q&&q.companyId&&a175Alt(q);if(!g)return h;
+  return h.replace(/<button class="btn sm[^"]*" data-act="qplOpen"[^>]*>[^<]*<\/button>/,m=>/disabled/.test(m)?`<button class="btn sm" data-act="qplOpen" title="${esc(g.name)}">📋 Dal listino personalizzato (${esc(g.name)})</button>`:m)}}
 </script>
 <script>init();</script>
 
