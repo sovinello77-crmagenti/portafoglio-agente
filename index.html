@@ -7966,11 +7966,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 16/12/2026 · 167'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 17/12/2026 · 168'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 16/12/2026 · 167</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 17/12/2026 · 168</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10994,6 +10994,34 @@ ACT.muHide=async d=>{const col=d.kind==='co'?'companies':'clients',r=byId(col,d.
 ACT.muKeep=async d=>{const col=d.kind==='co'?'companies':'clients',r=byId(col,d.id);if(!r)return;const h={...(r.mailHide||{})};let n=0;partyMails(d.kind,r).forEach(m=>{if(!muOf(r,m.addr).length&&!h[muKey(m.addr)]){h[muKey(m.addr)]=true;n++}});await save(col,{...r,mailHide:h},true);render();toast(n+' email nascoste')};
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.musearch==null)return;const q=t.value.trim().toLowerCase(),box=t.closest('details');let n=0;box.querySelectorAll('.muRow').forEach(x=>{const ok=!q||x.dataset.mus.includes(q);x.style.display=ok?'':'none';if(ok)n++});const z=box.querySelector('.muNone');if(z)z.style.display=n?'none':''});
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('muHidBox')){ui.muOpen=ui.muOpen||{};ui.muOpen[t.dataset.muid]=t.open}},true);
+</script>
+<script>
+/* ---------- v168: Antamatic — pagine da allegare all'ordine/preventivo, e campione del solo colore scelto ---------- */
+const MQ_COLSW=[{k:/bianco/i,n:'BIANCO',f:'opaco',c:'#f1f0ea'},{k:/marrone|ruggine/i,n:'MARRONE RUGGINE',f:'raggrinzato MR',c:'#5b2b22',tex:1},{k:/grigio\s*chiaro|7035/i,n:'GRIGIO CHIARO',f:'RAL7035 opaco - GC',c:'#c7c9c6'},{k:/grigio\s*scuro|7016/i,n:'GRIGIO SCURO',f:'RAL7016 opaco - GS',c:'#363d41'},{k:/verde|muschio|6005/i,n:'VERDE MUSCHIO',f:'RAL6005 opaco - VM',c:'#163f2e'}];
+const mqColOf=c=>{const s=String(c||'');return s.trim()?MQ_COLSW.find(x=>x.k.test(s))||null:null};
+async function mqColSwatch(sw){const W=1120,H=220,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#555';x.font='26px Arial';x.fillText('colore scelto',20,60);x.fillText('dal cliente',20,92);
+  const X=300,Y=12,SW=170,SH=140;x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=10;x.shadowOffsetY=4;x.fillStyle=sw.c;x.fillRect(X,Y,SW,SH);x.restore();
+  if(sw.tex){for(let i=0;i<1400;i++){x.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:40},0,${Math.random()*.18})`;x.fillRect(X+Math.random()*SW,Y+Math.random()*SH,2,2)}}
+  x.strokeStyle='#999';x.lineWidth=1;x.strokeRect(X+.5,Y+.5,SW-1,SH-1);
+  x.fillStyle='#111';x.font='bold 22px Arial';x.fillText(sw.n,X,Y+SH+30);x.font='19px Arial';x.fillStyle='#333';x.fillText(sw.f,X,Y+SH+54);
+  const b=await new Promise(r=>c.toBlob(r,'image/png'));return {u8:new Uint8Array(await b.arrayBuffer()),w:W,h:H,url:c.toDataURL('image/png')}}
+{const _a=mqAssets;mqAssets=async function(q){const A=await _a(q);try{const sw=mqColOf(q&&q.color);if(sw&&!q.allCol)A.colori=await mqColSwatch(sw)}catch(e){}return A}}
+/* pagine da togliere dal PDF (es. le 2 pagine «Rilievo quote» nell'ordine) */
+{const _w=mqWithImgs;mqWithImgs=function(q,pages){const p=_w(q,pages),off=(q&&q.pgOff)||{};return p.filter(k=>!off[k])}}
+const mqPgLab=(q,k)=>({rilievo_tipologie:'Rilievo quote – pag. 1 (tipologie e misure)',rilievo_range:'Rilievo quote – pag. 2 (range di utilizzo)'})[k]||MQI_LAB(q,k);
+function mqPgSec(q){const ks=[...new Set(MQ_PAGES0(q,'both').filter(k=>!(k[0]==='Q'&&k.length===2)))];if(!ks.length)return '';const off=q.pgOff||{};
+  const sw=mqColOf(q.color);
+  return `<section class="sec" id="mqPgSec"><header><h3>📄 Pagine da allegare al PDF ${q.kind==='ordine'?'dell\'ordine':'del preventivo'}</h3></header>
+   <p class="muted" style="margin:0 0 8px;font-size:12.5px">Togli la spunta alle pagine che non vuoi mandare (es. le pagine del rilievo quote quando il preventivo è già diventato ordine). Valgono per PDF, anteprima ed Excel.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${ks.map(k=>`<label style="display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;${off[k]?'opacity:.6':''}"><input type="checkbox" data-mqpg="${esc(k)}" ${off[k]?'':'checked'}> ${esc(mqPgLab(q,k))}</label>`).join('')}</div>
+   ${MQT[q.tpl]&&MQT[q.tpl].noColori?'':`<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:13px">Immagine colori nel PDF:</b>${sw?`<span style="display:inline-flex;gap:6px;align-items:center"><span style="width:22px;height:22px;border-radius:4px;border:1px solid #999;background:${sw.c}"></span> solo <b>${sw.n}</b> (${esc(sw.f)})</span><label style="display:inline-flex;gap:5px;align-items:center;font-size:13px"><input type="checkbox" data-mqallcol ${q.allCol?'checked':''}> mostra invece tutti e 5 i colori</label>`:'<span class="muted" style="font-size:13px">tutti e 5 i colori — scegli il colore del cliente in «Note e colore» e nel PDF comparirà solo quello</span>'}</div>`}</section>`}
+{const _me=mqEditor;mqEditor=function(q){return _me(q)+mqPgSec(q)}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;const q=typeof MQ==='function'&&MQ();if(!q)return;
+  if(t.dataset.mqpg!=null){q.pgOff={...(q.pgOff||{})};if(t.checked)delete q.pgOff[t.dataset.mqpg];else q.pgOff[t.dataset.mqpg]=true;save('mquotes',q,true);render()}
+  else if(t.dataset.mqallcol!=null){q.allCol=t.checked;save('mquotes',q,true);render()}});
+/* l'anteprima nell'editor mostra il campione del colore scelto */
+{const _me=mqEditor;mqEditor=function(q){const h=_me(q),sw=mqColOf(q.color);if(!sw||q.allCol)return h;return h.replace(/<img src="([^"]*)colori\.jpg" alt="Varianti di colore standard"[^>]*>/,`<div style="display:inline-flex;gap:12px;align-items:center;margin-top:6px;padding:8px 12px;background:#fff;border-radius:6px;color:#111"><span style="width:70px;height:56px;background:${sw.c};box-shadow:0 2px 6px #0005;border:1px solid #999"></span><div><b>${sw.n}</b><br><span style="font-size:12px">${esc(sw.f)}</span></div></div>`)}}
 </script>
 <script>init();</script>
 
