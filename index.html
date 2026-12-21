@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 21/12/2026 · 179'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 21/12/2026 · 180'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 21/12/2026 · 179</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 21/12/2026 · 180</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11414,6 +11414,28 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.dataset||t.d
 {const _qp=quotePreview;quotePreview=function(q){if(r177Round(q))setTimeout(()=>save('quotes',q,true),0);return _qp(q)}}
 /* campo netto: 2 decimali */
 {const _lr=lineRow;lineRow=function(q,l,i){const h=_lr(q,l,i);return r177On(q)?h.replace(/(id="net_\d+"[^>]*?)step="any"/,'$1step="0.01"'):h}}
+</script>
+<script>
+/* ---------- v180: «Statistiche dalle aziende» mostra in automatico il fatturato Esinplast (dalle Statistiche vendite) ---------- */
+let ES180=null,ES180S='';
+const ES180M=['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
+function es180Docs(){const E=S.esstat||[],sig=E.length+'/'+E.reduce((m,d)=>Math.max(m,+d._t||0),0);if(ES180&&sig===ES180S)return ES180;
+  const out=[],cos=[...new Set(E.filter(d=>!d.meta).map(d=>d.companyId))];
+  cos.forEach(co=>{const meta=E.find(d=>d.companyId===co&&d.meta),ac=(meta&&meta.ana&&meta.ana.cli)||{},al={};Object.keys(ac).forEach(k=>al[k.toLowerCase().trim()]=ac[k]);
+    const Y={};E.filter(d=>d.companyId===co&&!d.meta&&/^\d{4}-\d{2}$/.test(d.k||'')).forEach(d=>{const y=+d.k.slice(0,4),m=+d.k.slice(5,7),o=Y[y]||(Y[y]={m:0,c:{}});o.m=Math.max(o.m,m);
+      ((d.data||{}).rows||[]).forEach(r=>{const n=String(r[0]||'').trim();if(!n)return;const v=+r[3]||0;if(!v)return;const z=r[4]||ac[n]||al[n.toLowerCase()]||'Non assegnata';const k=n+'\u0001'+z;o.c[k]=(o.c[k]||0)+v})});
+    Object.entries(Y).forEach(([y,o])=>{const rows=Object.entries(o.c).map(([k,v])=>{const [n,z]=k.split('\u0001');return {n,z,reg:z,v:stR2(v)}}).filter(r=>r.v);
+      if(rows.length)out.push({id:'es~'+co+'|'+y,companyId:co,year:+y,period:o.m<12?'GEN-'+ES180M[o.m-1]:'',file:'Statistiche vendite (automatico)',es:true,rows})})});
+  ES180S=sig;ES180=out;return out}
+const es180Cos=()=>new Set((S.esstat||[]).filter(d=>!d.meta).map(d=>d.companyId));
+{const _cs=stCstatSection;stCstatSection=function(){const keep=S.cstat,real=new Set(keep.map(d=>d.companyId+'|'+d.year));
+  const V=es180Docs().filter(d=>!real.has(d.companyId+'|'+d.year));if(!V.length)return _cs();
+  let h;S.cstat=keep.concat(V);try{h=_cs()}finally{S.cstat=keep}
+  const sel=ui.stCo;if(sel&&sel!=='*'&&es180Cos().has(sel)){const last=V.filter(d=>d.companyId===sel).sort((a,b)=>b.year-a.year)[0];
+    h=h.replace(/(<section class="sec"><header><h3>📥 Statistiche dalle aziende<\/h3>[\s\S]*?<\/header>)/,`$1<p style="margin:0 0 8px;font-size:13px;color:#0b5c6b">🔄 <b>${esc((byId('companies',sel)||{}).name||'')}</b>: dati presi in automatico dalle <b>Statistiche vendite</b> dell'azienda${last?' (aggiornate a '+(last.period?last.period.replace('GEN-','').toLowerCase()+' ':'dicembre ')+last.year+')':''}. Si aggiornano da sole quando carichi un nuovo file nelle Statistiche vendite.</p>`)}
+  return h}}
+{const _m=stManageBox;stManageBox=function(co){const k=S.cstat;S.cstat=k.filter(d=>!d.es);try{return _m(co)}finally{S.cstat=k}}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.stcopick==null)return;const c=S.companies.find(c=>c.name===t.value.trim());if(c&&es180Cos().has(c.id)&&!S.cstat.some(d=>d.companyId===c.id)){ui.stCo=c.id;render()}},true);
 </script>
 <script>init();</script>
 
