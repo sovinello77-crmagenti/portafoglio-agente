@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 21/12/2026 · 180'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 28/12/2026 · 181'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 21/12/2026 · 180</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 28/12/2026 · 181</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11436,6 +11436,114 @@ const es180Cos=()=>new Set((S.esstat||[]).filter(d=>!d.meta).map(d=>d.companyId)
   return h}}
 {const _m=stManageBox;stManageBox=function(co){const k=S.cstat;S.cstat=k.filter(d=>!d.es);try{return _m(co)}finally{S.cstat=k}}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.stcopick==null)return;const c=S.companies.find(c=>c.name===t.value.trim());if(c&&es180Cos().has(c.id)&&!S.cstat.some(d=>d.companyId===c.id)){ui.stCo=c.id;render()}},true);
+</script>
+<script>
+/* ---------- v181: Excel «PROVVIGIONI» (n. fattura, data, cliente, imponibile, prov.) → statistiche, condizioni nella scheda cliente, dettaglio fatture delle provvigioni ---------- */
+COLS.push('pvfatt');S.pvfatt=[];
+LINK_F.splice(2,0,{k:'provv',label:'Provvigione % su questo cliente',ph:'es. 7'});
+const pfN=x=>String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim();
+const pfDate=v=>{if(v instanceof Date)return v;if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5));const iso=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(iso)return new Date(+iso[1],+iso[2]-1,+iso[3]);const m=String(v||'').match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m)return new Date(+(m[3].length===2?'20'+m[3]:m[3]),+m[2]-1,+m[1]);return null};
+const pfIso=d=>d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):'';
+const pfNum=v=>typeof v==='number'?v:num(String(v||'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+function pfCond(s){s=String(s||'').trim();if(!s)return {sc:'',txt:''};if(/listino/i.test(s))return {sc:'',txt:'prezzo di listino',list:true};
+  const m=s.replace(/,/g,'.').match(/(\d+(?:\.\d+)?(?:\s*\+\s*\d+(?:\.\d+)?)*)\s*%?/);return m?{sc:m[1].replace(/\s+/g,''),txt:'sc. '+m[1].replace(/\s+/g,'').replace(/\./g,',')+'%'}:{sc:'',txt:s}}
+function pfParse(aoa,fname){if(!aoa||!aoa.length)return null;
+  const h=aoa.findIndex(r=>r&&r.some(v=>/fattura/.test(pfN(v)))&&r.some(v=>/^cliente/.test(pfN(v)))&&r.some(v=>/^imponibile/.test(pfN(v)))&&r.some(v=>/^prov/.test(pfN(v))));if(h<0)return null;
+  const H=aoa[h].map(pfN),ix=re=>H.findIndex(v=>re.test(v)),cN=ix(/fattura/),cD=ix(/^data/),cC=ix(/^cliente/),cI=ix(/^imponibile/),cP=ix(/^prov/);
+  const R0=aoa.slice(h+1).filter(r=>r&&r[cC]&&String(r[cC]).trim()&&pfNum(r[cI]));if(!R0.length)return null;
+  /* colonna con l'importo della provvigione: quella che vale imponibile × % */
+  let cV=-1;for(let c=cP+1;c<Math.min(40,Math.max(...R0.map(r=>r.length)));c++){const ok=R0.filter(r=>typeof r[c]==='number'&&Math.abs(r[c]-pfNum(r[cI])*pfNum(r[cP]))<0.06).length;if(ok>=R0.length*0.7){cV=c;break}}
+  const txtCols=[];for(let c=cP+1;c<(cV>=0?cV:cP+4);c++)txtCols.push(c);const noteCols=[];if(cV>=0)for(let c=cV+1;c<cV+4;c++)noteCols.push(c);
+  const rows=[];let blk=0;const tots=[];
+  for(let r=h+1;r<aoa.length;r++){const row=aoa[r]||[];const cli=String(row[cC]||'').trim(),imp=pfNum(row[cI]);
+    if(!cli){const t=row.findIndex(v=>/^totale/.test(pfN(v)));if(t>=0||rows.some(x=>x.blk===blk)&&row.some(v=>typeof v==='number')){if(rows.some(x=>x.blk===blk)){tots[blk]=row.slice(t+1).find(v=>typeof v==='number');blk++}}continue}
+    if(!imp)continue;let pct=pfNum(row[cP]);if(pct>0&&pct<1)pct=pct*100;pct=Math.round(pct*100)/100;
+    const tx=txtCols.map(c=>String(row[c]??'').trim()).filter(Boolean),state=tx.find(t=>!/sc|%|listino|netto/i.test(t))||'',cond=tx.find(t=>/sc|%|listino|netto/i.test(t))||'';
+    const prov=cV>=0&&typeof row[cV]==='number'?row[cV]:Math.round(imp*pct)/100;
+    const note=noteCols.map(c=>String(row[c]??'').trim()).filter(Boolean).join(' · ');const d=pfDate(row[cD]);
+    rows.push({nf:String(row[cN]??'').trim(),date:pfIso(d),cli,imp:stR2(imp),pct,prov:stR2(prov),state,cond,note,camp:/campion/i.test(note+' '+cond),blk})}
+  if(!rows.length)return null;const ym=String(fname||'').match(/(20\d\d)/),yc={};rows.forEach(r=>{const y=+String(r.date).slice(0,4);if(y)yc[y]=(yc[y]||0)+1});
+  const year=ym?+ym[1]:+Object.entries(yc).sort((a,b)=>b[1]-a[1])[0][0];
+  const title=String((aoa.slice(0,h).flat().find(v=>v&&String(v).trim().length>3))||'').trim();
+  const nb=Math.max(...rows.map(r=>r.blk))+1,blocks=[...Array(nb)].map((_,i)=>({i,tot:stR2(rows.filter(r=>r.blk===i).reduce((s,r)=>s+r.prov,0)),imp:stR2(rows.filter(r=>r.blk===i).reduce((s,r)=>s+r.imp,0)),ftot:tots[i]}));
+  return {kind:'provxls',file:fname,title,year,rows,blocks}}
+/* abbinamento clienti */
+function pfMatch(n,coId){const k=clKey(n),m=mzN(n),C=S.clients,lk=c=>(c.links||[]).some(l=>l.companyId===coId);
+  let L=C.filter(c=>mzN(c.name)===m||clKey(c.name)===k);let how='nome';
+  if(!L.length&&k.length>=4){L=C.filter(c=>{const x=clKey(c.name);return x.length>=4&&(x.includes(k)||k.includes(x))});how='nome simile'}
+  L.sort((a,b)=>lk(b)-lk(a)||(clKey(a.name)===k?-1:0)-(clKey(b.name)===k?-1:0));const linked=L.filter(lk);
+  const best=linked.length===1?linked[0]:L.length===1?L[0]:linked[0]||L[0]||null;
+  return {c:best,cand:L.slice(0,6),how:best?(linked.includes(best)?how+' · già cliente dell\'azienda':how)+(L.length>1&&!(linked.length===1)?' · da controllare':''):'',chk:!best||L.length>1&&linked.length!==1}}
+function pfGroups(P,coId){const G=new Map();P.rows.forEach(r=>{const k=clKey(r.cli)||mzN(r.cli);if(!G.has(k))G.set(k,{k,name:r.cli.trim(),rows:[]});G.get(k).rows.push(r)});
+  return [...G.values()].map(g=>{const imp=stR2(g.rows.reduce((s,r)=>s+r.imp,0)),prov=stR2(g.rows.reduce((s,r)=>s+r.prov,0));
+    const cm=new Map();g.rows.forEach(r=>{const c=pfCond(r.cond),key=(r.camp?'c|':'n|')+c.txt+'|'+r.pct;if(!cm.has(key))cm.set(key,{...c,pct:r.pct,camp:r.camp,imp:0,n:0});const o=cm.get(key);o.imp+=r.imp;o.n++});
+    const conds=[...cm.values()].sort((a,b)=>a.camp-b.camp||b.imp-a.imp),main=conds.find(c=>!c.camp)||conds[0];
+    return {...g,imp,prov,conds,main,m:pfMatch(g.name,coId)}})}
+let PF=null;
+function pfGuessCo(P){const I=S.pvinv||[];for(const b of P.blocks){const p=I.find(x=>+x.year===P.year&&Math.abs(num(x.imp)-b.tot)<1.5);if(p)return p.coId}
+  const cs=S.companies.filter(c=>c.pv&&c.pv.mand==='cons');if(cs.length===1&&/consulen/i.test(P.title))return cs[0].id;return ui.stCo&&ui.stCo!=='*'?ui.stCo:''}
+function pfModal(P){PF={P,co:pfGuessCo(P),y:P.year,opt:{st:true,cond:true,fatt:true}};pfDraw()}
+function pfDraw(){const {P}=PF,co=byId('companies',PF.co);const G=PF.G=pfGroups(P,PF.co);if(!PF.sel)PF.sel={};G.forEach(g=>{if(PF.sel[g.k]===undefined)PF.sel[g.k]=g.m.c?g.m.c.id:'skip'});
+  const L=S.companies.filter(c=>!c.inactive).sort((a,b)=>a.name.localeCompare(b.name,'it')),old=PF.co&&byId('cstat',PF.co+'|'+PF.y);
+  const pv=(S.pvinv||[]).filter(x=>x.coId===PF.co&&+x.year===+PF.y);
+  const bl=P.blocks.map(b=>{const p=pv.find(x=>Math.abs(num(x.imp)-b.tot)<1.5);return `<li>Gruppo ${b.i+1}: ${P.rows.filter(r=>r.blk===b.i).length} fatture · imponibile ${eur(b.imp)} · provvigioni <b>${eur(b.tot)}</b> → ${p?`proforma <b>${esc(p.num)}</b> del ${esc(String(p.date).split('-').reverse().join('/'))} (${QROM[p.q-1]} trim., ${esc(p.status||'')})`:'<span class="muted">nessuna proforma con questo importo</span>'}</li>`}).join('');
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(1150px,calc(100% - 16px));max-height:94vh;overflow:auto"><header><h3>💶 ${esc(P.file)}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p style="margin:0 0 8px">${esc(P.title)} · <b>${P.rows.length}</b> fatture · imponibile <b>${eur(P.rows.reduce((s,r)=>s+r.imp,0))}</b> · provvigioni <b>${eur(P.rows.reduce((s,r)=>s+r.prov,0))}</b></p>
+  <div class="acts" style="gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:8px"><label class="fld"><span>Azienda</span><select id="pfCo"><option value="">— scegli —</option>${L.map(c=>`<option value="${c.id}" ${c.id===PF.co?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+   <label class="fld"><span>Anno delle statistiche</span><input id="pfY" value="${PF.y}" inputmode="numeric" style="width:80px"></label>
+   <label><input type="checkbox" id="pfO_st" ${PF.opt.st?'checked':''}> Statistiche (fatturato per cliente e regione)</label>
+   <label><input type="checkbox" id="pfO_cond" ${PF.opt.cond?'checked':''}> Condizioni nella scheda di ogni cliente</label>
+   <label><input type="checkbox" id="pfO_fatt" ${PF.opt.fatt?'checked':''}> Dettaglio fatture e provvigioni</label></div>
+  ${old?`<p class="muted" style="margin:0 0 6px;font-size:12.5px;color:var(--warn)">Le statistiche ${PF.y} di ${esc(co.name)} già caricate (${esc(old.file||'')}) vengono sostituite.</p>`:''}
+  ${P.blocks.length&&PF.co?`<ul style="margin:0 0 8px;padding-left:18px;font-size:13px">${bl}</ul>`:''}
+  <div style="max-height:52vh;overflow:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr><th>Nel file</th><th>Cliente nell'app</th><th class="num">Fatture</th><th class="num">Imponibile</th><th class="num">Provv.</th><th>Condizioni trovate (sconto → provvigione)</th></tr></thead><tbody>
+  ${G.map(g=>{const s=PF.sel[g.k],opts=[...g.m.cand.map(c=>[c.id,c.name+(c.city?' · '+c.city:'')+((c.links||[]).some(l=>l.companyId===PF.co)?' ✔':'')]),['new','+ Crea nuova scheda'],['skip','✕ Salta']];
+    return `<tr style="${g.m.chk&&s!=='skip'?'background:#fff7e0':''}"><td><b>${esc(g.name)}</b>${g.m.how?`<div class="muted" style="font-size:11.5px">${esc(g.m.how)}</div>`:''}</td><td><select data-pfs="${esc(g.k)}" style="max-width:320px">${opts.map(([v,t])=>`<option value="${esc(v)}" ${s===v?'selected':''}>${esc(t)}</option>`).join('')}</select></td>
+    <td class="num">${g.rows.length}</td><td class="num">${eur(g.imp)}</td><td class="num">${eur(g.prov)}</td><td style="font-size:12.5px">${g.conds.map((c,i)=>`${i===g.conds.indexOf(g.main)?'<b>':''}${esc(c.txt||'—')} → ${String(c.pct).replace('.',',')}%${i===g.conds.indexOf(g.main)?'</b>':''}${c.camp?' <span class="muted">(campione)</span>':''} <span class="muted">${c.n} fatt.</span>`).join('<br>')}</td></tr>`}).join('')}</tbody></table></div>
+  <p class="muted" style="font-size:12px;margin:6px 0 0">In grassetto la condizione che va nella scheda (quella con più fatturato, esclusi i campioni). Le altre restano scritte nelle note delle condizioni. Righe gialle: più schede possibili, controlla.</p>
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="pfGo" ${PF.co?'':'disabled'}>Carica</button></footer></div>`;
+  $('#pfCo').onchange=e=>{PF.co=e.target.value;PF.sel={};pfDraw()};$('#pfY').onchange=e=>{PF.y=+e.target.value||PF.y;pfDraw()};
+  ['st','cond','fatt'].forEach(k=>$('#pfO_'+k).onchange=e=>{PF.opt[k]=e.target.checked});
+  document.querySelectorAll('#modal [data-pfs]').forEach(s=>s.onchange=()=>{PF.sel[s.dataset.pfs]=s.value});
+  $('#pfGo').onclick=pfSave}
+async function pfSave(){const {P,G,co:coId,y,opt}=PF,co=byId('companies',coId);if(!co)return;const b=$('#pfGo');b.disabled=true;
+  const dt=new Date().toLocaleDateString('it-IT'),idOf={};let nc=0,nn=0;
+  for(const g of G){let s=PF.sel[g.k];if(s==='skip')continue;let c=s==='new'?null:byId('clients',s);
+    if(s==='new'){c={id:uid(),name:g.name.replace(/\b\w/g,m=>m.toUpperCase()),links:[{companyId:coId,customs:[]}],contacts:[]};await save('clients',c,true);nn++}
+    idOf[g.k]=c.id;
+    if(opt.cond){const C=JSON.parse(JSON.stringify(c));C.links=C.links||[];let L=C.links.find(l=>l.companyId===coId);if(!L){L={companyId:coId,customs:[],notes:''};C.links.push(L)}
+      const m=g.main||{};if(m.sc&&!(String(L.extra||'')===m.sc&&!L.discount))L.discount=m.sc;if(m.pct)L.provv=String(m.pct).replace('.',',');
+      const lines=g.conds.map(x=>`${x.txt||'—'} → provvigione ${String(x.pct).replace('.',',')}%${x.camp?' (campione)':''} · ${x.n} fatt. · ${eur(x.imp)}`);
+      const tag='[Provvigioni '+co.name.split(/\s/)[0]+' '+y;const keep=String(L.conf||'').split('\n\n').filter(p=>!p.startsWith(tag)).join('\n\n').trim();
+      L.conf=(keep?keep+'\n\n':'')+tag+' · import '+dt+']\n'+lines.join('\n')+(m.list?'\nPrezzo di listino (senza sconto)':'');
+      await save('clients',C,true);nc++}}
+  if(opt.st){const R=new Map();G.forEach(g=>{const id=idOf[g.k],c=id&&byId('clients',id),n=c?c.name:g.name,rg=(c&&regOf(c))||'Non assegnata';const k=n+'\u0001'+rg;R.set(k,(R.get(k)||0)+g.imp)});
+    const mx=Math.max(...P.rows.filter(r=>+String(r.date).slice(0,4)===+y).map(r=>+String(r.date).slice(5,7)||0),0);
+    await save('cstat',{id:coId+'|'+y,companyId:coId,year:+y,period:mx&&mx<12?'GEN-'+ES180M[mx-1]:'',file:P.file,at:Date.now(),rows:[...R].map(([k,v])=>{const [n,rg]=k.split('\u0001');return {n,z:rg,reg:rg,v:stR2(v)}})},true)}
+  if(opt.fatt){const pv=(S.pvinv||[]).filter(x=>x.coId===coId&&+x.year===+y);const pvOf=P.blocks.map(b=>(pv.find(x=>Math.abs(num(x.imp)-b.tot)<1.5)||{}).id||'');
+    await save('pvfatt',{id:coId+'|'+y,companyId:coId,year:+y,file:P.file,at:dt,rows:P.rows.map(r=>{const g=G.find(g=>g.rows.includes(r));return {...r,clientId:g&&idOf[g.k]||'',pvId:pvOf[r.blk]||''}})},true)}
+  closeModal();ui.view='statistiche';ui.stTab='rep';ui.stCo=coId;render();
+  toast([opt.st?'Statistiche '+y+' salvate':'',opt.cond?nc+' schede cliente aggiornate':'',nn?nn+' nuove schede':'',opt.fatt?P.rows.length+' fatture con provvigioni':''].filter(Boolean).join(' · '))}
+/* lettura dal pulsante «Carica statistiche» */
+{const _l=stLoadFiles;stLoadFiles=async function(files){const rest=[],found=[];
+  for(const f of files){if(/\.(xlsx?|xlsm)$/i.test(f.name)&&typeof XLSX!=='undefined'){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let r=null;
+      for(const n of wb.SheetNames){r=pfParse(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}),f.name);if(r)break}if(r){found.push(r);continue}}catch(e){console.warn(e)}}rest.push(f)}
+  if(rest.length)await _l.call(this,rest);if(found.length)pfModal(found[0])}}
+/* scheda cliente: provvigione e fatture */
+const pfRowsFor=(clId,coId)=>(S.pvfatt||[]).filter(d=>d.companyId===coId).sort((a,b)=>b.year-a.year).map(d=>({y:d.year,R:d.rows.filter(r=>r.clientId===clId)})).filter(o=>o.R.length);
+{const _lc=linkCard;linkCard=function(c,L){let h=_lc(c,L);if(!h)return h;
+  if(L.provv)h=h.replace('<span class="chip">Sconto base',`<span class="chip">Provvigione <b>${esc(L.provv)}%</b></span><span class="chip">Sconto base`);
+  const F=pfRowsFor(c.id,L.companyId);if(F.length){const tb=F.map(o=>`<div style="margin-top:4px"><b>${o.y}</b>: ${o.R.length} fatture · imponibile ${eur(o.R.reduce((s,r)=>s+r.imp,0))} · provvigioni ${eur(o.R.reduce((s,r)=>s+r.prov,0))}</div><table class="tbl" style="font-size:12px;width:100%"><thead><tr><th>N.</th><th>Data</th><th class="num">Imponibile</th><th>Condizione</th><th class="num">Provv. %</th><th class="num">Provv. €</th><th>Pagamento</th><th>Note</th></tr></thead><tbody>${o.R.map(r=>`<tr><td>${esc(r.nf)}</td><td>${esc(String(r.date).split('-').reverse().join('/'))}</td><td class="num">${eur(r.imp)}</td><td>${esc(r.cond)}</td><td class="num">${String(r.pct).replace('.',',')}</td><td class="num">${eur(r.prov)}</td><td>${esc(r.state)}</td><td>${esc(r.note)}</td></tr>`).join('')}</tbody></table>`).join('');
+    const blk=`<details class="muted" style="font-size:12.5px;margin-top:6px"><summary>💶 Fatture e provvigioni (${F.map(o=>o.y+': '+o.R.length).join(' · ')})</summary>${tb}</details>`;
+    h=/<div><button class="btn sm pri" data-act="plOpen"/.test(h)?h.replace(/(<div><button class="btn sm pri" data-act="plOpen")/,blk+'$1'):h.replace(/<\/div>\s*$/,blk+'</div>')}
+  return h}}
+/* proforma: dettaglio delle fatture che la compongono */
+{const _pe=pvEditor;pvEditor=function(p){let h=_pe(p);const R=(S.pvfatt||[]).flatMap(d=>d.rows.filter(r=>r.pvId===p.id).map(r=>({...r})));if(!R.length)return h;
+  const tp=stR2(R.reduce((s,r)=>s+r.prov,0)),ok=Math.abs(tp-num(p.imp))<1.5,cn=r=>{const c=r.clientId&&byId('clients',r.clientId);return c?c.name:r.cli};
+  const sec=`<section class="sec"><header><h3>🧾 Fatture della proforma (${R.length})</h3></header><p class="muted" style="margin:0 0 6px;font-size:12.5px">Dal file provvigioni: totale provvigioni <b>${eur(tp)}</b>${ok?' = imponibile della proforma ✔':' · imponibile della proforma '+eur(num(p.imp))+' <b style="color:var(--warn)">diverso</b>'}</p>
+   <div class="tw"><table style="font-size:12.5px"><thead><tr><th>N.</th><th>Data</th><th>Cliente</th><th class="num">Imponibile</th><th>Condizione</th><th class="num">%</th><th class="num">Provv. €</th><th>Pagamento</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.nf)}</td><td>${esc(String(r.date).split('-').reverse().join('/'))}</td><td>${esc(cn(r))}</td><td class="num">${eur(r.imp)}</td><td>${esc(r.cond)}</td><td class="num">${String(r.pct).replace('.',',')}</td><td class="num">${eur(r.prov)}</td><td>${esc(r.state)}</td></tr>`).join('')}
+   <tr style="font-weight:700"><td colspan="3">Totale</td><td class="num">${eur(R.reduce((s,r)=>s+r.imp,0))}</td><td></td><td></td><td class="num">${eur(tp)}</td><td></td></tr></tbody></table></div></section>`;
+  return h.replace(/(<section class="sec"><header><h3>Anteprima<\/h3>)/,sec+'$1')}}
 </script>
 <script>init();</script>
 
