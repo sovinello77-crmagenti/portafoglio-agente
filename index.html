@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 28/12/2026 · 182'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 28/12/2026 · 183'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 28/12/2026 · 182</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 28/12/2026 · 183</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11544,6 +11544,36 @@ const pfRowsFor=(clId,coId)=>(S.pvfatt||[]).filter(d=>d.companyId===coId).sort((
    <div class="tw"><table style="font-size:12.5px"><thead><tr><th>N.</th><th>Data</th><th>Cliente</th><th class="num">Imponibile</th><th>Condizione</th><th class="num">%</th><th class="num">Provv. €</th><th>Pagamento</th></tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r.nf)}</td><td>${esc(String(r.date).split('-').reverse().join('/'))}</td><td>${esc(cn(r))}</td><td class="num">${eur(r.imp)}</td><td>${esc(r.cond)}</td><td class="num">${String(r.pct).replace('.',',')}</td><td class="num">${eur(r.prov)}</td><td>${esc(r.state)}</td></tr>`).join('')}
    <tr style="font-weight:700"><td colspan="3">Totale</td><td class="num">${eur(R.reduce((s,r)=>s+r.imp,0))}</td><td></td><td></td><td class="num">${eur(tp)}</td><td></td></tr></tbody></table></div></section>`;
   return h.replace(/(<section class="sec"><header><h3>Anteprima<\/h3>)/,sec+'$1')}}
+</script>
+<script>
+/* ---------- v183: ricerca clienti/aziende sempre a portata (anche con una scheda aperta e nelle altre sezioni) ---------- */
+const GS={i:0,L:[]};
+function gsFind(q){const s=mzN(q);if(s.length<2)return [];const w=q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const hay=o=>(o.name+' '+(o.city||'')+' '+(o.prov||'')+' '+[].concat(o.contacts||[]).map(c=>(c&&c.name)||'').join(' ')+' '+[].concat(o.oldNames||[]).map(x=>typeof x==='string'?x:(x&&x.name)||'').join(' ')).toLowerCase();
+  const sc=o=>{const n=mzN(o.name);return n.startsWith(s)?0:n.includes(s)?1:2};
+  const C=S.clients.filter(c=>w.every(x=>hay(c).includes(x))).map(c=>({t:'c',o:c,s:sc(c)+(c.status==='Inattivo'?3:0)}));
+  const A=S.companies.filter(c=>w.every(x=>hay(c).includes(x))).map(c=>({t:'a',o:c,s:sc(c)+(c.inactive?3:0)}));
+  const aFirst=ui.view==='aziende';return [...C,...A].sort((a,b)=>a.s-b.s||(aFirst?(a.t==='a'?-1:1)-(b.t==='a'?-1:1):(a.t==='c'?-1:1)-(b.t==='c'?-1:1))||a.o.name.localeCompare(b.o.name,'it')).slice(0,14)}
+function gsHide(){const b=document.getElementById('gsDrop');if(b)b.remove()}
+function gsShow(inp){const L=GS.L=gsFind(inp.value);gsHide();if(!L.length&&mzN(inp.value).length<2)return;GS.i=Math.min(GS.i,Math.max(0,L.length-1));
+  const r=inp.getBoundingClientRect(),d=document.createElement('div');d.id='gsDrop';d.setAttribute('role','listbox');
+  d.style.cssText=`position:fixed;left:${Math.max(8,r.left)}px;top:${r.bottom+4}px;width:${Math.max(r.width,360)}px;max-width:calc(100vw - 16px);max-height:60vh;overflow:auto;background:var(--surface,#fff);border:1px solid var(--line,#ccc);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:9999;font-size:14px`;
+  d.innerHTML=L.length?L.map((x,i)=>`<div data-gsi="${i}" role="option" style="padding:8px 12px;cursor:pointer;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line,#eee);${i===GS.i?'background:var(--accent,#0b5c6b);color:#fff':''}"><span style="font-size:12px;opacity:.8;width:62px;flex:none">${x.t==='c'?'👤 Cliente':'🏢 Azienda'}</span><span style="flex:1"><b>${esc(x.o.name)}</b> <span style="opacity:.75;font-size:12.5px">${esc([x.o.city,x.o.prov&&'('+x.o.prov+')'].filter(Boolean).join(' '))}${x.t==='c'&&x.o.status==='Inattivo'?' · inattivo':''}</span></span></div>`).join('')+`<div style="padding:5px 12px;font-size:11.5px;opacity:.7">↑↓ per scegliere · Invio per aprire · Esc per chiudere</div>`
+    :`<div style="padding:10px 12px;opacity:.7">Nessun cliente o azienda con «${esc(inp.value)}»</div>`;
+  document.body.appendChild(d)}
+function gsOpen(x){gsHide();if(!x)return;ui.qid=null;ui.pl=null;ui.q='';ui.view=x.t==='c'?'clienti':'aziende';ui.sel=x.o.id;try{history.replaceState(null,'','#'+ui.view)}catch(e){}render();const a=$('#app');if(a)a.scrollTop=0}
+const gsActive=t=>t&&(t.id==='gqx'||(t.id==='gq'&&ui.sel&&['clienti','aziende'].includes(ui.view)));
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='gqx'){GS.i=0;gsShow(t);return}if(t.id==='gq'){if(gsActive(t)){GS.i=0;setTimeout(()=>{const n=$('#gq');if(n&&document.activeElement===n)gsShow(n)},0)}else gsHide()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(!gsActive(t)||!document.getElementById('gsDrop'))return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();GS.i=Math.max(0,Math.min(GS.L.length-1,GS.i+(e.key==='ArrowDown'?1:-1)));gsShow(t);const a=document.querySelector('#gsDrop [data-gsi="'+GS.i+'"]');if(a)a.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();gsOpen(GS.L[GS.i])}
+  else if(e.key==='Escape'){e.stopImmediatePropagation();gsHide()}},true);
+document.addEventListener('mousedown',e=>{const o=e.target.closest&&e.target.closest('[data-gsi]');if(o){e.preventDefault();gsOpen(GS.L[+o.dataset.gsi]);return}if(!e.target.closest||!e.target.closest('#gsDrop,#gq,#gqx'))gsHide()},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(gsActive(t)&&mzN(t.value).length>=2)gsShow(t)});
+window.addEventListener('resize',gsHide);document.addEventListener('scroll',e=>{const d=document.getElementById('gsDrop');if(!d||(e.target.closest&&e.target.closest('#gsDrop')))return;const i=document.activeElement;if(i&&gsActive(i)){const r=i.getBoundingClientRect();d.style.top=(r.bottom+4)+'px';d.style.left=Math.max(8,r.left)+'px'}else gsHide()},true);
+{const _r=render;render=function(...a){gsHide();const r=_r.apply(this,a);try{const b=$('#searchBox');if(b&&!b.querySelector('input')){b.innerHTML=`<input id="gqx" type="search" placeholder="🔎 Cerca cliente o azienda…" autocomplete="off" aria-label="Cerca cliente o azienda">`}
+  else{const g=$('#gq');if(g&&ui.sel&&['clienti','aziende'].includes(ui.view))g.placeholder='🔎 Cerca '+(ui.view==='aziende'?'azienda o cliente':'cliente o azienda')+' (apre la scheda)…'}
+  setTimeout(()=>{const g=document.activeElement;if(g&&gsActive(g)&&mzN(g.value).length>=2)gsShow(g)},30)}catch(e){}return r}}
 </script>
 <script>init();</script>
 
