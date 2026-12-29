@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 29/12/2026 · 196'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 29/12/2026 · 197'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 196</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 197</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -12094,6 +12094,28 @@ function sprTab(){const M=new Map();S.spese.forEach(d=>{if(!String(d.date||'').s
 function sprFix(j){const R=j.rules||{},X=[],by=(j.docs||[]);S.spese.forEach(d=>{if(d.fuel)return;const x=by.find(q=>q.no===d.no&&mzN(q.supplier)===mzN(d.supplier)),c=Object.keys(R).find(s=>mzN(s)===mzN(d.supplier)),n={...d};let ch=false;if(c&&d.rows.length===1&&d.rows[0].cat!==R[c]){n.rows=[{...d.rows[0],cat:R[c]}];ch=true}if(x&&x.reg&&!d.reg){n.reg=x.reg;ch=true}if(ch)X.push(n)});
   if(!X.length&&!S.spese.length){toast('Prima carica le fatture');return}confirmBox(`Aggiorno categoria e regione di ${X.length} spese già caricate? Gli importi non cambiano e le regioni che hai già scelto restano.`,async()=>{const m={...sprRules()};Object.entries(R).forEach(([s,c])=>m[mzN(s)]=c);await save('settings',{id:'spzreg',m},true);for(const n of X)await save('spese',n,true);if(ui.view!=='spese')setView('spese');else render();toast(X.length+' spese aggiornate')},'Aggiorna')}
 {const _f=spxFiles;spxFiles=async function(files){const F=[...files];for(const f of F)if(/\.json$/i.test(f.name)){let j;try{j=JSON.parse(await f.text())}catch(e){}if(j&&j.kind==='spesefix'){sprFix(j);return}}return _f(F)}}
+</script>
+<script>
+/* ---------- v197: ogni categoria può stare nella sezione che vuoi ---------- */
+const szMap=()=>{const d=byId('settings','spzsez');return d&&d.m||{}},SZ_O=Object.fromEntries(Object.entries(SFL_G).map(([k,g])=>[k,g[1]]));
+const szOf=c=>{const m=szMap()[c];if(m&&SFL_G[m])return m;return Object.keys(SZ_O).find(k=>k!=='altro'&&SZ_O[k](c))||'altro'};
+Object.keys(SFL_G).forEach(k=>{SFL_G[k][1]=c=>szOf(c)===k});
+SPR_T.t[1]=c=>/^Treni/.test(c)||(szOf(c)==='viag'&&!/^(Hotel|Ristoranti)/.test(c));
+const szOpts=(sel)=>Object.entries(SFL_G).map(([k,g])=>`<option value="${k}" ${k===sel?'selected':''}>${esc(g[0])}</option>`).join('');
+/* menu categorie raggruppato per sezione */
+function szCats(cur){const C=[...new Set([...spxCats(),...Object.keys(szMap()),cur])];return Object.entries(SFL_G).map(([k,g])=>{const L=C.filter(c=>szOf(c)===k);return L.length?`<optgroup label="${esc(g[0])}">${L.map(c=>`<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('')}</optgroup>`:''}).join('')}
+{const _c=sprCell;sprCell=function(d){let h=_c(d);if(d.fuel)return h;h=h.replace(/(<select data-sprc="([^"]*)"[^>]*>)[\s\S]*?(<option value="\+">)/g,(m,a,id,z)=>{const [i,k]=id.split('|'),o=byId('spese',i);return a+szCats(o&&o.rows[+k]?o.rows[+k].cat:'Altro')+z});
+  return h+d.rows.map((r,i)=>{const k=r._i==null?i:r._i,s=szOf(r.cat);return s==='altro'||!SPX_C.includes(r.cat)?`<div style="margin-top:2px;display:flex;align-items:center;gap:6px;font-size:12px"><span class="muted">Sezione</span><select data-sz="${d.id}|${k}" aria-label="Sezione" style="font-size:12.5px;padding:4px 6px;max-width:190px">${szOpts(s)}</select></div>`:''}).join('')}}
+async function szSet(cat,k){const m={...szMap()};if((Object.keys(SZ_O).find(x=>x!=='altro'&&SZ_O[x](cat))||'altro')===k)delete m[cat];else m[cat]=k;await save('settings',{id:'spzsez',m},true)}
+document.addEventListener('change',async e=>{const D=e.target.dataset||{};if(D.sz){const [id,i]=D.sz.split('|'),o=byId('spese',id),k=e.target.value;if(!o)return;const c=o.rows[+i].cat;if(c==='Altro'){await sprSet(id,+i,SFL_G[k][2]||'Altro');return}await szSet(c,k);render();const n=S.spese.filter(d=>d.rows.some(r=>r.cat===c)).length;toast('«'+c+'» ora sta in '+SFL_G[k][0].replace(/^\S+ /,'')+(n>1?' ('+n+' spese)':''))}
+  else if('szn' in D&&SPRQ){await szSet(SPRQ.cat,e.target.value);render()}});
+/* categoria scritta a mano: chiede subito la sezione */
+{const _s=sprSet;sprSet=async function(id,k,cat){await _s(id,k,cat);if(!SPX_C.includes(cat)&&SPRQ&&SPRQ.cat===cat){const p=document.querySelector('#modal .sheet p');if(p)p.insertAdjacentHTML('beforebegin',`<label class="fld" style="margin-bottom:8px"><span>In quale sezione metto «${esc(cat)}»?</span><select data-szn>${szOpts(szOf(cat))}</select></label>`)}}}
+/* elenco di tutte le categorie */
+function szModal(){const C=[...new Set([...S.spese.flatMap(d=>d.rows.map(r=>r.cat)),...Object.keys(szMap())])].filter(c=>c&&c!=='Altro'&&!/^(Carburante|Telepass|Pedaggi)/.test(c)).sort((a,b)=>a.localeCompare(b,'it'));$('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(560px,calc(100% - 16px))"><header><h3>Categorie e sezioni</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header><p class="muted" style="margin:0 0 8px;font-size:13px">Scegli in quale sezione mostrare ogni categoria. Vale per tutte le spese, anche future.</p><div style="overflow:auto;max-height:60vh">${C.map(c=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${esc(c)} <span class="muted">(${S.spese.filter(d=>d.rows.some(r=>r.cat===c)).length})</span></span><select data-szc="${esc(c)}" aria-label="Sezione di ${esc(c)}">${szOpts(szOf(c))}</select></div>`).join('')}</div><footer><button class="btn pri" data-act="closeModal">Fatto</button></footer></div>`}
+document.addEventListener('change',async e=>{const c=e.target.dataset&&e.target.dataset.szc;if(c==null)return;await szSet(c,e.target.value);render()});
+ACT.szOpen=()=>szModal();
+{const _v=spxView;spxView=function(){return _v().replace('data-act="spxXls">Esporta Excel</button>','data-act="spxXls">Esporta Excel</button><button class="btn sm" data-act="szOpen">Categorie e sezioni</button>')}}
 </script>
 <script>init();</script>
 
