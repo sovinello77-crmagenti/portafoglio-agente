@@ -5447,7 +5447,7 @@ const BF_SC=[
  ['ZANZARIERE CASSONETTI','zcass','42 mm - 31 mm - 40 mm',['65+6%','65+4%','65%','62%'],'zan'],['GUIDE E ACC. ZANZARIERE','zguide','GUIDE E ACCESSORI',['64%','63%','62%','54%'],'zan']];
 const BF_CLS=['R1','R2','R3','S'];
 /* trasporti fuori regione: [voce, Italia, Sicilia, Sardegna] (null = non previsto) */
-const BF_PESI=[['0 - 5',12,15,23],['6 - 10',13,17,22],['11 - 30',16,23,28],['31 - 50',25,33,40],['51 - 100',35,45,48],['101 - 125',51,60,68],['126 - 150',68,63,73],['151 - 175',83,83,88],['176 - 200',105,88,93],['201 - 225',118,null,null],['226 - 250',134,102,108],['251 - 275',150,null,null],['276 - 300',165,118,130],['301 - 325',180,null,null],['326 - 350',195,138,155]];
+const BF_PESI=[['0 - 5',12,15,23],['6 - 10',13,17,22],['11 - 30',16,23,28],['31 - 50',25,33,40],['51 - 100',35,45,48],['101 - 125',51,60,68],['126 - 150',68,63,73],['151 - 175',83,83,88],['176 - 200',105,88,93],['201 - 225',118,null,null],['226 - 250',134,102,134],['251 - 275',150,null,null],['276 - 300',165,118,165],['301 - 325',180,null,null],['326 - 350',195,138,195]];
 const BF_ZPEZZI=[['da 1 a 3 pz',20,25,35],['da 4 a 8 pz',26,35,45],['da 9 a 12 pz',46,50,55],['da 13 a 18 pz',60,65,75],['da 19 a 25 pz',80,85,100],['Equilibrio 1 pz',40,46,50],['Equilibrio 2 pz',55,61,70]];
 const BF_COLLAGE={w:[50,70,90,110,130,150],rows:[[50,5,7,11,12,13,15],[80,8,12,15,18,21,24],[110,11,16,20,25,29,33],[130,13,19,24,29,34,39],[150,15,21,27,33,39,45],[180,18,26,33,40,47,54],[210,21,30,38,47,55,63],[230,23,33,42,51,60,69]]};
 const FMT={'batflex-fr':{name:'SCHEDA CLIENTE F.R.',title:'SCHEDA CLIENTE F.R. (REV. 07/2026)',co:/batflex/i,folder:'BATFLEX'}};
@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 29/12/2026 · 199'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 29/12/2026 · 202'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 199</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 202</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -12210,6 +12210,47 @@ document.addEventListener('input',e=>{if(e.target.id==='bfoQ'){ui.bfQ=e.target.v
 /* scheda del cliente */
 {const _c=clientDetail;clientDetail=function(c){const h=_c(c);if(c.competitor)return h;const L=S.cforms.filter(f=>f.clientId===c.id&&FMT[f.tpl]).sort((a,b)=>(b.date||'').localeCompare(a.date||''));if(!L.length)return h;const s=`<section class="sec"><header><h3>📁 Schede cliente per le aziende</h3></header>${L.map(f=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:200px"><b>${esc(FMT[f.tpl].folder)}</b> · ${esc(fdate(f.date))} ${fmSentPill(f)}</div>${bfoSd(f)}<button class="btn sm" data-act="bfoOpen" data-id="${f.id}">Apri</button>${f.old&&f.old.id?`<button class="btn sm" data-act="bfoPdf" data-id="${f.id}">PDF</button>`:''}</div>`).join('')}</section>`;
   for(const m of['<section class="sec"><header><h3>Preventivi','<section class="sec"><header><h3>Settori']){const i=h.indexOf(m);if(i>=0)return h.slice(0,i)+s+h.slice(i)}const i=h.lastIndexOf('</div>');return h.slice(0,i)+s+h.slice(i)}}
+</script>
+<script>
+/* ---------- v200: anteprima della scheda cliente dentro il programma, senza scaricare ---------- */
+let FPV=null;
+function fpvShell(t,sub){$('#modal').innerHTML=`<div class="scrim" data-act="fpvX"></div><div class="sheet" style="width:min(900px,calc(100% - 16px));max-height:96vh"><header><h3>${t}${sub?` <span class="muted" style="font-weight:400;font-size:14px">· ${esc(sub)}</span>`:''}</h3><button class="x" data-act="fpvX" aria-label="Chiudi">×</button></header><div id="fpvB" style="overflow:auto;height:76vh;background:#6b7074;border-radius:8px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px"><p style="color:#fff">Preparo l'anteprima…</p></div><footer id="fpvF"><button class="btn" data-act="fpvX">Chiudi</button></footer></div>`}
+const fpvImg=(src,i)=>`<img src="${src}" alt="Pagina ${i+1}" style="width:100%;max-width:794px;height:auto;background:#fff;box-shadow:0 2px 10px #0006;flex:none">`;
+async function fpvCard(id,back){const f=byId('cforms',id);if(!f)return;const me=FPV={id,back,urls:[]};fpvShell('Anteprima scheda',f.a.rs||'');
+  try{const A=await fmAssets(),o=f.out||{},pg=[fmPage1(f,A)];if(o.p2f!==false||o.p2p!==false||o.n2!==false)pg.push(fmPage2(f,A));if(o.tr!==false)pg.push(fmPageTr(f,A));let first=true;
+    for(let i=0;i<pg.length;i++){const r=await fmRender(pg[i]);if(FPV!==me)return;const u=URL.createObjectURL(new Blob([r.jpg],{type:'image/jpeg'}));me.urls.push(u);const b=$('#fpvB');if(!b)return;if(first){b.innerHTML='';first=false}b.insertAdjacentHTML('beforeend',fpvImg(u,i))}
+    const F=$('#fpvF');if(F)F.innerHTML=`${f.old&&f.old.id?`<button class="btn" data-act="bfoPdf" data-id="${id}" style="margin-right:auto">Vedi l'originale</button>`:''}<button class="btn" data-act="fpvX">Chiudi</button><button class="btn" data-act="fpvDl">Scarica PDF</button><button class="btn pri" data-act="fpvSend">Invia…</button>`}
+  catch(e){console.error(e);const b=$('#fpvB');if(b)b.innerHTML='<p style="color:#fff">Anteprima non riuscita. Riprova.</p>'}}
+/* PDF originale della vecchia scheda: mostrato qui, non scaricato */
+async function fpvOld(id){const f=byId('cforms',id);if(!f||!f.old||!f.old.id)return;const me=FPV={id,old:true,urls:[]};fpvShell('Vecchia scheda originale',f.old.name||'');
+  try{const u=await blobLoad(f.old.id);if(!u)throw Error('blob');const ab=await (await fetch(u)).arrayBuffer(),s=new Uint8Array(ab,0,Math.min(5,ab.byteLength)),pdf=String.fromCharCode(...s).startsWith('%PDF');me.file=new File([ab],f.old.name||'scheda.pdf',{type:pdf?'application/pdf':f.old.type||'image/jpeg'});const b=$('#fpvB');if(FPV!==me||!b)return;
+    if(!pdf){const x=URL.createObjectURL(me.file);me.urls.push(x);b.innerHTML=fpvImg(x,0)}
+    else{const lib=await pdfLoadLib(),doc=await lib.getDocument({data:new Uint8Array(ab.slice(0))}).promise;if(FPV!==me)return;b.innerHTML='';for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(2,1588/v0.width)}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText='width:100%;max-width:794px;height:auto;background:#fff;box-shadow:0 2px 10px #0006;flex:none';await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(FPV!==me)return;b.appendChild(c)}}
+    const F=$('#fpvF');if(F)F.innerHTML=`<button class="btn" data-act="fpvX">Chiudi</button><button class="btn" data-act="fpvDl">Scarica</button>`}
+  catch(e){console.error(e);const b=$('#fpvB');if(b)b.innerHTML='<p style="color:#fff">PDF non disponibile adesso: controlla la connessione e riprova.</p>'}}
+Object.assign(ACT,{fpv:d=>fpvCard(d.id||ui.fm,d.back),bfoPdf:d=>fpvOld(d.id),
+  fpvX:()=>{const p=FPV;FPV=null;if(p)setTimeout(()=>p.urls.forEach(u=>URL.revokeObjectURL(u)),500);if(p&&p.back&&FM())fmOutModal();else closeModal()},
+  fpvDl:async()=>{const p=FPV;if(!p)return;try{fmDl(p.old?p.file:await fmPdfFile(byId('cforms',p.id)))}catch(e){toast('PDF non riuscito')}},
+  fpvSend:()=>{const p=FPV;FPV=null;if(!p)return;if(ui.fm!==p.id||ui.view!=='moduli'){ui.view='moduli';ui.fm=p.id;const f=byId('cforms',p.id);ui.fmF=f.tpl;render()}fmOutModal()}});
+{const _e=fmEditor;fmEditor=function(f){return _e(f).replace('<button class="btn pri" data-act="fmOut">','<button class="btn" data-act="fpv">👁 Anteprima</button><button class="btn pri" data-act="fmOut">').replace('>Apri il PDF</button>','>👁 Vedi il PDF</button>')}}
+{const _m=fmOutModal;fmOutModal=function(){_m();const b=document.querySelector('#modal [data-act="fmGo"][data-w="dl"]');if(b)b.insertAdjacentHTML('beforebegin','<button class="btn" data-act="fpv" data-back="1">👁 Anteprima</button>')}}
+{const _l=fmList;fmList=function(){return _l().replace(/(<input type="date" data-fmsd="([^"]+)"[^>]*><\/label>)/g,'$1<button class="btn sm" data-act="fpv" data-id="$2">👁 Anteprima</button>')}}
+{const _c=clientDetail;clientDetail=function(c){return _c(c).replace(/<button class="btn sm" data-act="bfoOpen" data-id="([^"]+)">Apri<\/button>/g,(m,id)=>`<button class="btn sm" data-act="fpv" data-id="${id}">👁 Anteprima</button>`+m).replace(/(data-act="bfoPdf" data-id="[^"]+">)PDF</g,'$1Originale<')}}
+</script>
+<script>
+/* ---------- v200: «← Indietro» in alto: torna alla pagina da cui sei arrivato, nello stesso punto ---------- */
+const NBK=['view','sel','qid','mq','comp','fm','fmF','csel','svsel','gf','pvId','mk','co','esCo','stCo','retQ','cprev','aprev','qprev'];
+let NBS=[],NBL=null,NBP=false,NBY=0,NBX=false;
+const nbPrim=x=>x===null||(typeof x!=='object'&&typeof x!=='function');
+const nbKey=()=>JSON.stringify([NBK.map(k=>nbPrim(ui[k])?ui[k]||'':'o'),ui.pl?[ui.pl.clientId,ui.pl.companyId]:'',ui.view==='spese'?SPV.g||'':'']);
+const nbSnap=()=>({k:nbKey(),u:Object.fromEntries(Object.entries(ui).filter(([,x])=>nbPrim(x))),pl:ui.pl?{...ui.pl}:null,g:SPV.g||''});
+function nbOk(s){const u=s.u,h=(c,i)=>!i||!!byId(c,i);if(u.view==='clienti'&&!h('clients',u.sel))return false;if(u.view==='aziende'&&!h('companies',u.sel))return false;return h('quotes',u.qid)&&h('mquotes',u.mq)&&h('cforms',u.fm)&&(!s.pl||h('clients',s.pl.clientId))}
+function nbBtn(){const t=$('#title');if(!t)return;let b=$('#nbBack');if(!b){b=document.createElement('button');b.id='nbBack';b.className='btn';b.dataset.act='nbBack';b.title='Torna alla pagina precedente';b.innerHTML='← <span>Indietro</span>';t.parentElement.insertBefore(b,t)}b.style.display=NBS.length?'':'none'}
+function nbCommit(){NBP=false;const k=nbKey();if(NBL&&k!==NBL.k&&!NBX){NBS.push({...NBL,y:NBY});if(NBS.length>40)NBS.shift();if(ui.view!==NBL.u.view&&ui.view!=='moduli'){const e=$('#app');if(e)e.scrollTop=0}}NBX=false;NBL=nbSnap();nbBtn()}
+{const _r=render;render=function(...a){if(!NBP){NBP=true;const e=$('#app');NBY=e?e.scrollTop:0;setTimeout(nbCommit,0)}const r=_r.apply(this,a);nbBtn();return r}}
+ACT.nbBack=()=>{let s=NBS.pop();while(s&&(!nbOk(s)||s.k===nbKey()))s=NBS.pop();if(!s){nbBtn();return}closeModal();NBX=true;Object.keys(ui).forEach(k=>{if(k in s.u)ui[k]=s.u[k];else if(nbPrim(ui[k]))delete ui[k]});ui.pl=s.pl;SPV.g=s.g;try{history.replaceState(null,'','#'+ui.view)}catch(e){}
+  render();const go=()=>{const e=$('#app');if(e)e.scrollTop=s.y||0};go();setTimeout(go,0);requestAnimationFrame(()=>requestAnimationFrame(go))};
+document.head.insertAdjacentHTML('beforeend','<style>.back[data-act="fmFolder"]{display:block}#nbBack{flex:none;white-space:nowrap}.top{flex-wrap:wrap}#title{flex:none;white-space:nowrap}@media(min-width:701px){.top #searchBox{flex:1 1 220px;min-width:0;max-width:340px;margin-left:auto}.top #searchBox input{width:100%;min-width:0}}@media(max-width:700px){#nbBack span{display:none}#nbBack{padding:8px 12px}}</style>');
 </script>
 <script>init();</script>
 
