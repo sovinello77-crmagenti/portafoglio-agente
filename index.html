@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 28/12/2026 · 183'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 29/12/2026 · 184'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 28/12/2026 · 183</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 184</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11574,6 +11574,23 @@ window.addEventListener('resize',gsHide);document.addEventListener('scroll',e=>{
 {const _r=render;render=function(...a){gsHide();const r=_r.apply(this,a);try{const b=$('#searchBox');if(b&&!b.querySelector('input')){b.innerHTML=`<input id="gqx" type="search" placeholder="🔎 Cerca cliente o azienda…" autocomplete="off" aria-label="Cerca cliente o azienda">`}
   else{const g=$('#gq');if(g&&ui.sel&&['clienti','aziende'].includes(ui.view))g.placeholder='🔎 Cerca '+(ui.view==='aziende'?'azienda o cliente':'cliente o azienda')+' (apre la scheda)…'}
   setTimeout(()=>{const g=document.activeElement;if(g&&gsActive(g)&&mzN(g.value).length>=2)gsShow(g)},30)}catch(e){}return r}}
+</script>
+<script>
+/* ---------- v184: sposta un agente del cliente nei «Contatti di riferimento» ---------- */
+function agToContact(c,i){const a=(c.agents||[])[i];if(!a)return null;const low=x=>String(x||'').trim().toLowerCase(),dig=x=>String(x||'').replace(/\D/g,'').replace(/^(00)?39(?=\d{9,})/,'');
+  const mob=/^3\d{8,9}$/.test(dig(a.phone)),co=a.companyId&&byId('companies',a.companyId);
+  const notes=[String(a.notes||'').split('\n').filter(l=>!/^Da contatti: /.test(l)).join('\n').trim(),co?'Azienda: '+co.name:''].filter(Boolean).join('\n');
+  const C=(c.contacts||[]).map(x=>({...x})),j=C.findIndex(x=>(a.email&&(low(x.email)===low(a.email)||low(x.emailPers)===low(a.email)))||(a.name&&low(x.name)===low(a.name)));
+  let merged=false;
+  if(j>=0){merged=true;const x=C[j];if(a.email&&!x.email&&low(x.emailPers)!==low(a.email))x.email=a.email;
+    if(a.phone&&dig(x.phone)!==dig(a.phone)&&dig(x.mobile)!==dig(a.phone)){const k=mob?'mobile':'phone',o=mob?'phone':'mobile';if(!x[k])x[k]=a.phone;else if(!x[o])x[o]=a.phone;else x.notes=[x.notes,'Altro telefono: '+a.phone].filter(Boolean).join('\n')}
+    if(notes&&!String(x.notes||'').includes(notes))x.notes=[x.notes,notes].filter(Boolean).join('\n')}
+  else C.push({name:a.name||'',role:'',email:a.email||'',emailPers:'',phone:mob?'':a.phone||'',mobile:mob?a.phone:'',notes});
+  return {doc:{...c,contacts:C,agents:c.agents.filter((_,k)=>k!==i)},merged}}
+ACT.agToCt=d=>{const c=byId('clients',d.id),a=c&&(c.agents||[])[+d.i];if(!a)return;const t=agToContact(c,+d.i);
+  confirmBox(`Spostare <b>${esc(a.name||'questo agente')}</b> da «Agenti» a «Contatti di riferimento»?${t.merged?'<br><span class="muted">Nei contatti c\'è già: completo solo i campi vuoti, senza creare un doppione.</span>':'<br><span class="muted">Email, telefono e note passano con lui.</span>'}`,async()=>{const c2=byId('clients',d.id),i=(c2.agents||[]).findIndex(x=>x.name===a.name&&x.email===a.email&&x.phone===a.phone);if(i<0)return;
+    await save('clients',agToContact(c2,i).doc);toast((a.name||'Agente')+' è ora nei Contatti di riferimento')},'Sposta')};
+{const _a=agSection;agSection=function(c){return _a(c).replace(/(<button class="btn sm" data-act="agEdit" data-id="[^"]*" data-i="(\d+)">Modifica<\/button>)/g,(m,b,i)=>b+`<button class="btn sm" data-act="agToCt" data-id="${c.id}" data-i="${i}" title="Non è un agente: spostalo nei Contatti di riferimento">→ Contatti</button>`)}}
 </script>
 <script>init();</script>
 
