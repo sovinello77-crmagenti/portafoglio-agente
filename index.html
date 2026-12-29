@@ -7111,7 +7111,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(
     return onSave(o)};
   _of(title,fields,vals,wrapped,note);
   const L=S.sectors.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')),g=document.querySelector('#theForm .grid');if(!g)return;
-  g.insertAdjacentHTML('afterend',`<div class="fld" style="margin-top:8px"><span>Settori <span class="muted" id="cfSecN">${cur.size?'('+cur.size+' scelti)':''}</span></span>${L.length>6?'<input id="cfSecQ" type="search" placeholder="🔍 Cerca settore…" autocomplete="off" style="margin-bottom:4px">':''}<div id="cfSecs" class="secs" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;max-height:240px;overflow:auto;padding:6px 8px;border:1px solid var(--line);border-radius:8px">${L.map(s=>`<label class="chk" data-secn="${esc(s.name.toLowerCase())}" style="display:flex;gap:6px;align-items:center;justify-content:flex-start;text-align:left;min-width:0"><input type="checkbox" value="${s.id}" ${cur.has(s.id)?'checked':''} style="width:auto;flex:0 0 auto;margin:0"> <span style="min-width:0">${esc(s.name)}</span></label>`).join('')||'<span class="muted">Nessun settore ancora creato.</span>'}</div>
+  g.insertAdjacentHTML('afterend',`<div class="fld" style="margin-top:8px"><span>Settori <span class="muted" id="cfSecN">${cur.size?'('+cur.size+(cur.size===1?' scelto)':' scelti)'):''}</span></span>${L.length>6?'<input id="cfSecQ" type="search" placeholder="🔍 Cerca settore…" autocomplete="off" style="margin-bottom:4px">':''}<div id="cfSecs" class="secs" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;max-height:240px;overflow:auto;padding:6px 8px;border:1px solid var(--line);border-radius:8px">${L.map(s=>`<label class="chk" data-secn="${esc(s.name.toLowerCase())}" style="display:flex;gap:6px;align-items:center;justify-content:flex-start;text-align:left;min-width:0"><input type="checkbox" value="${s.id}" ${cur.has(s.id)?'checked':''} style="width:auto;flex:0 0 auto;margin:0"> <span style="min-width:0">${esc(s.name)}</span></label>`).join('')||'<span class="muted">Nessun settore ancora creato.</span>'}</div>
     <input id="cfSecNew" placeholder="Aggiungi nuovi settori (separati da virgola), es. serramentista, fabbro" style="margin-top:4px"></div>`)}}
 {const _sdS=sedeDecorate;sedeDecorate=function(){_sdS();if(ui.view!=='clienti'||ui.qid||ui.pl||!ui.sel)return;const c=byId('clients',ui.sel),a=document.querySelector('#app .dhead .acts');
   if(!c||!a||a.querySelector('[data-act="editSectors"]'))return;const n=(c.sectorIds||[]).map(secName).filter(Boolean);
@@ -7119,7 +7119,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(
   const k=a.querySelector('[data-act="kindOpen"]');k?k.insertAdjacentHTML('afterend',html):a.insertAdjacentHTML('beforeend',html)}}
 
 document.addEventListener('input',e=>{if(e.target.id!=='cfSecQ')return;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#cfSecs [data-secn]').forEach(l=>{l.style.display=!q||l.dataset.secn.includes(q)||l.querySelector('input').checked?'':'none'})});
-document.addEventListener('change',e=>{if(!e.target.closest||!e.target.closest('#cfSecs'))return;const n=document.querySelectorAll('#cfSecs input:checked').length,el=$('#cfSecN');if(el)el.textContent=n?'('+n+' scelti)':''});
+document.addEventListener('change',e=>{if(!e.target.closest||!e.target.closest('#cfSecs'))return;const n=document.querySelectorAll('#cfSecs input:checked').length,el=$('#cfSecN');if(el)el.textContent=n?'('+n+(n===1?' scelto)':' scelti)'):''});
 /* finestra «Settori» del cliente: due colonne e ricerca */
 {const _es=ACT.editSectors;ACT.editSectors=d=>{_es(d);const box=document.querySelector('#secForm .secs');if(!box)return;
   box.id='cfSecs';box.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;max-height:50vh;overflow:auto;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px';
@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 29/12/2026 · 184'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 29/12/2026 · 188'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 184</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 188</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11591,6 +11591,182 @@ ACT.agToCt=d=>{const c=byId('clients',d.id),a=c&&(c.agents||[])[+d.i];if(!a)retu
   confirmBox(`Spostare <b>${esc(a.name||'questo agente')}</b> da «Agenti» a «Contatti di riferimento»?${t.merged?'<br><span class="muted">Nei contatti c\'è già: completo solo i campi vuoti, senza creare un doppione.</span>':'<br><span class="muted">Email, telefono e note passano con lui.</span>'}`,async()=>{const c2=byId('clients',d.id),i=(c2.agents||[]).findIndex(x=>x.name===a.name&&x.email===a.email&&x.phone===a.phone);if(i<0)return;
     await save('clients',agToContact(c2,i).doc);toast((a.name||'Agente')+' è ora nei Contatti di riferimento')},'Sposta')};
 {const _a=agSection;agSection=function(c){return _a(c).replace(/(<button class="btn sm" data-act="agEdit" data-id="[^"]*" data-i="(\d+)">Modifica<\/button>)/g,(m,b,i)=>b+`<button class="btn sm" data-act="agToCt" data-id="${c.id}" data-i="${i}" title="Non è un agente: spostalo nei Contatti di riferimento">→ Contatti</button>`)}}
+</script>
+<script>
+/* ---------- v185: settori scelti sempre in vista (etichette sopra l'elenco, scelti in cima ed evidenziati) ---------- */
+function secChips(first){const box=document.getElementById('cfSecs');if(!box)return;let h=document.getElementById('cfSecSel');
+  if(!h){h=document.createElement('div');h.id='cfSecSel';h.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px';const q=document.getElementById('cfSecQ');(q&&q.parentNode===box.parentNode?q:box).insertAdjacentElement('beforebegin',h)}
+  const L=[...box.querySelectorAll('label')];
+  if(first)L.filter(l=>l.querySelector('input:checked')).reverse().forEach(l=>box.prepend(l));
+  L.forEach(l=>{const i=l.querySelector('input');if(!i)return;l.style.background=i.checked?'var(--accent-soft)':'';l.style.borderRadius='6px';l.style.padding='2px 6px';l.style.fontWeight=i.checked?'600':''});
+  const S1=[...box.querySelectorAll('label')].filter(l=>l.querySelector('input:checked')).sort((a,b)=>a.textContent.trim().localeCompare(b.textContent.trim(),'it'));
+  h.innerHTML=S1.length?'<span class="muted" style="font-size:12.5px">Scelti:</span>'+S1.map(l=>`<button type="button" data-secoff="${esc(l.querySelector('input').value)}" title="Togli questo settore" style="border:1px solid var(--accent,#0b5c6b);background:var(--accent-soft);color:inherit;border-radius:14px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer">${esc(l.textContent.trim())} <span aria-hidden="true">×</span></button>`).join(''):'<span class="muted" style="font-size:12.5px">Nessun settore scelto</span>'}
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#cfSecs'))secChips()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-secoff]');if(!b)return;e.preventDefault();const i=[...document.querySelectorAll('#cfSecs input')].find(x=>x.value===b.dataset.secoff);if(i){i.checked=false;i.dispatchEvent(new Event('change',{bubbles:true}))}});
+{const _of=openForm;openForm=function(...a){const r=_of.apply(this,a);secChips(true);return r}}
+{const _es=ACT.editSectors;ACT.editSectors=d=>{const r=_es(d);secChips(true);return r}}
+</script>
+<script>
+/* ---------- v186: prezzi netti di preventivi/ordini → listino personalizzato del cliente ---------- */
+const npN=v=>typeof v==='number'?(isFinite(v)?v:0):monN(v);
+const npF=n=>n===''||n==null?'':Number(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:5});
+/* riga → netto puro oppure listino + sconto */
+function npRow(l){const net=npN(l.net);if(!String(l.code||'').trim()||!(net>0))return null;const list=npN(l.list);
+  if(l.disc!==undefined||l.pt||l.m){const d=String(l.disc||'').split('+').map(npN).filter(x=>x>0);const isNet=l.pt?l.pt==='net':!(list>0&&d.length);return {code:l.code,desc:l.name||'',net,isNet,list,d,gift:''}}
+  const d=[npN(l.sc1),npN(l.sc2)].filter(x=>x>0),gift=npN(l.om);const isNet=!!l.manual||!(list>0)||!(d.length||gift);
+  return {code:l.code,desc:l.name||'',net,isNet:isNet&&!(list>0&&Math.abs(list-net)<1e-9&&!l.manual),list,d,gift:gift||''}}
+const npRows=q=>{const M=new Map();(q.lines||[]).forEach(l=>{const r=npRow(l);if(r)M.set(nrm(r.code)+'|'+r.net,r)});return [...M.values()]};
+const npLab=q=>(isOrd(q)?'Ordine':q.mon&&q.mon.mode==='prog'?'Programma':'Preventivo')+' '+(q.number||'')+(q.date?' del '+String(q.date).split('-').reverse().join('/'):'');
+function npOld(P,code,qty){const t=(P?P.rows:[]).filter(r=>nrm(r.code)===nrm(code)&&r.price!==''&&r.price!=null).sort((a,b)=>num(a.qty)-num(b.qty));return {all:t,hit:t.filter(r=>num(r.qty)<=(qty||1)).pop()||t[0]||null}}
+let NP=null;
+function npOpen(qid){const q=byId('quotes',qid);if(!q)return;const cid=clientIdOf(q),cl=byId('clients',cid),co=byId('companies',q.companyId);
+  if(!cl){toast('Il cliente è scritto a mano: collegalo a una scheda cliente e riprova');return}if(!co){toast('Scegli prima l\'azienda');return}
+  const R=npRows(q);if(!R.length){toast('Nessun articolo con codice e prezzo');return}
+  const P=getPl(cid,co.id);NP={qid,cid,coId:co.id,all:!R.some(r=>r.isNet),R:R.map(r=>{const o=npOld(P,r.code,1),same=!!(o.hit&&Math.abs(plNet(o.hit)-r.net)<1e-6);return {...r,old:o.hit,tiers:o.all.length,same,qty:o.hit?num(o.hit.qty)||1:1,ok:r.isNet&&!same}})};npDraw()}
+function npDraw(){const q=byId('quotes',NP.qid),cl=byId('clients',NP.cid),co=byId('companies',NP.coId),nN=NP.R.filter(r=>r.isNet).length,nS=NP.R.length-nN,n=NP.R.filter(r=>r.ok).length;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(1000px,calc(100% - 16px));max-height:94vh;overflow:auto"><header><h3>⭐ Prezzi nel listino personalizzato</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <p style="margin:0 0 6px"><b>${esc(cl.name)}</b> · ${esc(co.name)} · ${esc(npLab(q))}<br><span class="muted">${nN} articoli a prezzo netto${nS?', '+nS+' con listino e sconto':''}. Spunta quelli da caricare: puoi correggere il prezzo prima di salvare.</span></p>
+  ${nS?`<label style="display:inline-flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" id="npAll" ${NP.all?'checked':''}> Mostra anche gli articoli con listino e sconto</label>`:''}
+  <div style="max-height:56vh;overflow:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr><th><input type="checkbox" id="npT" aria-label="Spunta tutti" ${n&&NP.R.filter(r=>NP.all||r.isNet).every(r=>r.ok)?'checked':''}></th><th>Codice</th><th>Descrizione</th><th>Oggi nel listino personalizzato</th><th class="num">Prezzo da salvare</th><th class="num">Da pezzi</th></tr></thead><tbody>
+  ${NP.R.map((r,i)=>NP.all||r.isNet?`<tr><td><input type="checkbox" data-npc="${i}" ${r.ok?'checked':''}></td><td class="mono" style="white-space:nowrap"><b>${esc(r.code)}</b></td><td>${esc(r.desc)}</td>
+    <td style="font-size:12.5px">${r.old?npF(plNet(r.old))+' € da '+(num(r.old.qty)||1)+' pz'+(r.tiers>1?' <span class="muted">('+r.tiers+' scaglioni)</span>':'')+(r.same?' <span style="color:var(--ok)">✓ già uguale</span>':' <b style="color:var(--warn)">verrà sostituito</b>'):'<span class="muted">non c\'è</span>'}</td>
+    <td class="num">${r.isNet?`<input data-npp="${i}" value="${esc(npF(r.net))}" inputmode="decimal" style="width:90px;text-align:right">`:`${npF(r.list)} − ${r.d.map(x=>String(x).replace('.',',')).join('+')||0}%${r.gift?' · omaggio '+r.gift+'%':''} = <b>${npF(r.net)}</b>`}</td>
+    <td class="num"><input data-npq="${i}" value="${r.qty}" inputmode="numeric" style="width:70px;text-align:right"></td></tr>`:'').join('')}</tbody></table></div>
+  <footer><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn pri" id="npGo" ${n?'':'disabled'}>Salva ${n} ${n===1?'articolo':'articoli'}</button></footer></div>`;
+  const upd=()=>{const k=NP.R.filter(r=>r.ok).length,b=$('#npGo');b.disabled=!k;b.textContent='Salva '+k+(k===1?' articolo':' articoli')};
+  if($('#npAll'))$('#npAll').onchange=e=>{NP.all=e.target.checked;if(!NP.all)NP.R.forEach(r=>{if(!r.isNet)r.ok=false});npDraw()};
+  $('#npT').onchange=e=>{NP.R.forEach(r=>{if(NP.all||r.isNet)r.ok=e.target.checked});npDraw()};
+  document.querySelectorAll('#modal [data-npc]').forEach(x=>x.onchange=()=>{NP.R[+x.dataset.npc].ok=x.checked;upd()});
+  document.querySelectorAll('#modal [data-npp]').forEach(x=>x.oninput=()=>{NP.R[+x.dataset.npp].net=monN(x.value)});
+  document.querySelectorAll('#modal [data-npq]').forEach(x=>x.oninput=()=>{NP.R[+x.dataset.npq].qty=Math.max(1,Math.round(monN(x.value))||1)});
+  $('#npGo').onclick=npSave}
+async function npSave(){const L=NP.R.filter(r=>r.ok);if(L.some(r=>!(r.net>0))){toast('C\'è un prezzo vuoto: scrivilo o togli la spunta');return}$('#npGo').disabled=true;
+  const q=byId('quotes',NP.qid),id=plId(NP.cid,NP.coId),old=byId('plists',id),P=old?{...old,rows:(old.rows||[]).map(r=>({...r}))}:{id,clientId:NP.cid,companyId:NP.coId,rows:[]};let nw=0,up=0;
+  L.forEach(r=>{const rec=r.isNet?{price:r.net,sc1:'',sc2:'',gift:''}:{price:r.d.length>2?r.net:r.list,sc1:r.d.length>2?'':r.d[0]||'',sc2:r.d.length>2?'':r.d[1]||'',gift:r.gift};
+    const note='da '+npLab(q)+(r.isNet?' · prezzo netto':'');const t=P.rows.find(x=>nrm(x.code)===nrm(r.code)&&(num(x.qty)||1)===r.qty);
+    if(t){Object.assign(t,rec,{note});if(!t.desc)t.desc=r.desc;up++}else{P.rows.push({code:r.code,desc:r.desc,qty:r.qty,...rec,note});nw++}});
+  await save('plists',P,true);closeModal();render();toast('Listino personalizzato: '+[nw?nw+(nw===1?' nuovo':' nuovi'):'',up?up+(up===1?' aggiornato':' aggiornati'):''].filter(Boolean).join(', '))}
+ACT.npOpen=d=>npOpen(d.id);
+/* dalla scheda cliente: scelta del preventivo o ordine */
+const npDocs=(cid,coId)=>S.quotes.filter(q=>q.companyId===coId&&clientIdOf(q)===cid&&npRows(q).length).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ACT.npPick=d=>{const D=npDocs(d.id,d.co);if(D.length===1)return npOpen(D[0].id);
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(640px,calc(100% - 16px))"><header><h3>Da quale documento?</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header><div style="display:flex;flex-direction:column;gap:6px">${D.map(q=>`<button class="btn" data-act="npOpen" data-id="${q.id}" style="justify-content:flex-start;text-align:left;white-space:normal"><span><b>${esc(npLab(q))}</b> <span class="muted">· ${esc(q.status||'')} · ${npRows(q).filter(r=>r.isNet).length} articoli netti</span></span></button>`).join('')}</div></div>`};
+{const _lk=linkCard;linkCard=function(c,L){const h=_lk(c,L);if(!h)return h;const n=npDocs(c.id,L.companyId).length;return n?h.replace(/(<button class="btn sm" data-act="plExport")/,`<button class="btn sm" data-act="npPick" data-id="${c.id}" data-co="${L.companyId}" title="Prendi i prezzi netti da un preventivo o ordine di questo cliente">⭐ Carica prezzi da preventivo/ordine</button> $1`):h}}
+{const _qe=quoteEditor;quoteEditor=function(q){const h=_qe(q);if(!q||!q.companyId||!clientIdOf(q)||!npRows(q).length)return h;
+  const n=npRows(q).filter(r=>r.isNet).length;return h.replace('<button class="btn pri" data-act="qPreview">',m=>`<button class="btn" data-act="npOpen" data-id="${q.id}" title="Salva i prezzi di questo documento nel listino personalizzato del cliente">⭐ Prezzi nel listino personalizzato${n?' ('+n+' netti)':''}</button>`+m)}}
+</script>
+<script>
+/* ---------- v187: Prezzi di mercato — note prezzi e ricerche, visibili da Clienti, Concorrenti e dalla sezione dedicata ---------- */
+COLS.push('pzmkt');S.pzmkt=[];TITLES.mercato='Prezzi di mercato';
+const PZM_K=['Prezzo concorrente','Ricerca di mercato'];
+let PZM_ALL=null;const pzmAll=()=>PZM_ALL&&PZM_ALL.length>=S.clients.length?PZM_ALL:S.clients;
+const pzmCl=(id,name)=>(id&&pzmAll().find(c=>c.id===id))||(name&&(pzmAll().find(c=>mzN(c.name)===mzN(name))||pzmAll().find(c=>dkN(c.name)&&dkN(c.name)===dkN(name))))||null;
+const pzmN=v=>{const t=String(v??'').replace(/[€\s]/g,'');if(!t)return 0;return typeof v==='number'?v:monN(t)};
+const pzmNet=r=>{const p=pzmN(r.price);return p>0?r5(p*cascade(String(r.disc||'').replace(/,/g,'.'))):0};
+/* il mio prezzo per lo stesso articolo: personalizzato del cliente, altrimenti listino meno sconto del cliente */
+function pzmMine(r){if(!r.companyId||!r.myCode)return null;const cl=pzmCl(r.clientId,r.clientName),it=S.items.find(i=>i.companyId===r.companyId&&nrm(i.code)===nrm(r.myCode));
+  const p=cl&&plRow(cl.id,r.companyId,r.myCode,pzmN(r.qty)||1);if(p)return {v:r5(plNet(p)),t:'personalizzato del cliente',name:it?it.name:p.desc};
+  if(!it||!(num(it.price)>0))return null;const L=cl&&(cl.links||[]).find(l=>l.companyId===r.companyId),d=L&&String(L.discount||'').replace(/,/g,'.');
+  return d&&cascade(d)<1?{v:r5(num(it.price)*cascade(d)),t:'listino − '+String(L.discount)+'%',name:it.name}:{v:num(it.price),t:'listino senza sconto',name:it.name}}
+/* note prezzi + righe dei documenti della concorrenza già caricati */
+function pzmRows(){const A=(S.pzmkt||[]).map(r=>({...r,_m:1}));
+  S.cdocs.forEach(d=>(d.rows||[]).forEach(x=>{if(!(num(x.price)>0))return;const comp=pzmCl(d.competitorId),m=comp&&(comp.cmpMap||{})[cdKey(x)];A.push({id:d.id,_d:1,kind:d.type||'Documento',date:d.date||'',compId:d.competitorId,clientId:d.clientId,clientName:d.clientName||'',desc:x.desc||'',code:x.code||'',um:x.um||'',qty:x.qty,price:num(x.price),disc:'',companyId:m?m.companyId:'',myCode:m?m.code:'',note:d.no?'n. '+d.no:''})}));
+  return A.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0))}
+const pzmIs=(r,c)=>{const x=c.competitor?pzmCl(r.compId,r.compName):pzmCl(r.clientId,r.clientName);return !!x&&x.id===c.id};
+function pzmTable(R,hide){const btn=r=>r._m?`<button class="btn sm" data-act="pzmEdit" data-id="${r.id}">Modifica</button>`:`<button class="btn sm" data-act="pzmDoc" data-id="${r.id}">Documento</button>`;const link=(id,name,comp)=>{const c=pzmCl(id,name),n=c?c.name:name;return n?(c?`<button class="btn sm ghost" data-act="pzmGo" data-id="${c.id}" style="padding:0;text-align:left;white-space:normal;font-weight:600;text-decoration:underline">${esc(n)}</button>`:esc(n)):'<span class="muted">—</span>'};
+  return `<div class="tw"><table style="font-size:13px;min-width:${hide?640:760}px"><thead><tr><th>Data</th>${hide==='comp'?'':'<th>Concorrente</th>'}${hide==='cli'?'':'<th>Cliente</th>'}<th>Articolo</th><th class="num">Suo prezzo</th><th class="num">Mio prezzo</th><th class="num">Lui rispetto a me</th><th>Note</th>${hide?'':'<th></th>'}</tr></thead><tbody>${R.map(r=>{const net=pzmNet(r),m=pzmMine(r),d=net&&m&&m.v?r2((net/m.v-1)*100):null,co=byId('companies',r.companyId);
+    return `<tr><td style="white-space:nowrap">${r.date?esc(fdate(r.date)):''}<div class="muted" style="font-size:11.5px">${esc(r.kind||'')}</div>${hide?btn(r):''}</td>${hide==='comp'?'':`<td>${link(r.compId,r.compName)}</td>`}${hide==='cli'?'':`<td>${link(r.clientId,r.clientName)}</td>`}
+    <td><b>${esc(r.desc||'')}</b>${r.code?` <span class="muted mono">${esc(r.code)}</span>`:''}${co?`<div class="muted" style="font-size:12px">${esc(co.name)}${r.myCode?' · mio '+esc(r.myCode):''}</div>`:''}</td>
+    <td class="num">${net?`<b>${eurp(net)}</b>${r.um?' /'+esc(r.um):''}${r.disc?`<div class="muted" style="font-size:11.5px">${eurp(pzmN(r.price))} − ${esc(r.disc)}%</div>`:''}${pzmN(r.qty)>1?`<div class="muted" style="font-size:11.5px">per ${esc(String(r.qty))} pz</div>`:''}`:r._m&&(r.desc||r.code)?`<button class="btn sm" data-act="pzmPrice" data-id="${r.id}" title="Aggiungi il prezzo">+ prezzo</button>`:'—'}</td>
+    <td class="num">${m?`${eurp(m.v)}<div class="muted" style="font-size:11.5px">${esc(m.t)}</div>`:'—'}</td><td class="num">${d==null?'':`<b style="color:${d<0?'var(--bad)':'var(--ok)'}">${d>0?'+':''}${String(d).replace('.',',')}%</b><div class="muted" style="font-size:11.5px">${d<0?'costa meno':d>0?'costa di più':'uguale'}</div>`}</td>
+    <td style="max-width:260px;white-space:pre-line">${esc(r.note||'')}</td>${hide?'':`<td>${btn(r)}</td>`}</tr>`}).join('')}</tbody></table></div>`}
+function pzmSection(c){const R=pzmRows().filter(r=>pzmIs(r,c)&&(!c.competitor||r._m));
+  return `<section class="sec" id="pzmSec"><header><h3>💹 Prezzi di mercato${R.length?' ('+R.length+')':''}</h3><div class="acts"><button class="btn sm pri" data-act="pzmNew" data-${c.competitor?'comp':'cli'}="${c.id}">+ Aggiungi prezzo o nota</button><button class="btn sm" data-act="navPzm">Vedi tutti</button></div></header>${R.length?pzmTable(R,c.competitor?'comp':'cli'):`<p class="muted">${c.competitor?'Segna qui i prezzi di questo concorrente: se indichi il cliente, li vedi anche nella sua scheda.':'Segna qui i prezzi che questo cliente riceve dai concorrenti: li vedi anche nella scheda del concorrente.'}</p>`}</section>`}
+{const _c=clientDetail;clientDetail=function(c){const h=_c(c),s=pzmSection(c);
+  const marks=c.competitor?['<section class="sec"><header><h3>Conferme e fatture della concorrenza</h3>']:['<section class="sec"><header><h3>Preventivi</h3>'];
+  for(const m of marks){const i=h.indexOf(m);if(i>=0)return h.slice(0,i)+s+h.slice(i)}const i=h.lastIndexOf('</div>');return h.slice(0,i)+s+h.slice(i)}}
+/* scheda di inserimento */
+let PZME=null;const pzmLab=c=>c.name+(c.city?' · '+c.city:'');
+function pzmForm(r,isNew){PZME={r,isNew};const cs=S.clients.filter(c=>!c.competitor).sort((a,b)=>a.name.localeCompare(b.name,'it')),ks=S.clients.filter(c=>c.competitor).sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  const cl=pzmCl(r.clientId,r.clientName),co=pzmCl(r.compId,r.compName),IN=(k,l,v,x)=>`<label class="fld"><span>${l}</span><input id="pzm_${k}" value="${esc(v==null?'':v)}" autocomplete="off" ${x||''}></label>`;
+  $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet" style="width:min(820px,calc(100% - 16px));max-height:94vh;overflow:auto"><header><h3>${isNew?'Nuovo prezzo o nota di mercato':'Modifica prezzo di mercato'}</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
+  <div class="grid"><label class="fld"><span>Tipo</span><select id="pzm_kind">${PZM_K.map(k=>`<option ${r.kind===k?'selected':''}>${k}</option>`).join('')}</select></label>${IN('date','Data',r.date||today(),'type="date"')}
+  ${IN('comp','Concorrente',co?pzmLab(co):r.compName||'','list="pzmL1" placeholder="Scegli o scrivi"')}${IN('cli','Cliente (dove l\'hai saputo)',cl?pzmLab(cl):r.clientName||'','list="pzmL2" placeholder="Scegli o scrivi (facoltativo)"')}
+  <label id="pzmNewC" style="display:none;grid-column:1/-1;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="pzm_mk" checked style="flex:none;width:auto"> <span>Questo concorrente non c'è ancora: crea la sua scheda in Concorrenti</span></label>
+  ${IN('desc','Articolo del concorrente',r.desc,'placeholder="es. Squadretta 40x10"')}${IN('code','Codice del concorrente',r.code,'placeholder="facoltativo"')}
+  ${IN('price','Prezzo €',r.price===''||r.price==null?'':String(r.price).replace('.',','),'inputmode="decimal" placeholder="es. 0,31"')}${IN('disc','Sconto % (vuoto = prezzo netto)',r.disc,'placeholder="es. 40+10"')}
+  ${IN('qty','Per quantità',r.qty,'inputmode="decimal" placeholder="facoltativo"')}${IN('um','Unità',r.um,'placeholder="pz, mt, kg…"')}
+  <label class="fld"><span>Azienda mia da confrontare</span><select id="pzm_co"><option value="">— nessuna —</option>${S.companies.filter(c=>!c.inactive).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>`<option value="${c.id}" ${c.id===r.companyId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${IN('my','Mio articolo equivalente',r.myCode,'list="pzmL3" placeholder="codice o descrizione"')}
+  <label class="fld full"><span>Note / ricerca di mercato</span><textarea id="pzm_note" rows="4" placeholder="Condizioni, pagamento, chi te l'ha detto, osservazioni…">${esc(r.note||'')}</textarea></label></div>
+  <p id="pzmPrev" class="muted" style="font-size:13px;margin:6px 0"></p>
+  <datalist id="pzmL1">${ks.map(c=>`<option value="${esc(pzmLab(c))}">`).join('')}</datalist><datalist id="pzmL2">${cs.map(c=>`<option value="${esc(pzmLab(c))}">`).join('')}</datalist><datalist id="pzmL3"></datalist>
+  <footer>${isNew?'':'<button class="btn ghost danger" data-act="pzmDel" style="margin-right:auto">Elimina</button>'}<button class="btn ghost" data-act="closeModal">Annulla</button>${isNew?'<button class="btn" data-act="pzmSave" data-more="1">Salva e aggiungi un altro</button>':''}<button class="btn pri" data-act="pzmSave">Salva</button></footer></div>`;
+  const list=()=>{const q=$('#pzm_my').value.trim().toLowerCase(),c=$('#pzm_co').value;$('#pzmL3').innerHTML=c?S.items.filter(i=>i.companyId===c&&(!q||(i.code+' '+i.name).toLowerCase().includes(q))).slice(0,60).map(i=>`<option value="${esc(i.code)}">${esc(i.name)}</option>`).join(''):''};
+  const upd=()=>{const o=pzmRead(),t=[];$('#pzmNewC').style.display=o.compName&&!o.compId?'flex':'none';const n=pzmNet(o),m=pzmMine(o);if(n)t.push('Suo netto: <b>'+eurp(n)+'</b>');if(m)t.push('Mio prezzo: <b>'+eurp(m.v)+'</b> ('+esc(m.t)+') '+esc(m.name||''));if(n&&m&&m.v){const d=r2((n/m.v-1)*100);t.push('<b style="color:'+(d<0?'var(--bad)':'var(--ok)')+'">Lui '+(d<0?'costa il '+String(-d).replace('.',',')+'% in meno':d>0?'costa il '+String(d).replace('.',',')+'% in più':'ha lo stesso prezzo')+'</b>')}$('#pzmPrev').innerHTML=t.join(' · ')};
+  document.querySelectorAll('#modal input,#modal select').forEach(e=>e.addEventListener('input',()=>{if(e.id==='pzm_my'||e.id==='pzm_co')list();upd()}));list();upd()}
+function pzmFind(t,comp){t=String(t||'').trim();if(!t)return null;const L=S.clients.filter(c=>!!c.competitor===comp);return L.find(c=>pzmLab(c)===t)||L.find(c=>mzN(c.name)===mzN(t))||null}
+function pzmRead(){const g=k=>String(($('#pzm_'+k)||{}).value||'').trim(),cT=g('comp'),lT=g('cli'),c=pzmFind(cT,true),l=pzmFind(lT,false),p=g('price');
+  return {kind:g('kind'),date:g('date'),compId:c?c.id:'',compName:c?c.name:cT,clientId:l?l.id:'',clientName:l?l.name:lT,desc:g('desc'),code:g('code'),price:p===''?'':monN(p),disc:g('disc').replace(/%/g,'').trim(),qty:g('qty'),um:g('um'),companyId:g('co'),myCode:g('my'),note:g('note')}}
+Object.assign(ACT,{
+  navPzm:()=>{closeModal();ui.comp=false;setView('mercato')},
+  pzmGo:d=>{const c=byId('clients',d.id);if(c)gsOpen({t:'c',o:c});if(c&&c.competitor){ui.comp=true;render()}else if(c){ui.comp=false;render()}},
+  pzmDoc:d=>ACT.cdOpen({id:d.id}),
+  pzmNew:d=>pzmForm({id:uid(),kind:PZM_K[0],date:today(),compId:d.comp||'',clientId:d.cli||''},true),
+  pzmEdit:d=>{const r=byId('pzmkt',d.id);if(r)pzmForm({...r},false)},
+  pzmDel:()=>{const id=PZME.r.id;confirmBox('Eliminare questo prezzo di mercato?',async()=>{await remove('pzmkt',id,true);render();toast('Eliminato')})},
+  pzmSave:async d=>{const o=pzmRead();if(!o.desc&&!o.note&&!o.price){toast('Scrivi almeno l\'articolo, il prezzo o una nota');return}if(!o.compName&&!o.clientName&&o.kind===PZM_K[0]){toast('Indica il concorrente o il cliente');return}
+    if(o.compName&&!o.compId&&$('#pzm_mk').checked){const n={id:uid(),name:o.compName,status:'Attivo',competitor:true,contacts:[],links:[]};await save('clients',n,true);o.compId=n.id}
+    const {_m,...old}=PZME.r;await save('pzmkt',{...old,...o,at:old.at||Date.now()},true);render();toast('Prezzo di mercato salvato');
+    if(d.more)pzmForm({id:uid(),kind:o.kind,date:o.date,compId:o.compId,compName:o.compName,clientId:o.clientId,clientName:o.clientName,companyId:o.companyId,um:o.um},true);else closeModal()},
+  pzmXls:()=>{if(typeof XLSX==='undefined'){toast('Excel non disponibile');return}const R=pzmFiltered().map(r=>{const n=pzmNet(r),m=pzmMine(r),c=pzmCl(r.compId,r.compName),l=pzmCl(r.clientId,r.clientName);return {'Data':r.date||'','Tipo':r.kind||'','Concorrente':c?c.name:r.compName||'','Cliente':l?l.name:r.clientName||'','Articolo':r.desc||'','Codice':r.code||'','Prezzo netto suo':n||'','Quantità':r.qty||'','Unità':r.um||'','Mia azienda':(byId('companies',r.companyId)||{}).name||'','Mio codice':r.myCode||'','Mio prezzo':m?m.v:'','Differenza %':n&&m&&m.v?r2((n/m.v-1)*100):'','Note':r.note||''}});
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(R),'Prezzi di mercato');XLSX.writeFile(wb,'Prezzi_di_mercato_'+today()+'.xlsx')}
+});
+/* sezione generale */
+const PZMF={q:'',co:'',comp:'',kind:''};
+function pzmFiltered(){const w=PZMF.q.toLowerCase().trim().split(/\s+/).filter(Boolean);return pzmRows().filter(r=>{const c=pzmCl(r.compId,r.compName),l=pzmCl(r.clientId,r.clientName);if(PZMF.co&&r.companyId!==PZMF.co)return false;if(PZMF.comp&&(c?c.id:'')!==PZMF.comp)return false;if(PZMF.kind&&(PZMF.kind==='doc'?!r._d:PZMF.kind==='np'?!((r.desc||r.code)&&!pzmNet(r)):r.kind!==PZMF.kind))return false;
+  const h=[r.desc,r.code,r.myCode,r.note,c?c.name:r.compName,l?l.name:r.clientName,(byId('companies',r.companyId)||{}).name].join(' ').toLowerCase();return w.every(x=>h.includes(x))})}
+function pzmList(){const R=pzmFiltered(),T=pzmRows().length;return R.length?`<p class="muted" style="margin:0 0 6px">${R.length}${R.length<T?' di '+T:''} rilevazioni</p>`+pzmTable(R.slice(0,400))+(R.length>400?'<p class="muted">Mostrate le prime 400: usa la ricerca.</p>':''):`<p class="muted">${T?'Nessun risultato con questi filtri.':'Ancora nessun prezzo. Premi «+ Nuovo prezzo o nota», oppure aggiungilo dalla scheda di un cliente o di un concorrente.'}</p>`}
+function pzmView(){const R=pzmRows(),ids=[...new Set(R.map(r=>(pzmCl(r.compId,r.compName)||{}).id).filter(Boolean))].map(i=>pzmCl(i)).sort((a,b)=>a.name.localeCompare(b.name,'it')),cos=[...new Set(R.map(r=>r.companyId).filter(Boolean))].map(i=>byId('companies',i)).filter(Boolean),o=(v,t,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(t)}</option>`;
+  return `<div class="detail"><section class="sec"><header><h3>Prezzi e ricerche di mercato</h3><button class="btn sm" data-act="pzmXls">Esporta Excel</button></header><p class="muted" style="margin:0 0 8px">Quello che scrivi qui compare anche nella scheda del cliente e in quella del concorrente. Ci sono anche i prezzi delle conferme e fatture già caricate nei Concorrenti.</p>
+  <div class="acts" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="pzmQ" type="search" placeholder="🔎 Cerca articolo, concorrente, cliente…" value="${esc(PZMF.q)}" style="max-width:300px"><select data-pzmf="comp">${o('','Tutti i concorrenti',PZMF.comp)}${ids.map(c=>o(c.id,c.name,PZMF.comp)).join('')}</select><select data-pzmf="co">${o('','Tutte le mie aziende',PZMF.co)}${cos.map(c=>o(c.id,c.name,PZMF.co)).join('')}</select><select data-pzmf="kind">${o('','Tutti i tipi',PZMF.kind)}${PZM_K.map(k=>o(k,k,PZMF.kind)).join('')}${o('np','Articoli senza prezzo',PZMF.kind)}${o('doc','Da conferme e fatture',PZMF.kind)}</select></div><div id="pzmLst">${pzmList()}</div></section></div>`}
+document.addEventListener('input',e=>{if(e.target.id==='pzmQ'){PZMF.q=e.target.value;$('#pzmLst').innerHTML=pzmList()}});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pzmf;if(k){PZMF[k]=e.target.value;$('#pzmLst').innerHTML=pzmList()}});
+{const _r=render;render=function(...a){PZM_ALL=S.clients;const r=_r.apply(this,a);const nav=$('#nav');
+  if(nav){let b=nav.querySelector('[data-act="navPzm"]');if(!b){b=document.createElement('button');b.dataset.act='navPzm'}b.innerHTML=`<span>💹 Prezzi di mercato</span><span class="n">${pzmRows().length||''}</span>`;const c=nav.querySelector('[data-v="clienti"]');if(c)c.insertAdjacentElement('afterend',b);
+    if(ui.view==='mercato'){nav.querySelectorAll('[aria-current]').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page')}else b.removeAttribute('aria-current')}
+  if(ui.view==='mercato'){$('#title').textContent=TITLES.mercato;$('#topAct').innerHTML='<button class="btn pri" data-act="pzmNew">+ Nuovo prezzo o nota</button>';const w=$('#app'),st=w.scrollTop;w.innerHTML=pzmView();w.scrollTop=st}
+  return r}}
+</script>
+<script>
+/* ---------- v188: Prezzi di mercato — più articoli in una volta, anche senza prezzo ---------- */
+let PZR=[];const pzrNew=()=>({desc:'',code:'',price:'',disc:'',qty:'',myCode:''});
+const pzrFull=r=>!!(r.desc||r.code||r.price||r.myCode);
+{const _f=pzmForm;pzmForm=function(r,isNew){_f(r,isNew);if(!isNew)return;
+  ['desc','code','price','disc','qty','um','my'].forEach(k=>{const e=$('#pzm_'+k);if(e)e.closest('label').style.display='none'});
+  const sh=document.querySelector('#modal .sheet');sh.style.width='min(1000px,calc(100% - 16px))';sh.querySelector('h3').textContent='Nuovi articoli, prezzi o note di mercato';
+  $('#pzmPrev').style.display='none';PZR=[pzrNew()];
+  document.querySelector('#modal .grid .full').insertAdjacentHTML('beforebegin','<div class="fld full" style="grid-column:1/-1"><span>Articoli <span class="muted">— il prezzo è facoltativo: lo puoi aggiungere dopo. Con Invio vai a un nuovo articolo; puoi anche incollare un elenco, uno per riga.</span></span><div id="pzrBox" style="overflow-x:auto"></div><div><button type="button" class="btn sm" data-act="pzrAdd">+ Aggiungi articolo</button></div></div>');
+  const m=document.querySelector('#modal [data-act="pzmSave"][data-more]');if(m)m.textContent='Salva e continua';pzrDraw(0)}}
+function pzrDraw(focus,k){const b=$('#pzrBox');if(!b)return;const I=(i,f,w,ph,x)=>`<td style="padding:3px"><input data-pzr="${i}|${f}" value="${esc(PZR[i][f])}" placeholder="${ph||''}" autocomplete="off" style="width:100%;min-width:${w}px" ${x||''}></td>`;
+  b.innerHTML=`<table style="width:100%;font-size:13px"><thead><tr><th>Articolo del concorrente</th><th>Codice</th><th>Prezzo €</th><th>Sconto %</th><th>Quantità</th><th>Mio articolo equivalente</th><th></th></tr></thead><tbody>${PZR.map((r,i)=>`<tr>${I(i,'desc',210,'es. Squadretta 40x10')}${I(i,'code',90)}${I(i,'price',75,'facoltativo','inputmode="decimal"')}${I(i,'disc',65)}${I(i,'qty',60,'','inputmode="decimal"')}${I(i,'myCode',130,'codice','list="pzmL3"')}<td style="padding:3px">${PZR.length>1?`<button type="button" class="x" data-act="pzrDel" data-i="${i}" aria-label="Togli riga">×</button>`:''}</td></tr><tr><td colspan="7" id="pzrP_${i}" class="muted" style="font-size:12px;padding:0 6px;border:0"></td></tr>`).join('')}</tbody></table>`;
+  PZR.forEach((_,i)=>pzrPrev(i));if(focus!=null){const e=document.querySelector(`[data-pzr="${focus}|${k||'desc'}"]`);if(e){e.focus();e.scrollIntoView({block:'nearest'})}}}
+function pzrPrev(i){const p=$('#pzrP_'+i);if(!p)return;const o={...pzmRead(),...PZR[i]},n=pzmNet(o),m=pzmMine(o),t=[];if(m)t.push('Mio prezzo: <b>'+eurp(m.v)+'</b> ('+esc(m.t)+') '+esc(m.name||''));if(n&&m&&m.v){const d=r2((n/m.v-1)*100);t.push('<b style="color:'+(d<0?'var(--bad)':'var(--ok)')+'">'+(d<0?'lui costa il '+String(-d).replace('.',',')+'% in meno':d>0?'lui costa il '+String(d).replace('.',',')+'% in più':'stesso prezzo')+'</b>')}p.innerHTML=t.join(' · ')}
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.pzr;if(!k){if(['pzm_co','pzm_cli'].includes(t.id)&&$('#pzrBox'))PZR.forEach((_,i)=>pzrPrev(i));return}
+  const [i,f]=k.split('|');PZR[+i][f]=t.value.trim();if(f==='myCode'){const q=t.value.trim().toLowerCase(),c=$('#pzm_co').value;$('#pzmL3').innerHTML=c?S.items.filter(x=>x.companyId===c&&(!q||(x.code+' '+x.name).toLowerCase().includes(q))).slice(0,60).map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join(''):''}pzrPrev(+i)});
+document.addEventListener('keydown',e=>{const k=e.target.dataset&&e.target.dataset.pzr;if(!k||e.key!=='Enter')return;e.preventDefault();const i=+k.split('|')[0];if(!pzrFull(PZR[i]))return;if(i===PZR.length-1)PZR.push(pzrNew());pzrDraw(i+1)});
+document.addEventListener('paste',e=>{const k=e.target.dataset&&e.target.dataset.pzr;if(!k||!k.endsWith('|desc'))return;const L=String((e.clipboardData||window.clipboardData).getData('text')||'').split(/\r?\n/).map(x=>x.replace(/\t+/g,' ').trim()).filter(Boolean);if(L.length<2)return;e.preventDefault();const i=+k.split('|')[0];
+  const rows=L.map(x=>({...pzrNew(),desc:x}));if(PZR[i].desc)rows[0].desc=PZR[i].desc+' '+rows[0].desc;PZR.splice(i,1,{...PZR[i],desc:rows[0].desc},...rows.slice(1));pzrDraw(i+L.length-1);toast(L.length+' articoli inseriti')});
+Object.assign(ACT,{pzrAdd:()=>{PZR.push(pzrNew());pzrDraw(PZR.length-1)},pzrDel:d=>{PZR.splice(+d.i,1);pzrDraw()},
+  pzmPrice:d=>{const r=byId('pzmkt',d.id);if(!r)return;pzmForm({...r},false);const p=$('#pzm_price');if(p)p.focus()}});
+{const _s=ACT.pzmSave;ACT.pzmSave=async function(d){const o=pzmRead(),isNew=PZE_NEW();if(!isNew){if(!o.desc&&!o.code&&!o.note&&!o.price){toast('Scrivi almeno l\'articolo, il prezzo o una nota');return}if(!o.compName&&!o.clientName)o._ok=1;return pzmSaveOne(o)}
+  const R=PZR.filter(pzrFull);if(!R.length&&!o.note){toast('Scrivi almeno un articolo o una nota');return}
+  if(o.compName&&!o.compId&&$('#pzm_mk').checked){const n={id:uid(),name:o.compName,status:'Attivo',competitor:true,contacts:[],links:[]};await save('clients',n,true);o.compId=n.id}
+  const t=Date.now(),L=R.length?R:[pzrNew()];for(let i=0;i<L.length;i++){const r=L[i];await save('pzmkt',{id:uid(),...o,um:'',...r,price:r.price===''?'':monN(r.price),disc:r.disc.replace(/%/g,'').trim(),at:t-i},true)}
+  render();const np=R.filter(r=>r.price==='').length;toast(R.length?R.length+(R.length===1?' articolo salvato':' articoli salvati')+(np?' ('+np+' senza prezzo)':''):'Nota salvata');
+  if(d.more)pzmForm({id:uid(),kind:o.kind,date:o.date,compId:o.compId,compName:o.compName,clientId:o.clientId,clientName:o.clientName,companyId:o.companyId},true);else closeModal()}}
+const PZE_NEW=()=>!!$('#pzrBox');
+async function pzmSaveOne(o){delete o._ok;if(o.compName&&!o.compId&&$('#pzm_mk').checked){const n={id:uid(),name:o.compName,status:'Attivo',competitor:true,contacts:[],links:[]};await save('clients',n,true);o.compId=n.id}
+  const {_m,...old}=PZME.r;await save('pzmkt',{...old,...o},true);closeModal();render();toast('Prezzo di mercato salvato')}
 </script>
 <script>init();</script>
 
