@@ -180,7 +180,7 @@ const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
 const r5=n=>Math.round((n+Number.EPSILON)*1e5)/1e5;
 const eurp=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:5,useGrouping:'always'}).format(n||0);
 const fix5=n=>String(r5(num(n)));
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=d=>d?d.split('-').reverse().join('/'):'';
 const COLS=['clients','companies','items','quotes','plists','settings','sectors','marketing'];
 const S={clients:[],companies:[],items:[],quotes:[],plists:[],settings:[],sectors:[],marketing:[]};
@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 29/12/2026 · 189'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 29/12/2026 · 190'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 189</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 29/12/2026 · 190</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -11888,6 +11888,44 @@ document.addEventListener('input',e=>{if(e.target.id==='spxQ'){SPV.q=e.target.va
   if(nav){let b=nav.querySelector('[data-act="navSpese"]');if(!b){b=document.createElement('button');b.dataset.act='navSpese';b.innerHTML='<span>🚗 Spese</span><span class="n"></span>'}const p=[...nav.children].find(x=>/Fatture provvigioni/.test(x.textContent));if(p)p.insertAdjacentElement('afterend',b);else nav.appendChild(b);
     if(ui.view==='spese'){nav.querySelectorAll('[aria-current]').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page')}else b.removeAttribute('aria-current')}
   if(ui.view==='spese'){$('#title').textContent='Spese';$('#topAct').innerHTML='<button class="btn pri" data-act="spxNew">+ Nuova spesa</button>';const w=$('#app'),st=w.scrollTop;w.innerHTML=spxView();w.scrollTop=st}return r}}
+</script>
+<script>
+/* ---------- v190: Panoramica — riepiloghi dell'anno in corso (o dell'anno scelto) + ordine libero delle voci a sinistra ---------- */
+const HYR={q:null,o:null};/* null = anno in corso, 'all' = tutti; la scelta vale finché il programma resta aperto */
+const hyrNow=()=>today().slice(0,4),hyrGet=k=>HYR[k]||hyrNow();
+const hyrOrd=()=>[...OS().map(q=>({status:q.status,date:q.date,sub:qTotals(q).sub})),...S.mquotes.filter(q=>q.kind==='ordine').map(q=>({status:q.status,date:q.date,sub:(()=>{try{return mqTot(q)||0}catch(e){return 0}})()}))];
+function hyrSec(k){const ord=k==='o',A=ord?hyrOrd():hqAll(),now=hyrNow(),y=hyrGet(k),all=y==='all',Y=[...new Set([now,...(all?[]:[y]),...A.map(x=>(x.date||'').slice(0,4)).filter(t=>/^\d{4}$/.test(t))])].sort().reverse(),L=all?A:A.filter(x=>(x.date||'').startsWith(y)),W=ord?'Ordini':'Preventivi',sum=a=>a.reduce((s,x)=>s+(x.sub||0),0);
+  const st=(n,l,s)=>`<button class="stat" style="text-align:left;cursor:pointer;font:inherit" data-act="hyrGo" data-k="${k}" data-s="${esc(s||'')}"><b>${n}</b><span>${esc(l)}</span></button>`,done=['Evaso','Annullato'],pend=x=>ord?!done.includes(x.status):x.status==='Inviato',old=all?0:A.filter(x=>pend(x)&&(x.date||'').slice(0,4)<y).length;
+  return `<section class="sec"><header><h3>Riepilogo ${W.toLowerCase()} ${all?'· tutti gli anni':y}</h3><div class="acts"><select data-hyr="${k}" aria-label="Anno del riepilogo ${W.toLowerCase()}">${Y.map(v=>`<option value="${v}" ${v===y?'selected':''}>${v}</option>`).join('')}<option value="all" ${all?'selected':''}>Tutti gli anni</option></select><button class="btn sm${ord?'':' pri'}" data-act="hyrGo" data-k="${k}" data-s="">${ord?'Vedi ordini':'Vai ai Preventivi'}</button></div></header><div class="stats">${st(L.length,all?W+' in totale':W+' '+y)}${all||y===now?st(L.filter(x=>(x.date||'').slice(0,7)===today().slice(0,7)).length,W+' questo mese'):''}${st(eur(sum(ord?L.filter(x=>x.status!=='Annullato'):L)),(ord?'Valore ordini':'Valore totale')+' (imponibile)')}${ord?st(L.filter(pend).length,'Ordini ancora aperti'):''}${(ord?ORD_ST:QST).map(s=>st(L.filter(x=>x.status===s).length,s,s)).join('')}</div>${old?`<p style="margin:10px 0 0;font-size:13px">⏳ ${ord?(old===1?'C\'è ancora 1 ordine aperto':'Ci sono ancora '+old+' ordini aperti'):(old===1?'C\'è ancora 1 preventivo in attesa di risposta':'Ci sono ancora '+old+' preventivi in attesa di risposta')} degli anni precedenti. <button class="btn sm" data-act="hyrAll" data-k="${k}">Mostra tutti gli anni</button></p>`:''}</section>`}
+{const _h=home;home=function(){let h=_h();[['q','preventivi'],['o','ordini']].forEach(([k,w])=>{const a=h.indexOf('<section class="sec"><header><h3>Riepilogo '+w+'</h3>');if(a>=0){const b=h.indexOf('</section>',a);h=h.slice(0,a)+hyrSec(k)+h.slice(b+10)}else if(k==='o'&&hyrOrd().length){const i=h.indexOf('<section class="sec"><header><h3>Riepilogo preventivi'),b=i>=0?h.indexOf('</section>',i)+10:-1;if(b>0)h=h.slice(0,b)+hyrSec('o')+h.slice(b)}});return h}}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hyr;if(!k)return;HYR[k]=e.target.value===hyrNow()?null:e.target.value;render();const s=document.querySelector(`[data-hyr="${k}"]`);if(s)s.focus({preventScroll:true})});
+Object.assign(ACT,{hyrAll:d=>{HYR[d.k]='all';render()},hyrGo:d=>{const y=hyrGet(d.k);setView(d.k==='o'?'ordini':'preventivi');ui.status=d.s||'';ui.hyr=y==='all'?'':y;render()},hyrOff:()=>{ui.hyr='';render()}});
+{const _s=setView;setView=function(...a){ui.hyr='';return _s.apply(this,a)}}
+/* elenco aperto dal riepilogo: solo i documenti di quell'anno */
+{const _l=quotesList;quotesList=function(...a){const y=ui.hyr;if(!y)return _l.apply(this,a);const q=S.quotes,m=S.mquotes,f=x=>(x.date||'').startsWith(y);let h;S.quotes=q.filter(f);S.mquotes=m.filter(f);try{h=_l.apply(this,a)}finally{S.quotes=q;S.mquotes=m}
+  return `<div class="acts" style="margin-bottom:10px;align-items:center"><span style="font-size:13px">Stai vedendo solo l'anno <b>${esc(y)}</b></span><button class="btn sm" data-act="hyrOff">Mostra tutti gli anni</button></div>`+h}}
+/* ordine delle voci a sinistra */
+let NVO=null,NVOdrag=-1;
+const nvoKey=b=>(b.dataset.act||'')+(b.dataset.v?':'+b.dataset.v:''),nvoLbl=b=>((b.querySelector('span')||b).textContent||'').trim();
+const nvoSaved=()=>{const d=byId('settings','navord');return d&&Array.isArray(d.o)?d.o:[]};
+let NVObase=[];
+function nvoMerge(N,O){const R=O.filter(k=>N.includes(k));if(!R.length)return N.slice();N.forEach((k,i)=>{if(R.includes(k))return;let j=i-1;while(j>=0&&!R.includes(N[j]))j--;R.splice(j<0?0:R.indexOf(N[j])+1,0,k)});return R}
+function nvoApply(){const nav=$('#nav');if(!nav)return;let me=nav.querySelector('[data-act="nvoOpen"]');if(!me){me=document.createElement('button');me.dataset.act='nvoOpen';me.innerHTML='<span>↕ Ordina il menu</span><span class="n"></span>';me.style.opacity='.75'}
+  const B=[...nav.children].filter(b=>b!==me),m=new Map(B.map(b=>[nvoKey(b),b])),O=nvoMerge(NVObase.filter(k=>m.has(k)),NVO?NVO.o:nvoSaved());const cur=[...B.map(nvoKey)],want=O.length===B.length?O:cur;
+  if(want.some((k,i)=>nav.children[i]!==m.get(k)))want.forEach(k=>nav.appendChild(m.get(k)));if(nav.lastElementChild!==me)nav.appendChild(me)}
+{const _r=render;render=function(...a){const r=_r.apply(this,a),nav=$('#nav');if(nav){NVObase=[...nav.children].filter(b=>b.dataset.act!=='nvoOpen').map(nvoKey);nvoApply()}return r}}
+function nvoModal(focus){const nav=$('#nav'),L=new Map([...nav.children].map(b=>[nvoKey(b),nvoLbl(b)]));const old=$('#nvoL'),st=old?old.scrollTop:0;
+  const rows=NVO.o.map((k,i)=>`<div data-nvo="${i}" draggable="true" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;cursor:grab"><span class="muted" aria-hidden="true">⠿</span><span style="flex:1">${esc(L.get(k)||k)}</span><button type="button" class="btn sm" data-act="nvoMv" data-i="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Sposta in alto ${esc(L.get(k)||'')}">▲</button><button type="button" class="btn sm" data-act="nvoMv" data-i="${i}" data-d="1" ${i<NVO.o.length-1?'':'disabled'} aria-label="Sposta in basso ${esc(L.get(k)||'')}">▼</button></div>`).join('');
+  if(old){old.innerHTML=rows;old.scrollTop=st}else $('#modal').innerHTML=`<div class="scrim" data-act="nvoNo"></div><div class="sheet" style="width:min(480px,calc(100% - 16px))"><header><h3>Ordina il menu</h3><button class="x" data-act="nvoNo" aria-label="Chiudi">×</button></header><p class="muted" style="margin:0 0 8px;font-size:13px">Sposta le voci con le frecce, oppure trascinale con il mouse.</p><div id="nvoL" style="display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:58vh">${rows}</div><footer><button class="btn ghost" data-act="nvoStd" style="margin-right:auto">Ordine originale</button><button class="btn ghost" data-act="nvoNo">Annulla</button><button class="btn pri" data-act="nvoOk">Salva</button></footer></div>`;
+  if(focus!=null){const r=document.querySelector(`[data-nvo="${focus.i}"]`);if(r){r.scrollIntoView({block:'nearest'});const b=r.querySelector(`[data-d="${focus.d}"]:not(:disabled)`)||r.querySelector('button:not(:disabled)');if(b)b.focus({preventScroll:true})}}}
+function nvoMove(a,b,d){if(b<0||b>=NVO.o.length||a===b)return;const [k]=NVO.o.splice(a,1);NVO.o.splice(b,0,k);nvoApply();nvoModal(d==null?null:{i:b,d})}
+Object.assign(ACT,{nvoOpen:()=>{NVO={o:[...$('#nav').children].filter(b=>b.dataset.act!=='nvoOpen').map(nvoKey)};$('#modal').innerHTML='';nvoModal()},nvoMv:d=>nvoMove(+d.i,+d.i+ +d.d,d.d),
+  nvoNo:()=>{NVO=null;closeModal();nvoApply()},nvoStd:()=>{NVO.o=NVObase.slice();NVO.std=true;nvoApply();nvoModal()},
+  nvoOk:async()=>{const o=NVO.o.slice(),std=o.join()===NVObase.join();NVO=null;await save('settings',{id:'navord',o:std?[]:o},true);closeModal();render();toast('Ordine del menu salvato')}});
+document.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('[data-nvo]');if(!r)return;NVOdrag=+r.dataset.nvo;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','')});
+document.addEventListener('dragover',e=>{if(NVOdrag<0)return;const r=e.target.closest&&e.target.closest('[data-nvo]');if(r)e.preventDefault();document.querySelectorAll('[data-nvo]').forEach(x=>x.style.outline=x===r&&+r.dataset.nvo!==NVOdrag?'2px solid var(--accent)':'')});
+document.addEventListener('drop',e=>{if(NVOdrag<0)return;const r=e.target.closest&&e.target.closest('[data-nvo]');if(r){e.preventDefault();nvoMove(NVOdrag,+r.dataset.nvo)}NVOdrag=-1});
+document.addEventListener('dragend',()=>{NVOdrag=-1;document.querySelectorAll('[data-nvo]').forEach(x=>x.style.outline='')});
 </script>
 <script>init();</script>
 
