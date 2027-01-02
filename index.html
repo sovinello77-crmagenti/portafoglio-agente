@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 02/01/2027 · 217'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 02/01/2027 · 218'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 02/01/2027 · 217</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 02/01/2027 · 218</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -12737,6 +12737,9 @@ ACT.velSch=async d=>{const r=await velSchede(d.co);render();toast(r.n?r.n+' sche
 /* ---------- v217: avvisi sugli estratti conto (differenze con le fatture); anni automatici senza «Elimina un anno» ---------- */
 {const _b=velBox;velBox=function(co){const h=_b(co);if(!h)return h;const A=(S.vveline||[]).filter(v=>v.coId===co&&(v.avvisi||[]).length).sort((a,b)=>a.anno-b.anno||a.trim-b.trim);if(!A.length)return h;
   const t=`<details class="velAv" style="background:#fff3d6;color:#5c3d00;border-radius:10px;padding:10px 14px;margin:0 0 10px;font-size:13.5px"><summary style="cursor:pointer;font-weight:600">⚠️ Differenze tra estratto conto e fatture · ${A.reduce((s,v)=>s+v.avvisi.length,0)}</summary>${A.map(v=>`<div style="margin-top:8px"><b>${v.trim}° trimestre ${v.anno}</b>${v.avvisi.map(x=>`<div>• ${esc(x)}</div>`).join('')}</div>`).join('')}</details>`;return h.replace('<details data-vef',t+'<details data-vef')}}
+
+/* ---------- v218: pulsanti sempre leggibili nei riquadri chiari (anche col tema scuro) ---------- */
+{const st=document.createElement('style');const B=':is(.fxB,.velAv,[style*="background:#fff3d6"])';st.textContent=`${B} .btn:not(.pri){background:#fff!important;color:#3d2a00!important;border:1.5px solid #b07a10!important;font-weight:600}${B} .btn:not(.pri):hover{background:#ffe9b8!important}${B} .btn.pri{background:#0f5c5c!important;color:#fff!important;border:1.5px solid #0f5c5c!important;font-weight:600}.fxB .btn{font-size:14px;padding:8px 14px;white-space:normal;text-align:center}.fxB [data-act="fxOff"]{color:#a32014!important;border-color:#a32014!important}.fxB,.fxB *:not(.btn){color:#5c3d00}`;document.head.appendChild(st)}
 
 </script>
 <script>init();</script>
