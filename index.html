@@ -7969,11 +7969,11 @@ function odGate(kind,extra){
   const ok=$('#odCidOk');if(ok)ok.onclick=()=>{const v=$('#odCid').value.trim();if(!/^[0-9a-f-]{36}$/i.test(v)){toast('Il codice deve avere il formato 1a2b3c4d-0000-…');return}localStorage.setItem('pa_client',v);box.remove();odGate('login')};
 }
 /* versione accanto a «CRM» nell'intestazione */
-(function brandVer(){const v='Versione app: 02/01/2027 · 214'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
+(function brandVer(){const v='Versione app: 02/01/2027 · 215'.replace('Versione app: ','');const put=()=>{const el=document.querySelector('.brand small');if(el&&!el.dataset.ver){el.dataset.ver=1;el.innerHTML='CRM <span style="letter-spacing:0;text-transform:none;opacity:.85">· v. '+v+'</span>'}};put();document.addEventListener('DOMContentLoaded',put);setTimeout(put,500)})();
 Object.assign(ACT,{
   odMenu:()=>{
     $('#modal').innerHTML=`<div class="scrim" data-act="closeModal"></div><div class="sheet"><header><h3>OneDrive e backup</h3><button class="x" data-act="closeModal" aria-label="Chiudi">×</button></header>
-    <p class="muted" style="margin:0">Versione app: 02/01/2027 · 214</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
+    <p class="muted" style="margin:0">Versione app: 02/01/2027 · 215</p><p>I dati sono nella cartella <b>${esc(OD_CFG.folder)}</b> del tuo OneDrive${OD.user?' ('+esc(OD.user)+')':''}. Ogni giorno, alla prima apertura, l'app salva da sola un backup nella sottocartella <b>backup</b> (restano gli ultimi 40).</p>
     <div class="acts" style="flex-wrap:wrap"><button class="btn pri" data-act="odBackupNow">Fai un backup adesso</button><button class="btn" data-act="odBackupDl">Scarica backup sul dispositivo</button><button class="btn" data-act="odSyncNow">Aggiorna dagli altri dispositivi</button><button class="btn" data-act="rbOpen">Ripristina alcune schede da un backup</button></div>
     ${OD.detail?`<p style="color:var(--bad)"><b>Ultimo errore:</b> <span class="mono">${esc(OD.detail)}</span></p>`:''}<h5>Aggiungi dati o ripristina un backup</h5><p class="muted">Carica un file preparato da Claude (es. clienti di un'azienda: si <b>aggiungono</b> ai tuoi dati) oppure un file di backup (<b>sostituisce</b> i dati attuali). In entrambi i casi prima viene fatto un backup automatico.</p>
     <input type="file" accept=".json,application/json" id="odImp"><p id="odImpMsg" class="muted"></p>
@@ -10103,7 +10103,7 @@ function cxBuild(){const mx=L=>(L||[]).reduce((m,d)=>Math.max(m,+d._t||0),0)+'/'
   S.esstat.filter(d=>!d.meta).forEach(d=>{const y=+String(d.k).slice(0,4),agg={};((d.data&&d.data.rows)||[]).forEach(r=>{agg[r[0]]=(agg[r[0]]||0)+(+r[3]||0)});
     Object.entries(agg).forEach(([n,v])=>put(d.companyId,y,cxResolve(d.companyId,n),n,v,'statistiche'))});
   S.cstat.forEach(d=>{if(has(d.companyId,d.year)==='statistiche')return;const agg={};d.rows.forEach(r=>agg[r.n]=(agg[r.n]||0)+r.v);Object.entries(agg).forEach(([n,v])=>put(d.companyId,+d.year,cxResolve(d.companyId,n),n,v,'statistiche caricate'))});
-  (S.vveline||[]).forEach(V=>{const y=+V.anno;if(has(V.coId,y)&&has(V.coId,y)!=='veline')return;
+  velGrp().forEach(V=>{const y=+V.anno;if(has(V.coId,y)&&has(V.coId,y)!=='veline')return;
     (V.rows||[]).forEach(r=>{const k=(S.vcodici||[]).find(x=>x.coId===V.coId&&x.code===r.c);let cid=k&&k.clientId&&byId('clients',k.clientId)?k.clientId:'';
       if(!cid){const cl=S.clients.find(c=>(c.links||[]).some(l=>l.companyId===V.coId&&l.code&&l.code===r.c));cid=cl?cl.id:cxResolve(V.coId,r.n)}put(V.coId,y,cid,r.n,+r.mer||0,'veline')})});
   (S.sales||[]).forEach(s=>{const y=+String(s.date||'').slice(0,4);if(!s.companyId||!y)return;const h=has(s.companyId,y);if(h&&h!=='conferme e fatture')return;put(s.companyId,y,s.clientId||'',s.clientName||'',+s.total||0,'conferme e fatture')});
@@ -12664,6 +12664,31 @@ Object.assign(ACT,{
     const draw=()=>{const w=$('#occQ').value.toLowerCase().split(/\s+/).filter(Boolean),L=F.filter(f=>{const s=[f.n,f.no,occRef(f),...(f.art||[]).map(a=>[a.c,a.d,a.m,a.pos].join(' '))].join(' ').toLowerCase();return w.every(x=>s.includes(x))}).sort((a,b)=>b.date.localeCompare(a.date));$('#occR').innerHTML=L.slice(0,80).map(f=>{const id=cxResolve(f.co,f.n);return occCard(f,L.length<3,1)+(id&&byId('clients',id)?`<button class="btn sm" data-act="occGo" data-id="${id}" style="margin:-2px 0 12px">Apri scheda cliente</button>`:'')}).join('')||'<p class="muted">Nessuna fattura trovata.</p>'};$('#occQ').oninput=draw;draw();$('#occQ').focus()}});
 /* caricamento: le schede segnate nel file vanno nella sezione (solo se il cliente non lavora anche con altre aziende) */
 {const _s=ACT.sdSave;ACT.sdSave=async d=>{const q=SDQ,co=q.co,R=q.L.filter(x=>x.on&&x.o.occ).map(x=>({o:x.o,cid:x.cid})),had=new Set(S.clients.map(c=>c.id));await _s(d);for(const {o,cid} of R){const c=cid?byId('clients',cid):S.clients.find(c=>!had.has(c.id)&&(c.links||[]).some(l=>l.companyId===co.id&&l.code===o.code));if(!c||c.kind||(c.links||[]).some(l=>l.companyId!==co.id))continue;await save('clients',{...c,kind:'occ',occType:o.occ,status:'Inattivo'},true)}if(R.length)render()}}
+
+/* ---------- v215: veline PBA in «Statistiche dalle aziende»; ogni fattura contata una volta sola, nell'anno della sua data ---------- */
+let VE=null,VES='';
+function velAll(){const L=S.vveline||[],sig=L.length+'/'+L.reduce((m,d)=>Math.max(m,+d._t||0),0)+'/'+L.reduce((s,v)=>s+(v.rows||[]).length,0);if(VE&&sig===VES)return VE;
+  const M=new Map();L.slice().sort((a,b)=>a.anno-b.anno||a.trim-b.trim).forEach(v=>{const zn={};(v.totali||[]).forEach(t=>zn[t.z]=t.nome||'');(v.agenti||[]).forEach(t=>zn[t.z]=zn[t.z]||t.nome||'');
+    (v.rows||[]).forEach(r=>{const d=r.d||v.anno+'-'+String((v.trim-1)*3+1).padStart(2,'0')+'-01',k=[v.coId,r.z,r.c,r.t,r.nr,d].join('|');if(!M.has(k))M.set(k,{...r,d,y:+d.slice(0,4),co:v.coId,zn:zn[r.z]||''})})});
+  const ys=new Set(L.map(v=>v.coId+'|'+v.anno));VES=sig;return VE=[...M.values()].map(f=>({...f,ok:ys.has(f.co+'|'+f.y)}))}
+/* solo gli anni di cui ci sono le veline: le fatture dell'anno prima, pagate dopo, non danno un anno a metà */
+velFattOf=function(co){return velAll().filter(f=>f.co===co&&f.ok)};
+function velGrp(){const M=new Map();velAll().filter(f=>f.ok).forEach(f=>{const k=f.co+'|'+f.y,g=M.get(k)||{coId:f.co,anno:f.y,rows:[]};g.rows.push(f);M.set(k,g)});return [...M.values()]}
+const velRegF=f=>{const z=velZReg(f.zn);if(z)return ftReg(z)||z;const c=S.clients.find(c=>(c.links||[]).some(l=>l.companyId===f.co&&l.code===f.c));return c&&regOf(c)||'Senza regione'};
+function velDocs(){return velGrp().map(g=>{const M=new Map();g.rows.forEach(f=>{const reg=velRegF(f),k=f.n+'|'+reg,e=M.get(k)||{n:f.n,z:reg,reg,v:0};e.v=stR2(e.v+(+f.mer||0));M.set(k,e)});
+  const t=Math.max(...S.vveline.filter(v=>v.coId===g.coId&&+v.anno===g.anno).map(v=>+v.trim));return {id:'ve~'+g.coId+'|'+g.anno,companyId:g.coId,year:g.anno,period:t<4?'GEN-'+ES180M[t*3-1]:'',file:'Veline provvigioni (automatico)',es:true,rows:[...M.values()].filter(r=>r.v)}})}
+function velBox(co){const F=velFattOf(co).slice().sort((a,b)=>b.d.localeCompare(a.d)||String(b.nr).localeCompare(String(a.nr))),O=velAll().filter(f=>f.co===co&&!f.ok);if(!F.length)return '';
+  const V=S.vveline.filter(v=>v.coId===co).sort((a,b)=>a.anno-b.anno||a.trim-b.trim),oy=[...new Set(O.map(f=>f.y))].sort();
+  return `<div class="card velB" style="margin-bottom:10px"><p style="margin:0 0 6px;font-size:13.5px">🔄 Dati presi dalle <b>veline provvigioni</b>: ${V.map(v=>v.trim+'° trim. '+v.anno).join(', ')}. È il totale merce; ogni fattura è contata <b>una volta sola</b>, nell'anno della sua data, anche se compare in più veline.</p>${O.length?`<p class="muted" style="margin:0 0 6px;font-size:13px">Nelle veline ci sono anche ${O.length} documenti del ${oy.join(', ')} per ${eur(stR2(O.reduce((s,f)=>s+(+f.mer||0),0)))}, che qui non conto. Se carichi le veline del ${oy.join(', ')}, compare anche quell'anno.</p>`:''}
+  <details data-vef="1" ${ui.veF?'open':''}><summary style="cursor:pointer;font-weight:600">📄 Elenco fatture · ${F.length}</summary><div style="overflow:auto;max-height:60vh"><table class="tbl" style="font-size:13px;width:100%"><thead><tr><th>Data</th><th>Documento</th><th>Cliente</th><th>Regione</th><th style="text-align:right">Merce</th></tr></thead><tbody>${F.map(f=>`<tr><td>${fdate(f.d)}</td><td class="mono">${esc((f.t==='NC'?'NC ':'FT ')+f.nr)}</td><td>${esc(f.n)}</td><td>${esc(velRegF(f))}</td><td style="text-align:right">${eur(+f.mer||0)}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="4">Totale</th><th style="text-align:right">${eur(stR2(F.reduce((s,f)=>s+(+f.mer||0),0)))}</th></tr></tfoot></table></div></details></div>`}
+document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.vef)ui.veF=e.target.open},true);
+{const _cs=stCstatSection;stCstatSection=function(){const keep=S.cstat,real=new Set([...keep,...es180Docs()].map(d=>d.companyId+'|'+d.year)),V=velDocs().filter(d=>!real.has(d.companyId+'|'+d.year));if(!V.length)return _cs();
+  let h;S.cstat=keep.concat(V);try{h=_cs()}finally{S.cstat=keep}
+  const sel=ui.stCo;if(sel&&sel!=='*'&&V.some(d=>d.companyId===sel)){const i=h.lastIndexOf('</section>');h=h.slice(0,i)+velBox(sel)+h.slice(i)}return h}}
+/* un solo anno disponibile: niente confronto con sé stesso */
+{const _r=render;render=function(...a){const r=_r.apply(this,a);document.querySelectorAll('.velB').forEach(b=>{const sec=b.closest('.sec');if(!sec)return;const s=sec.querySelector('select[data-stcy$="|a"]');if(!s||s.options.length>1)return;const c=s.closest('.card');s.parentElement.innerHTML='<b>'+s.options[0].textContent+'</b>';c.querySelectorAll('table.tbl').forEach(t=>{const n=t.querySelectorAll('thead th').length;if(n<5)return;t.querySelectorAll('tr').forEach(tr=>{for(let i=0;i<3&&tr.cells.length>2;i++)tr.deleteCell(-1)})})});return r}}
+/* dopo il caricamento delle veline apre subito la loro azienda */
+{const _s=stLoadSave;stLoadSave=async function(){const v=(STL.items||[]).find(o=>o.kind==='vel'&&o.co);await _s();if(v){ui.stCo=v.co;render()}}}
 
 </script>
 <script>init();</script>
